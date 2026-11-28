@@ -9,7 +9,7 @@
 // 타이머가 켜져 있을 때 (timer.js):
 //   - 처음 채점에 맞힘 → 바로 정답 + 걸린 시간 기록
 //   - 처음 채점에 틀림 → 문제가 끝날 때 기록: 나중에 맞히면 맞힐 때까지의 시간, 정답 확인·넘김이면 시간 없음
-//   - 채점하지 않고 [다음 문제]로 넘김 → 오답(시간 없음)  ※ 어려운 문제만 골라 넘기는 것 방지 (사용자 결정 2026-11-06)
+//   - 채점하지 않고 [다음 문제]로 넘김 → 오답(시간 없음)  ※ 어려운 문제만 골라 넘기는 것 방지 (2026-11-06)
 //   - 5분 무입력 → 오답·5분, 타이머 꺼짐
 //   - 결과 없이 사라진 문제(도중에 끄기, 연결 끊김, 페이지 닫기) → "중단"으로 세어 타이머 세션에 저장
 import { Engine } from "../core/engine.js";
@@ -66,7 +66,7 @@ function sendTimed(ms) {
 // 문제가 맞히지 못한 채 끝남: 이미 나온 오답을 시간 없이 보냄
 function settleTimed() { if (timer.cur && timer.cur.first === false && !timer.cur.sent) sendTimed(null); }
 // 타이머 중 채점하지 않고 넘김 → 오답 (시간 없음)
-// 기록했으면 true (새 문제가 나온 뒤 "넘어간 문제는 오답" 알림을 띄우려고 — 2026-11-08 사용자 요청)
+// 기록했으면 true (새 문제가 나온 뒤 "넘어간 문제는 오답" 알림을 띄우려고 — 2026-11-08)
 function skipTimed() {
   if (timer.cur && timer.cur.first === null && state.q && !state.locked && !state.skip) { state.attempted = true; finish(state.q, false); return true; }
   return false;
@@ -76,7 +76,7 @@ const unfinished = () => !!(timer.cur && !timer.cur.sent && !state.skip && state
 
 // ---------- 틀린 문제 다시 풀기 ----------
 // 남은 틀린 문제 중에서 무작위로 나오고(바로 앞 문제는 연달아 나오지 않게), 처음 채점에 2번 맞히면 목록에서 빠져요
-// (DB의 record_attempt도 같은 규칙). 무작위 순서는 사용자 결정 2026-11-06.
+// (DB의 record_attempt도 같은 규칙). 무작위 순서는 2026-11-06.
 // 다시 풀기 중에는 출제 설정이 적용되지 않으므로 설정이 잠겨요.
 let review = null;   // { queue: 아직 남은 문제 [{ symbol, spec, hits }], cur: 지금 문제 }
 export const inReview = () => !!review;
@@ -110,14 +110,14 @@ export function renderReview() {
 /** 출제 설정 잠금: 다시 풀기 중이거나 타이머가 켜져 있으면 */
 export function renderLock() { setLocked(review ? "lockNote" : timer.on ? "lockTimer" : null); }
 
-// ---------- 타이머를 켤 때 3·2·1 (2026-11-07 사용자 결정: 첫 문제 전에 마음의 준비 시간) ----------
+// ---------- 타이머를 켤 때 3·2·1 (2026-11-07: 첫 문제 전에 마음의 준비 시간) ----------
 // 코드가 나오는 자리에 3 → 2 → 1을 1초씩 보여준 뒤 새 문제를 내고, 그때부터 시간을 재요.
 // 세는 동안은 문제가 없어서 채점·정답 확인·다음 문제가 동작하지 않고, 타이머를 끄면 세기를 멈추고 바로 새 문제(시간 없이).
 let countdown = null;   // { n: 남은 숫자, id: setInterval 번호 } 또는 null
 const COUNT_FROM = 3;
 function startCountdown() {
   stopCountdown();
-  Sound.stopAll();   // 문제가 바뀌면 울리던 소리를 모두 멈춤 (2026-11-09 사용자 요청)
+  Sound.stopAll();   // 문제가 바뀌면 울리던 소리를 모두 멈춤 (2026-11-09)
   selected.clear();
   Object.assign(state, { q: null, err: null, answer: new Set(), good: new Set(), locked: false, attempted: false, skip: false, fb: null });
   $("btnCheck").disabled = true; $("btnReveal").disabled = true;
@@ -146,7 +146,7 @@ export function newQuestion() {
   let q = review && nextReview();
   if (review && !q) return stopReview(true);   // 다시 풀기를 다 끝냄
   if (!q) q = Engine.generate(S, Math.random, state.q);   // 바로 앞 문제와 같은 베이스는 피함
-  Sound.stopAll();   // 다음 문제로 넘어가면 울리던 소리를 모두 멈춤 (2026-11-09 사용자 요청)
+  Sound.stopAll();   // 다음 문제로 넘어가면 울리던 소리를 모두 멈춤 (2026-11-09)
   selected.clear();
   Object.assign(state, { answer: new Set(), good: new Set(), locked: false, attempted: false, skip: false, fb: null });
   $("btnCheck").disabled = !!q.error; $("btnReveal").disabled = !!q.error;
@@ -200,7 +200,7 @@ export function renderFeedback() {
   if (!state.fb) { fb.className = "feedback"; fb.textContent = ""; return; }
   fb.className = "feedback " + state.fb.kind; fb.innerHTML = state.fb.build();
 }
-// ---------- [다음 문제] 막기 (2026-11-08 사용자 요청) ----------
+// ---------- [다음 문제] 막기 (2026-11-08) ----------
 // 건반을 눌러 놓고 [제출] 대신 [다음 문제]를 누르는 실수가 많아서, 아직 풀고 있는 문제에 건반이 하나라도 눌려 있으면
 // [다음 문제]·N·→를 막고 "지우기" 안내를 띄움. 문제가 끝나면(정답·정답 확인) 눌린 건반이 남아 있어도 넘어갈 수 있음.
 // 버튼은 진짜 disabled가 아니라 꺼진 모양(.is-off)만 — disabled 버튼은 눌러도 아무 일이 없어 안내를 띄울 수 없음
@@ -211,7 +211,7 @@ export function renderNext() {
   $("btnNext").setAttribute("aria-disabled", String(off));
 }
 
-// ---------- 건반은 최대 10개 (2026-11-09 사용자 요청) ----------
+// ---------- 건반은 최대 10개 (2026-11-09) ----------
 // 11개 이상 눌려 있으면 [제출]을 꺼진 모양으로(누를 수는 있음 — 누르거나 Enter면 안내만), 11번째 건반을 누르는 순간에도 안내.
 // 10개인 이유: 열 손가락, 그리고 오답 기록(DB 40자)에 어떤 건반 조합이든 들어감 — 가장 긴 경우(E7~C8 9개 + 1개)도 38자
 // 마우스·컴퓨터 키보드·MIDI 건반 모두 같은 규칙 (88건반 MIDI 입력 모드에서 손바닥으로 여러 건반이 눌리는 경우 등)
@@ -229,7 +229,7 @@ function renderCheck() {
 keyHooks.rendered = () => { renderNext(); renderCheck(); };   // 건반을 누르거나 지울 때마다
 /** [다음 문제] 버튼·N·→: 막혀 있으면 안내만, 아니면 새 문제 */
 export function tryNext() {
-  if (nextBlocked()) return toast(t("clearFirst"), 2000);   // 2초 뒤 흐려지며 사라짐 (2026-11-08 사용자 요청)
+  if (nextBlocked()) return toast(t("clearFirst"), 2000);   // 2초 뒤 흐려지며 사라짐 (2026-11-08)
   newQuestion();
 }
 

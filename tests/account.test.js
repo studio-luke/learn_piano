@@ -182,7 +182,7 @@ test("stats: table sorting — default rate low first, column sorts, no-time row
   assert.strictEqual(rows.map(r => r.id).join(""), "abcd", "원래 배열은 그대로");
 });
 
-// 성명 형식 (2026-11-10 사용자 결정, account/names.js). DB와 같은 판정인지는 tests/db.test.js가 확인
+// 성명 형식 (2026-11-10, account/names.js). DB와 같은 판정인지는 tests/db.test.js가 확인
 test("checkName: hard errors, soft (unusual Korean) names, and normalizing", async () => {
   const { checkName } = await import("../src/assets/js/account/names.js");
   const lv = s => checkName(s).level;

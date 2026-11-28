@@ -1,7 +1,7 @@
 // ===== Google 로그인 — 구글 공식 버튼을 우리 사이트에서 직접 띄우기 (Google Identity Services) =====
 // 왜: 예전 방식(signInWithOAuth)은 구글 → Supabase 서버 → 우리 사이트로 돌아와서, 구글 동의 화면에
 //     "joxtek….supabase.co 서비스로 로그인"이 보였어요. 이 방식은 구글 팝업이 우리 사이트(chordoven.com) 위에서 열리고,
-//     받은 증표(ID 토큰)를 Supabase에 넘겨 로그인해요(signInWithIdToken) → 동의 화면에 chordoven.com이 보임. (2026-11-07 사용자 결정)
+//     받은 증표(ID 토큰)를 Supabase에 넘겨 로그인해요(signInWithIdToken) → 동의 화면에 chordoven.com이 보임. (2026-11-07)
 //
 // config.js의 googleClientId(공개용 클라이언트 ID)가 있을 때만 켜져요. 없거나, 구글 스크립트를 못 불러오면(네트워크 차단 등)
 // 화면에 있는 예전 방식 버튼이 그대로 남아서 로그인은 계속 돼요.

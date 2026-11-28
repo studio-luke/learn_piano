@@ -28,7 +28,7 @@ startPage({ stats: true });
 
 // ---------- 출제 설정·건반·작은 옵션 ----------
 initSettings(newQuestion);
-// 건반을 누르면 그 음, 선택을 풀면 울리던 그 음을 멈춤 (2026-11-09 사용자 요청)
+// 건반을 누르면 그 음, 선택을 풀면 울리던 그 음을 멈춤 (2026-11-09)
 const kb = initKeyboard((m, on) => { if (on) { if (S.sound) Sound.note(m); } else Sound.stop(m); keysChanged(); });
 /** 건반 선택 모두 해제 ([지우기]·Esc·Backspace) — 해제하는 음의 소리도 멈춤 */
 const clearKeys = () => { for (const m of selected) Sound.stop(m); selected.clear(); renderKeys(); };
@@ -67,12 +67,12 @@ document.addEventListener("keydown", e => {
   if (tag === "select" || tag === "textarea" || (tag === "input" && !/^(checkbox|radio)$/.test(el.type))) return;
   const onPianoKey = el.classList && el.classList.contains("key");
   if (e.code === "Enter" || e.code === "NumpadEnter") {
-    // 코드 칩·옵션 체크·건반을 마우스로 누른 뒤 초점이 거기 남아 있어도 Enter는 제출 (2026-11-09 사용자 요청 — 예전엔 건너뛰어서
+    // 코드 칩·옵션 체크·건반을 마우스로 누른 뒤 초점이 거기 남아 있어도 Enter는 제출 (2026-11-09 — 예전엔 건너뛰어서
     // 칩을 고른 뒤 Enter가 안 먹었음. 체크박스는 Enter로 켜지지 않고, 건반은 Space로 누를 수 있어서 잃는 것 없음)
     e.preventDefault();
     if (state.locked) newQuestion(); else check();
   } else if (e.code === "Space") {
-    // 코드 칩·옵션 체크에 초점이 있어도 Space는 재생 — 체크를 켜고 끄지 않음 (2026-11-09 사용자 요청, 막는 건 아래 keyup도 함께).
+    // 코드 칩·옵션 체크에 초점이 있어도 Space는 재생 — 체크를 켜고 끄지 않음 (2026-11-09, 막는 건 아래 keyup도 함께).
     // Tab으로 초점을 옮긴 건반만 예외: Space로 그 건반을 누름 (keyboard.js, 접근성)
     if (onPianoKey) return;
     e.preventDefault(); if (selected.size) Sound.chord(selected, false);
@@ -95,7 +95,7 @@ document.addEventListener("keyup", e => {
   e.preventDefault();
 }, true);
 
-// ---------- MIDI 건반 (2026-11-09 사용자 요청, 연결·권한은 input/midi.js) ----------
+// ---------- MIDI 건반 (2026-11-09, 연결·권한은 input/midi.js) ----------
 // - MIDI 입력은 "MIDI 입력 모드" 체크와 상관없이 동작해요. 체크는 88건반을 보여주고 모든 음을 고를 수 있게 하는 것.
 //   권한은 처음 한 번 체크를 켤 때 묻고, 한 번 허용한 브라우저면 페이지를 열 때 자동으로 연결(Midi.autoConnect)
 // - 보통 건반(C3~C5)일 때 범위 밖 음: 소리만 내고 고르지 않음 + "한 옥타브 아래 음으로 눌러주세요" 같은 안내
@@ -147,7 +147,7 @@ document.addEventListener("keyup", e => {
 }
 /**
  * 체크 옆 작은 글씨: "● MIDI 연결됨"(초록 점) / "● 연결된 MIDI 건반 없음"(빨간 점, 모드가 켜져 있을 때) / 지원 안 하는 브라우저 안내.
- * 연결됨은 기기 이름 없이 초록 점과 짧은 문구만, 이름은 마우스를 올리면 보이는 툴팁으로 (2026-11-09 사용자 결정 —
+ * 연결됨은 기기 이름 없이 초록 점과 짧은 문구만, 이름은 마우스를 올리면 보이는 툴팁으로 (2026-11-09 —
  * MODX처럼 한 기기가 포트 여러 개로 잡히면 "MODX 포트 1, MODX 포트 2, …"로 너무 길어져서)
  */
 function renderMidi() {
@@ -168,7 +168,7 @@ function renderMidi() {
 $("rotateTip").hidden = store.get("rotateTip") === "closed";
 $("rotateTipClose").onclick = () => { $("rotateTip").hidden = true; store.set("rotateTip", "closed"); };
 
-// ---------- 폰 세로 첫 방문: 출제 설정이 아래에 있다고 알려주는 알약 (2026-11-07 사용자 요청) ----------
+// ---------- 폰 세로 첫 방문: 출제 설정이 아래에 있다고 알려주는 알약 (2026-11-07) ----------
 // 지인들이 폰에서 스크롤을 내려야 코드 종류를 고를 수 있다는 걸 몰랐음.
 // "첫 방문"은 쿠키가 아니라 localStorage로 판단: 서버에 보낼 필요가 없는 이 기기만의 표시라서 (rotateTip과 같은 방식).
 // 들어오기만 해서는 표시하지 않고, 출제 설정 제목이 실제로 화면에 한 번 들어와야(또는 알약을 눌러야) "seen" → 다시 안 나옴.

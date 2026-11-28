@@ -5,14 +5,14 @@
 //   ear/theory.js       조성·스케일·출제·채점 (순수 함수)      ear/instruments.js  연주 악기(피아노·목소리·EP·기타·현악기)
 //   ear/keys.js         답 고르는 건반 (F3~F5)                 ear/staff.js        눌러서 음을 고르는 오선지(조표 포함)
 //
-// 단음 ① 흐름 (2026-11-24 사용자 결정):
+// 단음 ① 흐름 (2026-11-24):
 //   [▶ 시작] → 스케일 → 기준음(으뜸음) → 문제 음. 그다음 문제부터는 기준음 → 문제 음 (문제마다 기준음을 먼저)
 //   조를 바꾸면(출제 설정, [다른 조로 바꾸기]) 스케일을 다시 들려주고 새 문제
 //   [기준음 듣기]는 언제든. 건반·오선지에서 고르는 즉시 채점. 오답이면 다시 고를 수 있고, 그때부터 그 문제는 ▶ 오른쪽에 [스케일]도 나옴
 //   문제 다시 듣기는 안내 문구와 오선지 사이의 큰 ▶ 버튼(·Space)
 //   [정답 확인]은 정답을 보여 주고 끝냄. 끝난 문제에서 건반·오선지를 누르면 소리만
 // 단음 ② 마지막 음: 같은 화면·설정·채점. 문제 음 자리에 4음 멜로디 — 앞의 3음은 울릴 때 건반을 칠하고 악보에 하나씩 나타나고,
-//   4번째 음이 문제(악보에 "?"). 처음 들려줄 때는 4번째 음이 시작될 때까지 잠금 (2026-11-24 사용자 결정)
+//   4번째 음이 문제(악보에 "?"). 처음 들려줄 때는 4번째 음이 시작될 때까지 잠금 (2026-11-24)
 import { startPage } from "../common/layout.js";
 import { isOpen as authOpen } from "../account/auth-dialog.js";
 import { t, onLangChange } from "../i18n/index.js";
@@ -45,7 +45,7 @@ const LEVELS = [
 ];
 const levelOf = m => LEVELS.find(x => x.mode === m);
 // 처음 보여 줄 단계: 주소 ?mode가 있으면 그것, 없으면 이 기기에서 마지막으로 고른 단계(chordoven.ear.lastMode), 그것도 없으면 단음 ①
-// (2026-11-26 사용자 요청 — 링크로 들어온 단계가 기억보다 먼저)
+// (2026-11-26 — 링크로 들어온 단계가 기억보다 먼저)
 const modeFromUrl = () => {
   const m = new URLSearchParams(location.search).get("mode");
   if (levelOf(m)) return m;
@@ -125,7 +125,7 @@ $("earLevels").addEventListener("click", e => {
   if (b) goMode(b.dataset.mode);
 });
 
-// ---------- 단계 막대 가로 스크롤 (2026-11-24 사용자 요청) ----------
+// ---------- 단계 막대 가로 스크롤 (2026-11-24) ----------
 // 폰은 손가락으로 밀면 되고, 컴퓨터는 마우스로 누른 채 좌우로 끌어도 움직임(5px 넘게 끌면 단계 고르기는 안 함).
 // 잘린 쪽에만 ‹ › 버튼: 누르면 막대 폭의 70%만큼 부드럽게
 let dragged = false;
@@ -183,14 +183,14 @@ function renderInst() {
 $("earInst").onchange = e => { inst = e.target.value; store.set("earInstrument", inst); Ins.load(inst); };
 Ins.load(inst);   // 고른 악기 녹음은 페이지를 열 때 받기 시작 (첫 소리가 늦지 않게)
 
-// ---------- 단음 출제 설정 — 레벨마다 따로 기억 (기기에 저장: chordoven.ear.<mode>.v1, 2026-11-24 사용자 결정) ----------
+// ---------- 단음 출제 설정 — 레벨마다 따로 기억 (기기에 저장: chordoven.ear.<mode>.v1, 2026-11-24) ----------
 //   root·minor 조성, chromatic 조 밖의 음 포함, tonicEach 문제마다 기준음 재생(처음 켜짐),
 //   speed 멜로디 재생 속도 0 느리게·1 보통·2 빠르게·3 매우 빠르게, count 맞힐 음 개수 1·2 (speed·count는 단음 ②만)
-//   min 최소 박자 4·2·1(4분·8분·16분, 처음 8분), bars 마디 수 1·2, bpm 40~160(처음 60 — 2026-11-24 사용자 요청, 처음엔 80),
+//   min 최소 박자 4·2·1(4분·8분·16분, 처음 8분), bars 마디 수 1·2, bpm 40~160(처음 60 — 2026-11-24, 처음엔 80),
 //   write 받아쓸 것 "both" 음높이와 리듬(처음) · "pitch" 음높이만 · "rhythm" 리듬만,
 //   chance 멜로디 개연성 "high"·"mid"(처음)·"low"·"random" (min·bars·bpm·write·chance는 단음 ③만)
 // 예전에 단음 단계끼리 같이 쓰던 값(chordoven.earNote.v1)이 있으면 그 레벨을 처음 열 때 시작값으로 씀
-const S_DEFAULTS = { root: "C", minor: false, chromatic: false, tonicEach: true, speed: 1, count: 1, min: 2, bars: 1, bpm: 60, write: "both", chance: "high" };   // 멜로디 개연성 처음 "높음" (2026-11-25 사용자 결정)
+const S_DEFAULTS = { root: "C", minor: false, chromatic: false, tonicEach: true, speed: 1, count: 1, min: 2, bars: 1, bpm: 60, write: "both", chance: "high" };   // 멜로디 개연성 처음 "높음" (2026-11-25)
 let S = loadS();
 function loadS() {
   const s = Object.assign({}, S_DEFAULTS, store.getJSON("earNote.v1") || {}, store.getJSON(`ear.${mode}.v1`) || {});
@@ -256,7 +256,7 @@ const BPM_MIN = 40, BPM_MAX = 160;
 const setBpm = v => { S.bpm = Math.max(BPM_MIN, Math.min(BPM_MAX, Math.round(+v) || 60)); saveS(); renderSettings(); };
 $("earBpm").onchange = e => setBpm(e.target.value);
 // [−]·[+]: 누르면 1씩, 꾹 누르고 있으면 0.5초 뒤부터 0.25초마다 10단위로(61 → 70 → 80, 59 → 50 → 40)
-// — 코드 초견(pages/improv.js stepButton)과 같은 방식 (2026-11-25 사용자 요청). 손가락이 10px 넘게 움직이면(스크롤) 멈춤,
+// — 코드 초견(pages/improv.js stepButton)과 같은 방식 (2026-11-25). 손가락이 10px 넘게 움직이면(스크롤) 멈춤,
 // 키보드(Tab → Enter·Space)는 click으로 1씩
 const BPM_HOLD_DELAY = 500, BPM_HOLD_EVERY = 250;
 const tenStep = (v, dir) => (dir > 0 ? Math.floor(v / 10) * 10 + 10 : Math.ceil(v / 10) * 10 - 10);
@@ -288,12 +288,12 @@ for (const c of ["High", "Mid", "Low", "Random"]) $("earChance" + c).onchange = 
 // ---------- 단음 ① 음 하나 ----------
 // phase: "idle"(시작 전) | "ask"(풀고 있음) | "done"(맞힘·정답 확인)
 // wrong = 이 문제를 틀린 적이 있음([스케일] 버튼), life = 첫 오답을 한 번 봐주는 기회가 남았음
-//   ("문제마다 기준음 재생"을 끈 문제만 — 기준음 없이 듣는 만큼 첫 입력은 오답으로 치지 않음, 2026-11-24 사용자 요청.
+//   ("문제마다 기준음 재생"을 끈 문제만 — 기준음 없이 듣는 만큼 첫 입력은 오답으로 치지 않음, 2026-11-24.
 //    나중에 기록을 붙일 때도 이 첫 오답은 "첫 결과"로 세지 않을 것)
 // melody = 단음 ②의 멜로디(앞 SHOWN음은 보여 주고 그 뒤가 문제 — 맞힐 음 1개면 4음, 2개면 5음),
 // ans = 지금 맞히는 숨은 음의 순서(0부터 — q = melody[SHOWN + ans]), revealed = 악보에 보여 준 자리 수(처음 들려줄 때
 // 하나씩 늘어남 — 앞 3자리는 음표, 그 뒤는 "?")
-// playing = 지금 울리고 있는 멜로디 음의 자리(악보에서 파랗게 — 건반처럼, 2026-11-24 사용자 요청), 없으면 -1
+// playing = 지금 울리고 있는 멜로디 음의 자리(악보에서 파랗게 — 건반처럼, 2026-11-24), 없으면 -1
 // dict = 단음 ③ 문제(rhythm.js makeDictation — 리듬 + 음높이), playTok = 지금 울리는 ③ 악보의 토큰 번호(파랗게), 없으면 -1
 // dAns = 단음 ③에서 다음에 적을 토큰 번호(앞에서부터 순서대로), dTry = 방금 틀린 입력(악보에 빨갛게, 없으면 null)
 // dictBars = 지금 ③ 문제의 마디 수, replaying = 큰 ▶로 다시 듣는 중(버튼이 ■ 중지로 바뀜)
@@ -305,8 +305,8 @@ const Q_DUR = 1.4;         // 문제 음 길이(초)
 const TONIC_DUR = 1.0;     // 기준음 길이(초)
 const GAP = 0.5;           // 스케일·기준음과 다음 소리 사이 쉼(초)
 // 단음 ② 멜로디 음 사이 간격(초) — 모든 음 같은 길이. 출제 설정 "재생 속도": 느리게·보통(처음 값, 처음 만든 속도)·빠르게·매우 빠르게
-// (2026-11-24 사용자 결정, 매우 빠르게는 같은 날 추가)
-const MEL_STEPS = [0.85, 0.6, 0.4, 0.2];   // 매우 빠르게: 0.28 → 0.2초 (2026-11-24 사용자 요청 — 더 빠르게)
+// (2026-11-24, 매우 빠르게는 같은 날 추가)
+const MEL_STEPS = [0.85, 0.6, 0.4, 0.2];   // 매우 빠르게: 0.28 → 0.2초 (2026-11-24 — 더 빠르게)
 const melStep = () => MEL_STEPS[S.speed] ?? 0.6;
 let acc = "key";           // 오선지 변화표: "key"(조표대로) | 1 | 0 | -1
 
@@ -314,7 +314,7 @@ let acc = "key";           // 오선지 변화표: "key"(조표대로) | 1 | 0 |
 // 필수 재생 = 새 문제를 낼 때 문제 음 앞에 저절로 들려주는 스케일(시작·조를 바꿨을 때)·기준음(문제마다 — 옵션).
 // 필수 재생 동안에는 건반·오선지를 회색으로 잠그고 [기준음 듣기]·[스케일 들어보기]도 끄며, 안내 문구를
 // "D Major 스케일의 첫 음을 재생 중이에요. 생략하기"처럼 바꿈 — [생략하기]는 남은 기준을 건너뛰고 바로 문제 음으로.
-// 문제 음이 시작되면 풀림. 사용자가 버튼으로 다시 듣는 기준음·스케일은 잠그지 않음 (2026-11-24 사용자 결정).
+// 문제 음이 시작되면 풀림. 사용자가 버튼으로 다시 듣는 기준음·스케일은 잠그지 않음 (2026-11-24).
 // 소리는 악기 녹음이 준비된 뒤에 실제로 시작하므로(Ins.play가 돌려주는 Promise), 그때부터 시간을 잼
 let listenTok = 0;          // 새로 듣기를 시작하거나 멈추면 +1 → 앞의 예약(문구 바꾸기·잠금 풀기)은 무시
 let timers = [];
@@ -331,7 +331,7 @@ function scaleNotes(at) {
 const tonicNotes = at => ({ notes: [{ m: scaleMidis(key())[0], at, dur: TONIC_DUR, vel: 0.5 }], end: at + TONIC_DUR });
 /**
  * 문제 소리. 단음 ①은 문제 음 하나, ②는 멜로디(같은 길이 — 마지막 음만 조금 길게 울림).
- * qAt = 잠금을 풀 시각 = 마지막 음이 시작될 때(①은 문제 음, ②는 멜로디의 마지막 음 — 2026-11-24 사용자 요청), shown = 건반을 칠하고 악보에 보여 줄 앞 음들(② 앞 3음, 순서 번호 idx),
+ * qAt = 잠금을 풀 시각 = 마지막 음이 시작될 때(①은 문제 음, ②는 멜로디의 마지막 음 — 2026-11-24), shown = 건반을 칠하고 악보에 보여 줄 앞 음들(② 앞 3음, 순서 번호 idx),
  * marks = "?"가 나타날 시각들(② 숨은 음마다 — 그 음이 울리기 시작할 때)
  */
 function questionNotes(at) {
@@ -348,7 +348,7 @@ function questionNotes(at) {
 }
 
 /**
- * 단음 ③ 소리: 카운트인 두 박("Ready" "Start" — 2026-11-24 사용자 결정) → 멜로디 + 메트로놈(박마다, 마디 첫 박은 높게 — 늘 들림).
+ * 단음 ③ 소리: 카운트인 두 박("Ready" "Start" — 2026-11-24) → 멜로디 + 메트로놈(박마다, 마디 첫 박은 높게 — 늘 들림).
  * 음은 표기된 길이만큼만 울리고(조금 짧게 — 다음 음과 이어 붙지 않게) 쉼표에서는 소리가 없음.
  * count = 카운트인 글자를 바꿀 시각들, plays = 악보에서 파랗게 칠할 토큰과 시각, qAt = 마지막 음이 시작될 때(잠금을 풂)
  */
@@ -386,7 +386,7 @@ function drawScore() {
   const toks = [];
   N.dict.forEach((x, i) => {
     const answered = i < N.dAns, ref = i === N.playTok ? "ref" : "";
-    // 맞힌 칸은 들려준 음 그대로(리듬만 받아쓸 때도 — 2026-11-24 사용자 요청, 처음엔 가운데 줄에 그렸음)
+    // 맞힌 칸은 들려준 음 그대로(리듬만 받아쓸 때도 — 2026-11-24, 처음엔 가운데 줄에 그렸음)
     if (done || answered) toks.push({ ...x, cls: ref || (answered ? "good" : "") });
     else if (N.write === "pitch") toks.push({ ...x, note: undefined, cls: ref || (x.rest ? "" : "hint") });
   });
@@ -399,9 +399,9 @@ function drawScore() {
   const solved = done && N.dAns >= N.dict.length;   // 정답 확인으로 끝난 게 아니라 끝까지 맞힘
   renderScore($("earScore"), toks, { bars: N.dictBars, sig: signature(key()), perLine, cursor, ghost, solved, compact: !IS_PC });
 }
-// ---------- 디버그 모드 (관리자만, 기기에 저장 chordoven.earDebug) (2026-11-24 사용자 요청) ----------
+// ---------- 디버그 모드 (관리자만, 기기에 저장 chordoven.earDebug) (2026-11-24) ----------
 // 켜면: 정답을 글자로 바로 보여 줌(③은 코드 진행도), [다음 문제]·단축키는 문제를 안 끝내도 늘 됨
-// 지금은 옵션을 숨기고 꺼 둠 (2026-11-25 사용자 요청). 다시 쓰려면 SHOW_DEBUG = true
+// 지금은 옵션을 숨기고 꺼 둠 (2026-11-25). 다시 쓰려면 SHOW_DEBUG = true
 const SHOW_DEBUG = false;
 let debugOn = store.get("earDebug") === "on";
 const debugMode = () => SHOW_DEBUG && debugOn && Account.isAdmin();
@@ -436,7 +436,7 @@ const canNext = () => N.phase === "done" || (debugMode() && N.phase !== "idle");
 }
 const scorePerLine = () => (window.innerWidth < 600 ? 1 : 2);   // 폰은 한 줄에 1마디
 // 화면을 돌리면(세로 ↔ 가로) 한 줄의 마디 수가 바뀔 수 있음 → 그때 바로 다시 그림
-// (예전에는 다음 입력 때 그려져서, 세로에서 만든 두 줄 악보가 가로로 돌려도 한동안 두 줄로 남았음 — 2026-11-25 사용자 제보)
+// (예전에는 다음 입력 때 그려져서, 세로에서 만든 두 줄 악보가 가로로 돌려도 한동안 두 줄로 남았음 — 2026-11-25)
 let lastPerLine = scorePerLine();
 window.addEventListener("resize", () => {
   if (scorePerLine() === lastPerLine) return;
@@ -450,7 +450,7 @@ function ghostDur() {
   return d === 12 ? 8 : d === 1.5 ? 1 : d;
 }
 
-// ---------- 단음 ③ 악보에서 고르기: 마우스를 올리면 다음 자리에 흐린 음표, 누르면 그 음으로 적음 (2026-11-24 사용자 요청) ----------
+// ---------- 단음 ③ 악보에서 고르기: 마우스를 올리면 다음 자리에 흐린 음표, 누르면 그 음으로 적음 (2026-11-24) ----------
 // 높이는 F3~F5, 변화표는 조표대로 (①·②의 오선지와 같음). 터치는 손을 뗄 때(10px 넘게 움직이면 스크롤)
 let scoreGhost = null;   // 마우스를 올린 줄·칸 번호 (없으면 null)
 function scoreStep(e) {
@@ -462,9 +462,9 @@ function scoreStep(e) {
   return st >= 23 && st <= 39 ? Math.max(24, Math.min(38, st)) : null;
 }
 function scorePick(st) {
-  if (!IS_PC) return;   // 폰·태블릿: 악보를 눌러 적기 없음 (건반으로만 — 2026-11-25 사용자 요청)
+  if (!IS_PC) return;   // 폰·태블릿: 악보를 눌러 적기 없음 (건반으로만 — 2026-11-25)
   if (!dictation() || N.phase !== "ask" || refText || N.write === "rhythm") return;
-  // 변화표는 ①·②의 오선지처럼 [♯ ♮ ♭ 해제] 중 고른 것 (한 번 쓰고 해제로) — 2026-11-24 사용자 요청
+  // 변화표는 ①·②의 오선지처럼 [♯ ♮ ♭ 해제] 중 고른 것 (한 번 쓰고 해제로) — 2026-11-24
   const l = st % 7, a = acc === "key" ? sigAcc(signature(key()), l) : acc;
   setAcc("key");
   pick(midiOf({ l, a, oct: Math.floor(st / 7) }), { l, a, oct: Math.floor(st / 7) });
@@ -492,7 +492,7 @@ function scorePick(st) {
   box.addEventListener("pointercancel", () => { touch = null; });
 }
 
-// ---------- 단음 ③ 답 입력: 길이 버튼(+점) 고른 뒤 건반, 쉼표 버튼은 바로 (2026-11-24 사용자 결정) ----------
+// ---------- 단음 ③ 답 입력: 길이 버튼(+점) 고른 뒤 건반, 쉼표 버튼은 바로 (2026-11-24) ----------
 let curDur = 4, dotOn = false;   // 고른 음표 길이(16분 단위), 점(다음 음표 하나에만)
 function renderDurs() {
   // 리듬만이면 고른 길이를 남겨 두지 않음 (누르면 바로 적히므로 — 선택 표시 없음)
@@ -501,7 +501,7 @@ function renderDurs() {
   $("earDot").setAttribute("aria-pressed", String(dotOn));
   if (scoreGhost !== null) drawScore();   // 흐린 음표의 길이도 바뀜
 }
-// 리듬만 받아쓸 때는 음표 버튼을 누르는 것이 곧 제출 (건반·임시표는 꺼짐 — 2026-11-24 사용자 요청), 그 밖에는 길이 고르기
+// 리듬만 받아쓸 때는 음표 버튼을 누르는 것이 곧 제출 (건반·임시표는 꺼짐 — 2026-11-24), 그 밖에는 길이 고르기
 for (const b of document.querySelectorAll(".ear-dur")) b.onclick = () => {
   if (dictation() && N.write === "rhythm") {
     if (N.phase !== "ask" || refText) return;
@@ -537,7 +537,7 @@ function submitToken(input) {
     N.dAns++; N.dTry = null;
     skipRests();
     if (input.midi !== undefined) markKeys(new Map([[input.midi, "good"]]));
-    // 리듬만: 맞힌 음표의 실제 음을 들려줌 (건반을 누르지 않으니 — 2026-11-24 사용자 요청)
+    // 리듬만: 맞힌 음표의 실제 음을 들려줌 (건반을 누르지 않으니 — 2026-11-24)
     if (N.write === "rhythm" && !target.rest) playPicked(target.note.midi);
     if (N.dAns >= N.dict.length) { N.phase = "done"; setFeedback("ok", t("earN3Done")); revealNextButton(); }
     else setFeedback("ok", t("earN3Next"));
@@ -545,19 +545,19 @@ function submitToken(input) {
     // 틀린 입력을 그 자리에 빨갛게 (그릴 수 없는 길이 — 점2분·점16분 — 는 가까운 모양으로)
     const shown = input.dur === 12 ? 8 : input.dur === 1.5 ? 1 : input.dur;
     N.dTry = { pos: target.pos, dur: shown, rest: !!input.rest, cls: "bad",
-      // 리듬만: 음높이를 고르지 않으니 그 칸의 실제 음 높이에 그림(쉼표 칸이면 가운데 줄) — 2026-11-24 사용자 요청
+      // 리듬만: 음높이를 고르지 않으니 그 칸의 실제 음 높이에 그림(쉼표 칸이면 가운데 줄) — 2026-11-24
       note: input.rest ? undefined : N.write === "rhythm" ? target.note : input.note || spellMidi(key(), input.midi) };
     if (input.midi !== undefined) markKeys(new Map([[input.midi, "bad"]]));
-    // 음높이가 틀렸으면 정답이 더 높은지·낮은지 힌트를 덧붙임 (옥타브 힌트가 아닐 때, 리듬만 받아쓸 때는 없음 — 2026-11-25 사용자 요청)
+    // 음높이가 틀렸으면 정답이 더 높은지·낮은지 힌트를 덧붙임 (옥타브 힌트가 아닐 때, 리듬만 받아쓸 때는 없음 — 2026-11-25)
     const pitchOff = !target.rest && input.midi !== undefined && N.write !== "rhythm" && (r === "pitch" || r === "no") && input.midi !== target.note.midi;
     const dir = pitchOff ? " " + t(target.note.midi > input.midi ? "earHigher" : "earLower") : "";
     const msg = (r === "len" ? t("earN3LenOk") : r === "pitch" ? t("earN3PitchOk") : r === "octUp" ? t("earOctUp") : r === "octDown" ? t("earOctDown") : t("earWrong")) + dir;
-    // 쉼표 자리에 음표: 기회(첫 오답 봐주기)를 쓰지 않고 바로 오답 + "쉼표가 와야 할 자리예요." (2026-11-24 사용자 요청)
+    // 쉼표 자리에 음표: 기회(첫 오답 봐주기)를 쓰지 않고 바로 오답 + "쉼표가 와야 할 자리예요." (2026-11-24)
     if (target.rest && !input.rest) { N.wrong = true; setFeedback("no", t("earN3NeedRest")); }
-    // 음표 자리에 쉼표도 마찬가지로 바로 오답 + "음표가 와야 할 자리예요." (2026-11-24 사용자 요청)
+    // 음표 자리에 쉼표도 마찬가지로 바로 오답 + "음표가 와야 할 자리예요." (2026-11-24)
     else if (!target.rest && input.rest) { N.wrong = true; setFeedback("no", t("earN3NeedNote")); }
     // 쉼표 자리에 길이가 다른 쉼표: 기회를 쓰지 않고 바로 오답 + 더 짧은/긴 쉼표 안내 — 기회는 첫 음을 못 듣고 시작했을 때
-    // 음을 잘못 짚는 경우를 봐주려는 것이라 쉼표에는 안 맞음 (2026-11-25 사용자 요청)
+    // 음을 잘못 짚는 경우를 봐주려는 것이라 쉼표에는 안 맞음 (2026-11-25)
     else if (target.rest) { N.wrong = true; setFeedback("no", t(input.dur > target.dur ? "earN3RestShorter" : "earN3RestLonger")); }
     else if (N.life) { N.life = false; setFeedback("no", t("earLife") + (r === "no" ? dir : " " + msg)); }
     else { N.wrong = true; setFeedback("no", msg); }
@@ -610,7 +610,7 @@ function listen(parts, required = false) {
       if (seg.shown.length || dictation()) spans.push({ start: at, text: t("earPlayingMelody"), skip: false });
       if (seg.count) { counts.push(...seg.count); tokPlays.push(...seg.plays); }
       unlockAt = seg.qAt;   // 문제 음이 시작될 때 풀림
-      // 단음 ②: 악보의 "?"는 그 숨은 음이 울리기 시작할 때 나타남 (처음부터 보이지 않게 — 2026-11-24 사용자 요청)
+      // 단음 ②: 악보의 "?"는 그 숨은 음이 울리기 시작할 때 나타남 (처음부터 보이지 않게 — 2026-11-24)
       marks.push(...seg.marks);
       slotPlays.push(...seg.slots);
     } else {
@@ -627,7 +627,7 @@ function listen(parts, required = false) {
     if (tok !== listenTok) return;
     if (N.replaying) timers.push(setTimeout(() => { if (tok === listenTok) setReplaying(false); }, endAt * 1000));
     timers.push(setTimeout(() => { if (tok === listenTok) setSounding(false); }, endAt * 1000 + 300));
-    // 울리는 동안 그 건반을 파란색으로 (2026-11-24 사용자 요청 — 필수 재생이든 버튼으로 다시 듣든)
+    // 울리는 동안 그 건반을 파란색으로 (2026-11-24 — 필수 재생이든 버튼으로 다시 듣든)
     // 스케일 음은 소리가 살짝 겹치므로(다음 음 시작 뒤 0.05초) 색은 다음 음이 시작될 때 넘겨줌 — 두 건반이 함께 칠해지지 않게.
     // 단음 ②의 앞 3음은 울리기 시작할 때 악보에도 나타남(처음 들려줄 때)
     dots.forEach((n, i) => {
@@ -677,7 +677,7 @@ function setRef(text, skip = false) {
 /** [생략하기]: 필수 재생의 남은 스케일·기준음을 건너뛰고 바로 문제 음 (단음 ②·③은 멜로디 처음부터 — 멜로디 동안은 다시 잠금) */
 $("btnSkip").onclick = () => { if (refSkip) listen([{ kind: "question" }], melodic() || dictation()); };
 
-// 건반·오선지·MIDI로 고른 음 소리 — 앞에 고른 음은 짧게 사라짐 (겹쳐 들리지 않게, 2026-11-25 사용자 요청 — ear/instruments.js pick)
+// 건반·오선지·MIDI로 고른 음 소리 — 앞에 고른 음은 짧게 사라짐 (겹쳐 들리지 않게, 2026-11-25 — ear/instruments.js pick)
 const playPicked = m => Ins.pick(inst, m);
 
 /** 새 문제. withScale = 스케일을 먼저 들려줌 (시작, 조를 바꿨을 때) */
@@ -705,7 +705,7 @@ function newQuestion(withScale) {
   N.phase = "ask"; N.wrong = false; N.life = !S.tonicEach; N.revealed = 0;
   markKeys(); drawStaff(null);
   setFeedback("", "");
-  // 문제마다 기준음을 먼저 (2026-11-24 사용자 요청), 시작·조를 바꿨을 때는 그 앞에 스케일
+  // 문제마다 기준음을 먼저 (2026-11-24), 시작·조를 바꿨을 때는 그 앞에 스케일
   // (기준음은 "문제마다 기준음 재생" 옵션 — 꺼져 있으면 스케일 뒤에도 바로 문제 음)
   listen([...(withScale ? [{ kind: "scale" }] : []), ...(S.tonicEach ? [{ kind: "tonic" }] : []), { kind: "question" }], true);
 }
@@ -714,20 +714,20 @@ function renderNoteButtons() {
   const started = N.phase !== "idle";
   $("btnStart").hidden = started;
   $("btnReplay").hidden = !started;
-  // [기준음]은 늘, [스케일]은 이 문제를 한 번이라도 틀린 뒤에 함께 (2026-11-24 사용자 결정 — 예전엔 기준음 자리를 스케일이 대신했음)
+  // [기준음]은 늘, [스케일]은 이 문제를 한 번이라도 틀린 뒤에 함께 (2026-11-24 — 예전엔 기준음 자리를 스케일이 대신했음)
   $("btnTonic").hidden = !started;
   $("btnScale").hidden = !started || !N.wrong;
-  // 필수 재생 중에는 끔 (누르면 스케일이 끊겨서 — 2026-11-24 사용자 결정). 대신 안내 문구 옆 [생략하기]
+  // 필수 재생 중에는 끔 (누르면 스케일이 끊겨서 — 2026-11-24). 대신 안내 문구 옆 [생략하기]
   $("btnTonic").disabled = $("btnScale").disabled = !!refText;
-  $("btnReplay").disabled = !!refText;   // 문제 다시 듣기(큰 ▶)도 필수 재생 중에는 끔 — 생략은 [생략하기]로 (2026-11-24 사용자 요청)
-  $("btnReveal").disabled = N.phase !== "ask" || !!refText;   // 필수 재생 중에도 막음 (2026-11-24 사용자 요청)
+  $("btnReplay").disabled = !!refText;   // 문제 다시 듣기(큰 ▶)도 필수 재생 중에는 끔 — 생략은 [생략하기]로 (2026-11-24)
+  $("btnReveal").disabled = N.phase !== "ask" || !!refText;   // 필수 재생 중에도 막음 (2026-11-24)
   $("btnNext").disabled = !canNext();   // 디버그 모드면 문제 도중에도
   renderDebug();
   setGhostEnabled(N.phase !== "done");   // 끝난 문제(맞힘·정답 확인)에서는 악보에 마우스를 올려도 흐린 음표를 안 보임
   const lv = dictation() ? "earN3" : melodic() ? "earN2" : "earN1";
   // 단음 ②에서 맞힐 음이 2개인 문제는 "숨은 두 음을 순서대로…"
   const ask = melodic() && N.melody && N.melody.length - SHOWN > 1 ? "earN2Ask2" : lv + "Ask";
-  // ③은 문제를 푸는 동안 안내 문구를 비움 — 폰에서 세로 공간이 모자라서 (2026-11-25 사용자 요청, 줄 높이는 남김)
+  // ③은 문제를 푸는 동안 안내 문구를 비움 — 폰에서 세로 공간이 모자라서 (2026-11-25, 줄 높이는 남김)
   $("earHintText").textContent = refText || (!started ? t(lv + "Intro") : dictation() ? "" : t(ask));
   $("btnSkip").hidden = !refSkip;
   setHintWidth(lv);
@@ -735,7 +735,7 @@ function renderNoteButtons() {
 
 /**
  * 폰 가로: 안내 문구 칸의 최소 폭 = 이 단계에서 문제를 푸는 동안 나올 수 있는 문구 중 가장 긴 것 (CSS 변수 --hint-w, ear.css).
- * 문구가 바뀔 때마다 가운데 칸 폭이 달라져 재생 버튼이 좌우로 움직이던 것을 막음 (2026-11-25 사용자 요청).
+ * 문구가 바뀔 때마다 가운데 칸 폭이 달라져 재생 버튼이 좌우로 움직이던 것을 막음 (2026-11-25).
  * 후보: 단계의 질문 문구(③은 없음) · "멜로디를 재생 중이에요." · 스케일·첫 음 재생 문구 + [생략하기]. 글자 폭은 canvas로 잼
  */
 // (상태는 함수 자체에 둠 — renderNoteButtons가 이 파일의 let 선언보다 먼저 불릴 수 있어서)
@@ -793,7 +793,7 @@ function resetNote() {
   $("earScore").hidden = !dictation();
   N.dAns = 0; N.dTry = null; N.write = S.write;
   $("earStaff").hidden = dictation();   // ③은 악보에서 고름 — 임시표 줄은 ③에서도 씀(오선지만 숨김)
-  // 맞았다/틀렸다 안내는 악보 바로 밑 (2026-11-25 사용자 요청): ③은 리듬 악보 밑, ①·②는 오선지(+임시표) 줄 밑
+  // 맞았다/틀렸다 안내는 악보 바로 밑 (2026-11-25): ③은 리듬 악보 밑, ①·②는 오선지(+임시표) 줄 밑
   (dictation() ? $("earScore") : document.querySelector(".ear-staff-wrap")).after($("earFeedback"));
   applyWriteMode();
   drawScore(); setCount("");
@@ -846,7 +846,7 @@ function pick(m, spelled) {
   if (r === "ok") {
     markKeys(answeredMarks([[m, "good"]]));
     if (melodic()) N.revealed = N.melody.length;
-    // 단음 ②에서 맞힐 음이 더 남았으면 다음 자리로 (2026-11-24 사용자 결정 — 순서대로 한 음씩 바로 채점)
+    // 단음 ②에서 맞힐 음이 더 남았으면 다음 자리로 (2026-11-24 — 순서대로 한 음씩 바로 채점)
     if (melodic() && SHOWN + N.ans + 1 < N.melody.length) {
       N.ans++;
       N.q = N.melody[SHOWN + N.ans];
@@ -863,7 +863,7 @@ function pick(m, spelled) {
     markKeys(answeredMarks([[m, "bad"]]));
     drawStaff({ note, cls: "bad" });
     const oct = r === "octUp" ? t("earOctUp") : r === "octDown" ? t("earOctDown") : "";
-    // 옥타브 힌트가 아니면 정답이 더 높은지·낮은지 덧붙임 (③과 같음 — 2026-11-26 사용자 요청)
+    // 옥타브 힌트가 아니면 정답이 더 높은지·낮은지 덧붙임 (③과 같음 — 2026-11-26)
     const dir = oct ? "" : " " + t(N.q.midi > m ? "earHigher" : "earLower");
     if (N.life) {
       // 기준음 없이 들은 문제의 첫 오답: 기회를 하나 쓰고 오답으로 치지 않음 ([스케일]도 아직 안 나옴)
@@ -879,8 +879,8 @@ function pick(m, spelled) {
 
 initKeys(LOW, HIGH, m => pick(m));
 initStaff(({ l, oct }) => {
-  if (!IS_PC) return;   // 폰·태블릿: 오선지를 눌러 고르기 없음 — 줄·칸을 정확히 누르기 어려워서, 건반으로만 (2026-11-25 사용자 요청)
-  // 끝난 문제(맞힘·정답 확인)에서는 오선지를 눌러도 아무것도 안 함 — 소리도 없음 (2026-11-24 사용자 요청, 건반은 지금처럼 소리)
+  if (!IS_PC) return;   // 폰·태블릿: 오선지를 눌러 고르기 없음 — 줄·칸을 정확히 누르기 어려워서, 건반으로만 (2026-11-25)
+  // 끝난 문제(맞힘·정답 확인)에서는 오선지를 눌러도 아무것도 안 함 — 소리도 없음 (2026-11-24, 건반은 지금처럼 소리)
   if (N.phase === "done") return;
   const a = acc === "key" ? sigAcc(signature(key()), l) : acc;
   const note = { l, a, oct };
@@ -903,18 +903,18 @@ for (const b of document.querySelectorAll(".ear-acc")) b.onclick = () => setAcc(
 $("btnStart").onclick = () => {
   newQuestion(true);
   // 폰: 시작하면 카드 위쪽이 화면 맨 위에 닿게 — 갈래·단계 막대는 위로 밀려나고 건반·버튼이 한 화면에 들어오게
-  // (2026-11-24 사용자 요청). 컴퓨터는 화면이 넉넉해서 그대로
+  // (2026-11-24). 컴퓨터는 화면이 넉넉해서 그대로
   if (!IS_PC) cardTopIntoView();
 };
-// 큰 ▶: 누르면 다시 듣기 + ■(중지)로 바뀜, ■를 누르면 멈춤. 다 들으면 ▶로 돌아옴 (2026-11-24 사용자 요청)
-// Space도 같은 동작 — ▶이면 다시 듣기 + ■, ■이면 멈춤 (2026-11-28 사용자 제보: Space로 들으면 ■로 안 바뀌었음)
+// 큰 ▶: 누르면 다시 듣기 + ■(중지)로 바뀜, ■를 누르면 멈춤. 다 들으면 ▶로 돌아옴 (2026-11-24)
+// Space도 같은 동작 — ▶이면 다시 듣기 + ■, ■이면 멈춤 (2026-11-28: Space로 들으면 ■로 안 바뀌었음)
 function toggleReplay() {
   if (N.replaying) { stopListening(); return; }
   listen([{ kind: "question" }]);
   setReplaying(true);
 }
 $("btnReplay").onclick = toggleReplay;
-/** 들려주는 동안(스케일·기준음·문제 모두) 악기 고르기를 끔 — 도중에 바꾸면 소리가 섞여서 (2026-11-24 사용자 요청) */
+/** 들려주는 동안(스케일·기준음·문제 모두) 악기 고르기를 끔 — 도중에 바꾸면 소리가 섞여서 (2026-11-24) */
 function setSounding(on) { $("earInst").disabled = on; }
 
 /** 큰 ▶ ↔ ■ 바꾸기 */
@@ -949,7 +949,7 @@ $("btnReveal").onclick = () => {
 };
 $("btnNext").onclick = () => { if (canNext()) { newQuestion(false); cardTopIntoView(); } };
 
-// ---------- 자동 스크롤 (2026-11-25 사용자 요청, 화면이 작을 때) ----------
+// ---------- 자동 스크롤 (2026-11-25, 화면이 작을 때) ----------
 /** 정답을 맞혔는데 [다음 문제](btn — 코드 ①은 자기 버튼)가 화면 아래로 잘려 있으면 보이는 데까지 내림 */
 function revealNextButton(btn = $("btnNext")) {
   requestAnimationFrame(() => {
@@ -959,7 +959,7 @@ function revealNextButton(btn = $("btnNext")) {
 }
 /**
  * [시작]·다음 문제 뒤 카드 위치 맞추기.
- *   - 폰: 지금 어디에 있든 카드 위 경계선이 화면 맨 위에 딱 붙게 (2026-11-25 사용자 요청 — 화면이 빽빽해서 카드가 조금만
+ *   - 폰: 지금 어디에 있든 카드 위 경계선이 화면 맨 위에 딱 붙게 (2026-11-25 — 화면이 빽빽해서 카드가 조금만
  *     내려가 있어도 건반 아랫부분이 가려짐)
  *   - 컴퓨터: 카드 위 경계선이 화면 위로 잘려 있을 때만 조금 여유(8px)를 두고 올림
  */
@@ -980,11 +980,11 @@ document.addEventListener("keydown", e => {
   else if (e.code === "Space" && N.phase !== "idle") { e.preventDefault(); if (!refText) toggleReplay(); }
 });
 
-// ---------- 컴퓨터 키보드·MIDI 건반으로 답 고르기 (컴퓨터에서만, 2026-11-24 사용자 요청) ----------
+// ---------- 컴퓨터 키보드·MIDI 건반으로 답 고르기 (컴퓨터에서만, 2026-11-24) ----------
 // 컴퓨터 판별은 다른 연습과 같은 기준 (마우스처럼 정확히 가리키는 기기). 폰·태블릿은 화면 건반만
 const IS_PC = !!(window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches);
 // 출제 설정 "MIDI 입력 허용". 직접 켜고 끈 적이 있으면 그 값(chordoven.earMidi), 없으면 이 브라우저가 MIDI 권한을
-// 이미 허용했는지로 정함 — 허용했으면 켜짐, 아니면 꺼짐 (2026-11-24 사용자 결정, 아래 IS_PC 블록의 midiDefault)
+// 이미 허용했는지로 정함 — 허용했으면 켜짐, 아니면 꺼짐 (2026-11-24, 아래 IS_PC 블록의 midiDefault)
 let midiOn = store.get("earMidi") === "on";
 
 // 키보드 배열 (물리 키 e.code 기준 → 한글 입력 상태에서도 동작): F3부터 반음씩
@@ -1009,13 +1009,13 @@ if (IS_PC) {
     pick(m);
   });
 
-  // 건반에 키보드 글자 (2026-11-24 사용자 요청 — 랜덤 코드 연습처럼)
+  // 건반에 키보드 글자 (2026-11-24 — 랜덤 코드 연습처럼)
   setKeyLabels(new Map(KEY_CODES.map((c, i) => [LOW + i, keyChar(c)])));
 
   // MIDI: 출제 설정의 "MIDI 입력 허용"이 켜져 있을 때만. 단음은 누르는 순간 답 (뗌·페달은 쓰지 않음 —
   // 한 음씩 고르는 단계라서). 켤 때 아직 권한이 없으면 브라우저가 권한 창을 띄우고, 거부하면 다시 끔 (랜덤 코드 연습의 MIDI 입력 모드와 같은 흐름)
   Midi.on("noteon", (m, vel) => { if (!midiOn) return; if (isNoteMode()) pick(m); else chord1Midi("on", m, vel); });
-  // 코드 ①은 소리만 — 코드 초견과 같이 떼기·서스테인 페달도 (2026-11-25 사용자 요청)
+  // 코드 ①은 소리만 — 코드 초견과 같이 떼기·서스테인 페달도 (2026-11-25)
   Midi.on("noteoff", m => { if (midiOn && !isNoteMode()) chord1Midi("off", m); });
   Midi.on("pedal", on => { if (midiOn && !isNoteMode()) chord1Midi("pedal", on); });
   Midi.on("state", renderMidi);
@@ -1045,7 +1045,7 @@ async function midiDefault() {
 
 /**
  * MIDI 상태 글씨: 연결됨(초록 점, 기기 이름은 툴팁) / 켜져 있는데 기기 없음(빨간 점) / 미지원 브라우저 안내.
- * 출제 설정의 체크 옆(#midiStatus)과 건반 오른쪽 위(#midiStatusKb) 두 곳에 똑같이 (2026-11-24 사용자 요청)
+ * 출제 설정의 체크 옆(#midiStatus)과 건반 오른쪽 위(#midiStatusKb) 두 곳에 똑같이 (2026-11-24)
  */
 function renderMidi() {
   if (!IS_PC) return;
@@ -1067,7 +1067,7 @@ onLangChange(() => { renderInst(); renderLevels(); renderNoteButtons(); renderMi
 // 웹 글꼴을 다 받은 뒤 안내 문구 칸 폭을 다시 잼 (받기 전에는 대체 글꼴 폭이라서)
 if (document.fonts) document.fonts.ready.then(() => { setHintWidth.key = ""; renderNoteButtons(); });
 
-// ---------- 폰 세로 안내 (2026-11-25 사용자 요청 — 다른 연습 페이지와 같게, 건반 바로 위) ----------
+// ---------- 폰 세로 안내 (2026-11-25 — 다른 연습 페이지와 같게, 건반 바로 위) ----------
 // 보이는 곳(폰 세로)은 CSS(practice.css)가 정함. 랜덤 코드 연습과 따로 기억: chordoven.earRotateTip · chordoven.earScrollTip
 // - "폰을 가로로 돌리면 건반이 커져요." + ×: 닫으면 이 기기에서 다시 안 나옴
 // - "▼ 아래로 내리면 출제 설정을 바꿀 수 있어요" 알약: 누르면 출제 설정으로 스크롤. 출제 설정 제목이 화면 위쪽 65% 안에

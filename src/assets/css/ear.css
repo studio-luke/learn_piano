@@ -11,7 +11,7 @@
 .ear-track[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(40,20,10,.15); }
 
 /* ---------- 단계 막대: 번호 동그라미 + 짧은 이름. 넘치면 가로 스크롤 ---------- */
-/* 가로 스크롤은 되지만 스크롤바는 안 보이게 (2026-11-24 사용자 요청) — Firefox는 scrollbar-width, Chrome·Safari는 ::-webkit-scrollbar */
+/* 가로 스크롤은 되지만 스크롤바는 안 보이게 (2026-11-24) — Firefox는 scrollbar-width, Chrome·Safari는 ::-webkit-scrollbar */
 .ear-levels { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .ear-levels::-webkit-scrollbar { display: none; }
 .ear-levels.dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
@@ -39,7 +39,7 @@
 @media (max-width: 900px) { .ear-layout { grid-template-columns: minmax(0, 1fr); } }
 .ear-layout.no-sheet { grid-template-columns: minmax(0, 1fr); }
 .ear-card { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--card-shadow); padding: 16px clamp(14px, 3vw, 28px) 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-/* 세로 간격은 폰에서 버튼이 잘리지 않게 조금씩 좁힘 (2026-11-25 사용자 요청 — 예전 카드 20/16, 패널 14) */
+/* 세로 간격은 폰에서 버튼이 잘리지 않게 조금씩 좁힘 (2026-11-25 — 예전 카드 20/16, 패널 14) */
 .ear-panel { display: flex; flex-direction: column; gap: 10px; }
 .ear-panel[hidden], .ear-soon[hidden] { display: none; }
 .ear-soon { padding: 40px 0; text-align: center; color: var(--muted); }
@@ -61,7 +61,7 @@
 .ear-play-side:last-child { justify-self: start; }
 .ear-play-side .btn { white-space: nowrap; }
 /* [▶ 스케일]: 틀린 뒤에 새로 나온 버튼이라 살짝 구분 — 페이지 포인트 색(테라코타)을 옅게 섞어 톤을 맞춤
-   (2026-11-24 사용자 요청, 처음 쓴 파란색은 너무 튀어서 바꿈) */
+   (2026-11-24, 처음 쓴 파란색은 너무 튀어서 바꿈) */
 #btnScale { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); font-weight: 600; }
 #btnScale:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
 .ear-hint { margin: 0; font-size: 13px; line-height: 1.45; min-height: 1.45em; color: var(--muted); }   /* 문구가 비어도 한 줄 자리는 남김 — 재생 중 문구가 생겼다 사라질 때 아래가 들썩이지 않게 */
@@ -102,7 +102,7 @@
 .ear-acc[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 
 /* ---------- 건반: 오답 표시 (정답 초록은 practice.css .key.sel.good) ---------- */
-/* 스케일·기준음이 울리는 동안 그 건반 전체를 --ref 색으로 — 정답 초록과 구분 (pages/ear.js listen, 2026-11-24 사용자 요청: 점 대신 건반 전체) */
+/* 스케일·기준음이 울리는 동안 그 건반 전체를 --ref 색으로 — 정답 초록과 구분 (pages/ear.js listen, 2026-11-24: 점 대신 건반 전체) */
 .key.ref.white { background: var(--ref); border-color: color-mix(in srgb, var(--ref) 60%, #000); color: #fff; }
 .key.ref.black { background: color-mix(in srgb, var(--ref) 80%, #000); }
 .key.sel.bad.white { background: var(--warn); color: #fff; border-color: color-mix(in srgb, var(--warn) 55%, #000); }
@@ -121,11 +121,11 @@
 
 /* 기준(스케일·기준음)을 들려주는 동안: 건반·오선지·변화표 버튼을 회색으로, 누를 수 없게 (pages/ear.js setRef) */
 .ear-accs.locked { filter: grayscale(1); opacity: 0.4; pointer-events: none; transition: opacity 120ms; }
-/* 악보도 묶음 전체가 아니라 그림 조각마다 흐리게 — 지금 울리는 음표·"?"(.ref)는 흐리지 않아 파란색이 잘 보이게 (2026-11-24 사용자 요청,
+/* 악보도 묶음 전체가 아니라 그림 조각마다 흐리게 — 지금 울리는 음표·"?"(.ref)는 흐리지 않아 파란색이 잘 보이게 (2026-11-24,
    건반과 같은 방식) */
 .ear-staff.locked { pointer-events: none; }
 .ear-staff.locked svg > :not(.ref):not(.st-hit) { opacity: 0.4; }
-/* 건반은 묶음 전체가 아니라 건반마다 회색으로 — 지금 울리는 건반(.ref)은 색을 그대로 둬서 잘 보이게 (2026-11-24 사용자 요청).
+/* 건반은 묶음 전체가 아니라 건반마다 회색으로 — 지금 울리는 건반(.ref)은 색을 그대로 둬서 잘 보이게 (2026-11-24).
    투명하게(opacity) 하면 뒤의 흰 건반이 검은 건반을 비쳐 보여서, 투명도 없이 회색·어둡게만 */
 .ear-kb.locked, .ear-c-kb.locked { pointer-events: none; }   /* 코드 ②의 기준 소리 중에도 (2026-11-28) */
 /* 전환 효과(transition)는 넣지 않음: 울리던 건반이 다음 건반에 색을 넘길 때, 바탕은 바로 흰색이 되는데 회색은 천천히 덮여서
@@ -141,7 +141,7 @@
 .ear-range::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: var(--thumb); height: var(--thumb); margin-top: -7px; border-radius: 50%; background: var(--accent); border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--accent); }
 .ear-range::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border-radius: 50%; background: var(--accent); border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--accent); }
 .ear-range-labels { position: relative; height: 32px; margin: 2px 10px 0; font-size: 12px; line-height: 1.25; color: var(--muted); }   /* 좌우 10px = 손잡이 폭의 절반 */
-/* 긴 이름은 문구에서 두 줄로("매우\n빠르게") — 오른쪽 끝 글자가 카드 경계에 붙어 보여서 (2026-11-24 사용자 요청) */
+/* 긴 이름은 문구에서 두 줄로("매우\n빠르게") — 오른쪽 끝 글자가 카드 경계에 붙어 보여서 (2026-11-24) */
 .ear-range-labels span { position: absolute; top: 0; transform: translateX(-50%); white-space: pre-line; width: max-content; text-align: center; cursor: pointer; }
 .ear-range-labels span:nth-child(1) { left: 0; } .ear-range-labels span:nth-child(2) { left: 33.333%; }
 .ear-range-labels span:nth-child(3) { left: 66.667%; } .ear-range-labels span:nth-child(4) { left: 100%; }
@@ -159,14 +159,14 @@
 .ear-durs[hidden] { display: none; }
 .ear-dur-row { display: flex; gap: 4px; align-items: center; }
 .ear-dur, .ear-rest, .ear-dot { min-width: 44px; height: 40px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; font-family: "Noto Music", "Bravura Text", "Apple Symbols", "Segoe UI Symbol", serif; font-size: 22px; line-height: 1; }
-.ear-dot { font-family: var(--font-body); font-size: 30px; font-weight: 900; line-height: 1; padding: 8px 0 0; }   /* 점: 굵은 "." 크게, 가운데보다 조금 아래(글자 기준선 근처 — 점으로 보이게) (2026-11-24 사용자 요청) */
+.ear-dot { font-family: var(--font-body); font-size: 30px; font-weight: 900; line-height: 1; padding: 8px 0 0; }   /* 점: 굵은 "." 크게, 가운데보다 조금 아래(글자 기준선 근처 — 점으로 보이게) (2026-11-24) */
 .ear-dur[aria-pressed="true"], .ear-dot[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .ear-rest:active { background: var(--sunken); }
 .ear-durs.locked { filter: grayscale(1); opacity: 0.4; pointer-events: none; }
 
 /* ---------- 단음 ③ 카운트인 글자 ("Ready" "Start") ----------
    따로 줄을 만들지 않고 악보 그림 위쪽 빈 곳(맨 윗줄 위)에 겹쳐 가운데에 — 글자가 생겼다 사라져도 악보·건반이 들썩이지 않게
-   (2026-11-25 사용자 요청). 높이 0 + 아래 여백 −10px로 패널의 틈(10px)까지 없앰. 악보가 없는 ①·②에서는 아예 안 그림 */
+   (2026-11-25). 높이 0 + 아래 여백 −10px로 패널의 틈(10px)까지 없앰. 악보가 없는 ①·②에서는 아예 안 그림 */
 .ear-count { text-align: center; font-family: var(--font-display); font-size: 28px; line-height: 1; color: var(--accent);
   height: 0; margin-bottom: -10px; position: relative; z-index: 1; pointer-events: none; }
 .ear-panel:has(> .ear-score[hidden]) .ear-count { display: none; }
@@ -209,7 +209,7 @@
 .ear-debug { margin: 0; font-size: 12px; color: var(--muted); white-space: pre-wrap; text-align: center; }
 .ear-debug[hidden] { display: none; }
 
-/* ---------- 맞았다/틀렸다 안내 (악보 바로 밑 — pages/ear.js resetNote가 자리를 옮김, 2026-11-25 사용자 요청) ----------
+/* ---------- 맞았다/틀렸다 안내 (악보 바로 밑 — pages/ear.js resetNote가 자리를 옮김, 2026-11-25) ----------
    비어 있어도 한 줄 자리는 남김: 건반을 누를 때마다 안내가 생겼다 사라지며 건반이 위아래로 움직이지 않게 */
 .ear-panel .feedback { margin-top: 0; min-height: calc(13px * 1.45 + 12px); }
 .ear-panel .feedback:empty { display: flex; visibility: hidden; }
@@ -246,7 +246,7 @@
 /* 틀린 뒤에 새로 나온 도움 버튼 — 단음의 [▶ 스케일]과 같은 옅은 포인트 색 */
 .ear-c2-help { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); font-weight: 600; }
 .ear-c2-help:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
-/* 로마 숫자(도수): 영문 I·V를 세리프 글꼴로 — 이어 쓴 II·IV가 로마 숫자처럼 붙어 보이게 (2026-11-28 사용자 요청) */
+/* 로마 숫자(도수): 영문 I·V를 세리프 글꼴로 — 이어 쓴 II·IV가 로마 숫자처럼 붙어 보이게 (2026-11-28) */
 .answer-input .tok.roman, .pad-key.roman, .chip .roman { font-family: "Times New Roman", Times, Georgia, "Noto Serif", serif; }
 .answer-input .tok.roman { padding-inline: 0; letter-spacing: 0.01em; }
 .pad-key.roman { font-size: 19px; line-height: 1; }   /* 줄 높이를 고정 — 세리프 글꼴이라 키가 다른 줄보다 높아지지 않게 */
@@ -282,9 +282,9 @@
 .ear-actions.three { grid-template-columns: 1fr 1fr 1fr; }
 .ear-chord .feedback:empty { display: flex; visibility: hidden; }
 .ear-chord .feedback { min-height: calc(13px * 1.45 + 12px); }
-.ear-chord .ear-hint { text-align: center; }   /* 안내 문구 가운데 (2026-11-25 사용자 요청) */
+.ear-chord .ear-hint { text-align: center; }   /* 안내 문구 가운데 (2026-11-25) */
 
-/* ---------- 출제 설정: 조성 + (③만) 오른쪽에 BPM — 한 줄, 좁으면 다음 줄로 (2026-11-25 사용자 요청) ---------- */
+/* ---------- 출제 설정: 조성 + (③만) 오른쪽에 BPM — 한 줄, 좁으면 다음 줄로 (2026-11-25) ---------- */
 .ear-key-bpm { display: flex; flex-wrap: wrap; gap: 16px 14px; align-items: flex-start; }
 .ear-key-bpm > .opt[hidden] { display: none; }
 /* 컴퓨터의 출제 설정 칸(폭 320px, 안쪽 약 278px)에도 한 줄에 들어가게 이 줄에서만 조금씩 좁힘 (조성 약 138 + BPM 116 + 틈 14) */
@@ -303,24 +303,24 @@
 .ear-panel .scroll-tip { position: static; margin: 0 auto; }
 .ear-panel .rotate-tip { margin: -2px 0 -4px; }
 
-/* ---------- 폰·태블릿 (마우스 없음): 오선지·악보를 눌러 고르기가 없어서 임시표 버튼도 없음 (2026-11-25 사용자 요청) ---------- */
+/* ---------- 폰·태블릿 (마우스 없음): 오선지·악보를 눌러 고르기가 없어서 임시표 버튼도 없음 (2026-11-25) ---------- */
 @media not all and (hover: hover) and (pointer: fine) {
   .ear-accs { display: none; }
   .ear-staff-wrap:has(> .ear-staff[hidden]) { display: none; }   /* ③: 오선지가 숨겨져 임시표뿐인 줄 → 줄째로 없앰 */
   .ear-staff svg, .ear-score svg { cursor: default; }
 }
 
-/* ---------- 폰 가로 (높이 520px 이하) — 2026-11-25 사용자 수정안: 조·악기 줄은 웹과 같이 카드 맨 위 ----------
+/* ---------- 폰 가로 (높이 520px 이하) — 2026-11-25: 조·악기 줄은 웹과 같이 카드 맨 위 ----------
    ┌ 조·악기 ───────────────────────────────────────┐
    │      │ ▶     │    안내 문구 (Ready)    │      │ [점]     │
    │ (빈) │ 기준음 │ 악보(오선지)            │ (빈) │ 음표·쉼표 │
    │      │ 스케일 │ 맞음/틀림 안내           │      │ 정답·다음 │
    │ 건반 (폭 전체)                                    │
    └────────────────────────────────────────────────┘
-   - 재생 버튼 + 악보를 한 덩어리로 왼쪽 빈 칸과 오른쪽 빈 칸 사이 가운데에 (2026-11-25 사용자 요청 — 1마디 악보·①②의 오선지일 때
+   - 재생 버튼 + 악보를 한 덩어리로 왼쪽 빈 칸과 오른쪽 빈 칸 사이 가운데에 (2026-11-25 — 1마디 악보·①②의 오선지일 때
      재생 버튼이 왼쪽 끝에 붙어 악보와 멀었음). 2마디 악보처럼 넓으면 빈 칸이 0이 됨
    - 안내 문구는 따로 줄을 만들지 않고 악보 그림 위쪽의 빈 곳에 겹쳐 가운데 정렬 — 한 줄 자리를 늘 비워 둬서 문구가 생겼다
-     사라져도 들썩이지 않음 (악보를 그만큼 위로 당김, 2026-11-25 사용자 요청)
+     사라져도 들썩이지 않음 (악보를 그만큼 위로 당김, 2026-11-25)
    - ①·②는 음표·쉼표 버튼이 없어서 오른쪽 칸은 [정답 확인]·[다음 문제]만 */
 @media (orientation: landscape) and (max-height: 520px) {
   .ear-card { padding: 10px 14px 12px; gap: 6px; }
@@ -330,7 +330,7 @@
   /* 안내 문구: 악보 칸 맨 위 한 줄 (높이 고정). ③(악보)일 때는 문구 길이가 칸 폭을 바꾸지 않게 폭 계산에서 뺌 */
   .ear-hint { grid-row: 2; text-align: center; white-space: nowrap; height: 19px; min-height: 0; line-height: 19px; position: relative; z-index: 1; }
   /* 문구 길이가 칸 폭을 바꾸지 않게 폭 계산에서 빼고, 최소 폭은 나올 수 있는 문구 중 가장 긴 것(--hint-w, pages/ear.js setHintWidth)
-     — 문구가 바뀔 때 재생 버튼이 좌우로 움직이지 않게 (2026-11-25 사용자 요청) */
+     — 문구가 바뀔 때 재생 버튼이 좌우로 움직이지 않게 (2026-11-25) */
   .ear-hint { contain: inline-size; min-width: var(--hint-w, 0px); }
   /* 시작 전: 긴 소개 문구는 여러 줄로 (아직 악보가 없어서 들썩일 것이 없음) */
   .ear-panel:has(#btnStart:not([hidden])) .ear-hint { contain: none; white-space: normal; height: auto; line-height: 1.45; }
@@ -389,7 +389,7 @@
 }
 
 /* ---------- 폰 세로(좁은 화면): 조 표시와 악기를 한 줄에 — "악기" 글자는 화면에서만 숨김(읽어 주는 기능에는 남김), 간격도 조금 좁힘
-   (2026-11-25 사용자 요청 — 두 줄로 나뉘어 세로 공간을 차지했음). 그래도 넘치는 언어·조 이름이면 예전처럼 다음 줄로 ---------- */
+   (2026-11-25 — 두 줄로 나뉘어 세로 공간을 차지했음). 그래도 넘치는 언어·조 이름이면 예전처럼 다음 줄로 ---------- */
 @media (max-width: 600px) and (orientation: portrait) {
   .ear-tools { gap: 6px 8px; }
   .ear-key-row { gap: 4px 8px; }

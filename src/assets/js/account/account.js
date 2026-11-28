@@ -210,7 +210,7 @@ export const Account = {
   },
   /**
    * 끝난 문제 하나를 기록 (DB 함수 record_attempt). 합계는 DB에서 +1 하므로 여러 기기가 서로 덮어쓰지 않아요.
-   * 인터넷이 끊겨 실패하면 그 기록만 빠져요(사용자 결정).
+   * 인터넷이 끊겨 실패하면 그 기록만 빠져요.
    * @param q       문제 객체 (engine.js)
    * @param first   처음 채점에서 맞혔는지 (정답) — false면 오답
    * @param review  틀린 문제 다시 풀기 중이었는지

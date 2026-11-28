@@ -44,7 +44,7 @@ const SOCIAL_BTNS = PROVIDERS.map(p => p === "google" && googleOn
 // 로그인 화면 아래: "또는" + 소셜 버튼
 const SOCIAL = PROVIDERS.length ? `<div class="auth-or" data-i18n="orDivider"></div><div class="social">${SOCIAL_BTNS}</div>` : "";
 const EMAIL_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 6.5 12 13l8.5-6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
-// 본인 확인 질문 (2026-11-07 사용자 결정, 직접 입력한 질문은 50자까지): 고른 질문 키는 DB와 i18n의 rq_… 키가 같음. 맨 끝은 항상 "직접 입력하기..."
+// 본인 확인 질문 (2026-11-07, 직접 입력한 질문은 50자까지): 고른 질문 키는 DB와 i18n의 rq_… 키가 같음. 맨 끝은 항상 "직접 입력하기..."
 // 비밀번호 찾기에서 재설정 메일을 보내기 전에 물어봐요. 답은 DB에 해시로만 저장 (띄어쓰기·대소문자 무시)
 const RQ_PRESETS = ["teacher6", "friend", "pet", "town", "concert", "academy"];
 const RQ_OPTIONS = `<option value="" disabled selected data-i18n="rqPick"></option>${RQ_PRESETS.map(k =>
@@ -61,7 +61,7 @@ function toggleCustom(f) { f.querySelector(".rq-custom").hidden = f.rq.value !==
 // 회원 ID 옆 복사 버튼 (2026-11-10)
 const COPY_ICON = `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>`;
 
-// 성명 칸 + 바로 아래 형식 오류 줄 (2026-11-10 사용자 결정, 규칙은 names.js).
+// 성명 칸 + 바로 아래 형식 오류 줄 (2026-11-10, 규칙은 names.js).
 // 실제 이름일 수도 있는 오류(흔하지 않은 한글 글자, 성씨가 아님, 읽을 수 없는 영문 단어)에는 ? 표시 —
 // 마우스를 올리거나 누르면 안내와 [확인] 버튼. 문구는 모두 페이지 언어로 (2026-11-10)
 const NAME_FIELD = `
@@ -92,7 +92,7 @@ const MARKUP = `
     ${SOCIAL}
   </form>
 
-  <!-- 회원가입 첫 화면: 가입 방법 고르기. [이메일로 가입하기] → 아래 signup 폼, 소셜 버튼 → 그 회사 로그인 (2026-11-07 사용자 결정)
+  <!-- 회원가입 첫 화면: 가입 방법 고르기. [이메일로 가입하기] → 아래 signup 폼, 소셜 버튼 → 그 회사 로그인 (2026-11-07)
        소셜 로그인이 하나도 켜져 있지 않으면 이 화면을 건너뛰고 바로 signup 폼 (open 참고) -->
   <div class="auth-form" data-view="join" hidden>
     <div class="social">
@@ -202,14 +202,14 @@ const MARKUP = `
     <nav class="side-menu">
       <a class="menu-item" id="menuMy" href="${pageUrl(ROUTES.mypage)}"><span data-i18n="menuMy"></span><span class="chev" aria-hidden="true">›</span></a>
       <a class="menu-item" id="menuStudents" href="${pageUrl(ROUTES.teacher)}" hidden><span data-i18n="menuStudents"></span><span class="chev" aria-hidden="true">›</span></a>
-      <!-- 틀린 문제 다시 풀기: 누르면 아래에 오답이 있는 연습 목록이 펼쳐짐(다시 누르면 닫힘), 오답이 하나도 없으면 회색 (2026-11-08 사용자 결정) -->
+      <!-- 틀린 문제 다시 풀기: 누르면 아래에 오답이 있는 연습 목록이 펼쳐짐(다시 누르면 닫힘), 오답이 하나도 없으면 회색 (2026-11-08) -->
       <button class="menu-item" type="button" id="menuReview" aria-expanded="false" aria-controls="reviewSub"><span data-i18n="menuReview"></span><span class="badge" id="reviewCount"></span></button>
       <div class="side-sub" id="reviewSub" hidden>
         <button class="menu-item menu-sub" type="button" data-review="play"><span data-i18n="navTrainer"></span><span class="badge"></span></button>
         <button class="menu-item menu-sub" type="button" data-review="name"><span data-i18n="navNameTrainer"></span><span class="badge"></span></button>
       </div>
     </nav>
-    <!-- 계정 설정 묶음 (2026-11-07 사용자 결정: 메뉴가 모두 나란히 있어 읽기 어려움 → 제목으로 나눔) -->
+    <!-- 계정 설정 묶음 (2026-11-07: 메뉴가 모두 나란히 있어 읽기 어려움 → 제목으로 나눔) -->
     <nav class="side-menu" aria-labelledby="acctSettingsHead">
       <h3 class="side-head" id="acctSettingsHead" data-i18n="acctSettings"></h3>
       <button class="menu-item" type="button" data-go="profile"><span data-i18n="menuProfile"></span><span class="chev" aria-hidden="true">›</span></button>
@@ -627,7 +627,7 @@ const SUBMIT = {
     const changes = profileChanges(), rc = recoveryChange();
     if (!Object.keys(changes).length && pendingAvatar === undefined && !rc) return;
     if ("nickname" in changes && (!changes.nickname || changes.nickname.length > NICK_MAX)) return setMsg("no", "errNickname");
-    // 본인 확인 질문이 아직 없는 기존 회원('default'): 다른 칸만 고쳐도 질문·답을 먼저 등록해야 저장됨 (2026-11-07 사용자 결정)
+    // 본인 확인 질문이 아직 없는 기존 회원('default'): 다른 칸만 고쳐도 질문·답을 먼저 등록해야 저장됨 (2026-11-07)
     const mustSet = !$("profileRecovery").hidden && myRecovery && myRecovery.question === "default";
     const f2 = form("profile");
     if (mustSet && (!f2.rq.value || (f2.rq.value === "custom" && !f2.rqText.value.trim()))) return setMsg("no", "errRecoveryQ");
@@ -730,7 +730,7 @@ export function initAuthDialog() {
   };
   dlg().addEventListener("cancel", declineRestore);
   dlg().querySelector(".auth-close button").addEventListener("click", declineRestore);
-  // 가운데 창(로그인·회원가입 등)은 ✕나 Esc로만 닫힘. 바깥(어두운 배경)을 눌러도 닫지 않음 (2026-11-07 사용자 결정):
+  // 가운데 창(로그인·회원가입 등)은 ✕나 Esc로만 닫힘. 바깥(어두운 배경)을 눌러도 닫지 않음 (2026-11-07):
   // 입력칸의 글자를 드래그해 고르다가 창 밖에서 마우스를 떼면 그것도 "바깥 클릭"이 되어 창이 꺼지고 입력이 날아갔기 때문.
   // "내 계정" 사이드바 메뉴(account 화면)만 바깥을 누르면 닫힘. 입력칸이 있는 비밀번호 변경 화면은 사이드바여도 안 닫힘.
   // 누르기 시작한 곳도 바깥이어야 닫음 (창 안에서 누르고 밖에서 뗀 경우는 무시)

@@ -49,7 +49,7 @@ export function chartHTML(data) {
     return dateText(x.key, { month: "numeric", day: "numeric" });
   };
   const tipDate = x => dateText(x.key, p.monthly ? { year: "numeric", month: "long" } : { year: years ? "numeric" : undefined, month: "long", day: "numeric" });
-  // 말풍선은 색칠된 막대(.st-hit — 낮은 막대도 아래에서 8px까지) 위에서만, 바로 뜨고 마우스를 따라다님 (아래 wireChartTip, 2026-11-17 사용자 요청)
+  // 말풍선은 색칠된 막대(.st-hit — 낮은 막대도 아래에서 8px까지) 위에서만, 바로 뜨고 마우스를 따라다님 (아래 wireChartTip, 2026-11-17)
   wireChartTip();
   const bars = b.map(x => {
     const tip = esc(t("chartTip", { date: tipDate(x), ok: x.ok, no: x.n - x.ok }));
@@ -64,7 +64,7 @@ export function chartHTML(data) {
 }
 
 /**
- * 막대그래프 말풍선 (2026-11-17 사용자 요청 — 예전 title은 한참 뒤에야 떠서): 문서에 한 번만 연결.
+ * 막대그래프 말풍선 (2026-11-17 — 예전 title은 한참 뒤에야 떠서): 문서에 한 번만 연결.
  * 마우스: .st-hit 위에 있는 동안만 포인터 옆에 바로 보이고 따라다님, 벗어나면 바로 사라짐(fade 없음).
  * 터치: 막대를 누르면 누른 자리에, 다른 곳을 누르거나 스크롤하면 사라짐
  */
@@ -97,7 +97,7 @@ function wireChartTip() {
   addEventListener("scroll", hide, { passive: true });
 }
 
-// ---------- 표 정렬 상태 (2026-11-09 사용자 요청, 계산은 data.js sortRows) ----------
+// ---------- 표 정렬 상태 (2026-11-09, 계산은 data.js sortRows) ----------
 // 표마다(type·root·tension) 따로 기억. 페이지에 있는 동안 기간·탭을 바꿔도 유지, 새로고침하면 기본으로.
 // 같은 열을 누를 때마다: 숫자 열은 내림차순 → 오름차순 → 기본(정답률 낮은 순),
 // 이름 열은 원래 순서(음악 순서) → 거꾸로 → 기본. 다른 열을 누르면 그 열의 첫 단계부터.
@@ -143,7 +143,7 @@ function tableHTML(id, head, rows, name) {
       <td class="num">${r.t ? esc(sec(r.ms)) : ""}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
-// ---------- 입력한 답·오답 목록 (2026-11-09 사용자 요청) ----------
+// ---------- 입력한 답·오답 목록 (2026-11-09) ----------
 // DB practice_log.answer: null = 정답이거나 이 기능 전의 기록, "" = 제출하지 않은 오답(정답 확인·넘김·5분 무입력),
 // 랜덤 코드 연습 = 누른 건반 MIDI 번호("48,52,55"), 코드 추론하기 = 입력한 글자.
 const KEY_NAMES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];   // 건반 이름 (검은 건반은 흔한 쪽)
@@ -167,7 +167,7 @@ export function wrongClicked(e) {
 }
 
 /**
- * 오답 목록 창 (가운데 팝업 — 사용자 결정 2026-11-09). 열자마자 "불러오는 중", load()가 끝나면 목록.
+ * 오답 목록 창 (가운데 팝업 — 2026-11-09). 열자마자 "불러오는 중", load()가 끝나면 목록.
  * 열: 날짜 | (전체 통계 탭이면) 연습 종류 | 문제 | 입력한 답. 다시 풀기·힌트 문제는 문제 옆 작은 표. 최근 50개까지.
  * @param w      wrongClicked의 결과
  * @param sub    제목 아래 작은 글자 (기간)
@@ -242,7 +242,7 @@ export const modeClicked = e => { const b = e.target.closest(".st-mode"); return
 
 /**
  * 틀린 문제 카드 (●는 다시 풀기에서 처음 채점에 맞힌 횟수, 2번이면 목록에서 빠짐).
- * 전체 통계 탭(mode "all")은 연습별로 나눠 보여주고 연습마다 [다시 풀기] (2026-11-09 사용자 결정).
+ * 전체 통계 탭(mode "all")은 연습별로 나눠 보여주고 연습마다 [다시 풀기] (2026-11-09).
  * withButton: [다시 풀기] 버튼 (마이페이지만) — 버튼의 data-review-mode = 이동할 연습
  */
 export function reviewHTML(data, withButton, mode) {

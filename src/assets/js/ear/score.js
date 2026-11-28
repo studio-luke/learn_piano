@@ -1,5 +1,5 @@
 // ===== 청음 연습 — 리듬이 있는 악보 (단음 ③ 멜로디 받아쓰기, SVG로 직접 그림) =====
-// 4/4 한두 마디를 실제 악보처럼 그려요 (2026-11-24 사용자 결정, chordoven-spec.md "청음 연습" ③):
+// 4/4 한두 마디를 실제 악보처럼 그려요 (2026-11-24, chordoven-spec.md "청음 연습" ③):
 //   - 높은음자리표 · 조표 · 박자표(4/4, 첫 줄만) · 마디줄(끝은 겹세로줄)
 //   - 음표: 2분(빈 머리) · 4분 · 8분 · 16분(칠한 머리), 점, 기둥(가운데 줄 B4부터 위는 아래로), 덧줄
 //   - 8분·16분음표는 한 박 안에서 이어진 것끼리 빔(꼬리 연결)으로 묶음 — 16분은 두 번째 빔, 혼자인 16분은 짧은 빔.
@@ -19,7 +19,7 @@ import { BAR_W, layoutBar, beamGroups, shownAccidentals } from "./layout.js";
 
 const SP = 10, HALF = SP / 2;
 const LINE_H = 110;          // 한 줄(오선 하나)의 높이 — 맨 윗줄 위 34(기둥·음자리표) + 오선 40 + 아래 36(덧줄 셋, F3까지)
-// 폰(compact — 악보를 눌러 고르기가 없는 기기, 2026-11-25 사용자 요청: 두 번째 줄 아래 빈칸이 커서):
+// 폰(compact — 악보를 눌러 고르기가 없는 기기, 2026-11-25: 두 번째 줄 아래 빈칸이 커서):
 //   줄 사이 간격 110 → 96 (앞 줄의 아래 덧줄 자리와 다음 줄의 위쪽 자리가 겹치지만, F3 머리 아래 끝 109 < 다음 줄 음자리표 위 끝 약 112)
 //   마지막 줄은 C4(덧줄 하나)까지만 그림 높이에 넣고(92), 그보다 낮은 음(B3~F3)은 그림 밖(맞음/틀림 안내 자리)으로 삐져나와 그림
 const LINE_STEP_COMPACT = 96, LAST_BOTTOM_COMPACT = 92;
@@ -66,7 +66,7 @@ const REST_PATH = {
  */
 export function renderScore(el, tokens, { bars = 1, sig = { a: 0, count: 0, letters: new Set() }, perLine = 2, cursor = null, ghost = null, solved = false, compact = false } = {}) {
   lineStep = compact ? LINE_STEP_COMPACT : LINE_H;
-  const head = solved ? " good" : "";   // 끝까지 다 맞히면 음자리표·조표·박자표도 초록 (끝난 느낌 — 2026-11-25 사용자 요청)
+  const head = solved ? " good" : "";   // 끝까지 다 맞히면 음자리표·조표·박자표도 초록 (끝난 느낌 — 2026-11-25)
   const lines = Math.ceil(bars / perLine);
   // 마디별 토큰과 폭
   const byBar = Array.from({ length: bars }, (_, b) => tokens.filter(t => Math.floor(t.pos / BAR) === b));
@@ -116,7 +116,7 @@ export function renderScore(el, tokens, { bars = 1, sig = { a: 0, count: 0, lett
   const H = (lines - 1) * lineStep + (compact ? LAST_BOTTOM_COMPACT : LINE_H);
   el.style.setProperty("--score-lines", H / LINE_H);   // CSS 높이는 "줄 수 × 한 줄 높이" — 줄인 만큼 소수로
   el.classList.toggle("compact", compact);
-  // 끝까지 다 맞히면 오선·마디줄까지 악보 전체를 초록으로 (2026-11-25 사용자 요청 — ear.css .ear-score svg.solved)
+  // 끝까지 다 맞히면 오선·마디줄까지 악보 전체를 초록으로 (2026-11-25 — ear.css .ear-score svg.solved)
   el.innerHTML = `<svg viewBox="0 0 ${maxW} ${H}" aria-hidden="true"${solved ? ' class="solved"' : ""}>${svgBody}</svg>`;
 }
 

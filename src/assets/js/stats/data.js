@@ -81,7 +81,7 @@ export function rootRows(rows) {
 
 /** DB의 chord_tensions()가 쓰는 텐션 이름, 표에 놓는 순서 */
 export const TENSIONS = ["♭9", "9", "♯9", "11", "♯11", "♭13", "13", "♭5", "♯5", "alt"];
-/** 텐션 코드는 원래 7화음 아래에 집계 (CM9 = CM7(9), F13 = F7(13), G7alt = G7의 alt) — 사용자 결정 2026-11-06 */
+/** 텐션 코드는 원래 7화음 아래에 집계 (CM9 = CM7(9), F13 = F7(13), G7alt = G7의 alt) — 2026-11-06 */
 export const TENSION_BASE = { M9: "M7", M13: "M7", m9: "m7", m11: "m7", dom9: "dom7", dom13: "dom7", "7alt": "dom7" };
 /** 텐션 표: 코드 종류 + 텐션마다 한 줄 (M7의 9와 m7의 9는 따로), 출제 설정 순서 → 텐션 순서 */
 export function tensionRows(rows, types) {
@@ -110,7 +110,7 @@ export function timeText(ms, unit) {
 export const weakest = (rows, n = 3) => rows.filter(r => r.n >= WEAK_MIN && r.ok < r.n)
   .sort((a, b) => a.ok / a.n - b.ok / b.n || b.n - a.n).slice(0, n);
 
-// ---------- 표 정렬 (2026-11-09 사용자 요청) ----------
+// ---------- 표 정렬 (2026-11-09) ----------
 // 기본: 정답률 낮은 순(약한 것 먼저), 같으면 많이 푼 것 먼저, 그래도 같으면 원래 순서(음악 순서).
 // 열 머리를 누르면 그 열로 정렬 — 누르는 순서는 view.js nextSort. 평균 시간이 없는 줄은 어느 방향이든 맨 아래.
 /** 정렬할 수 있는 열: name(코드·베이스·텐션 이름 = 원래 순서), n(연습), ok(정답), no(오답), rate(정답률), time(평균 시간) */

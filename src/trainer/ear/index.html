@@ -40,20 +40,20 @@
 
     <!-- 단계 막대: 번호 + 짧은 이름, 아래에 고른 단계의 한 줄 설명. 폰에서는 가로 스크롤 (ear.css) -->
     <!-- 단계 막대: 넘치면 가로 스크롤(스크롤바는 숨김), 컴퓨터에서는 마우스로 끌어도 움직임.
-         잘린 쪽에만 ‹ › 버튼 (2026-11-24 사용자 요청, pages/ear.js levelScroll) -->
+         잘린 쪽에만 ‹ › 버튼 (2026-11-24, pages/ear.js levelScroll) -->
     <div class="ear-levels-wrap">
       <button type="button" class="ear-levels-arrow prev" id="levelsPrev" hidden aria-label="앞 단계 보기" data-i18n-aria="earLevelsPrev">‹</button>
       <nav class="ear-levels" id="earLevels" aria-label="단계" data-i18n-aria="earLevelsAria"></nav>
       <button type="button" class="ear-levels-arrow next" id="levelsNext" hidden aria-label="뒤 단계 보기" data-i18n-aria="earLevelsNext">›</button>
     </div>
-    <!-- 단계 설명: 숨김 (2026-11-24 사용자 요청 — 폰에서 아래 버튼이 화면 밖으로 밀려서). 지우지 말고, 따로 지시가 있기 전까지 숨긴 채로 둠.
+    <!-- 단계 설명: 숨김 (2026-11-24 — 폰에서 아래 버튼이 화면 밖으로 밀려서). 지우지 말고, 따로 지시가 있기 전까지 숨긴 채로 둠.
          글은 pages/ear.js renderLevels가 계속 채우므로 hidden만 빼면 다시 보임 -->
     <p class="ear-level-desc" id="earLevelDesc" hidden></p>
 
     <div class="ear-layout">
       <section class="ear-card" aria-label="연습" data-i18n-aria="deskAria">
         <!-- 오른쪽 위: 연주 악기 (모든 단계 공통, 기기에 저장 — ear/instruments.js) -->
-        <!-- 맨 윗줄: 왼쪽 지금 조 + [다른 조로 바꾸기](조를 바꾸면 스케일을 다시 들려줌, 단음 단계만), 오른쪽 악기 — 한 줄에 (2026-11-24 사용자 요청) -->
+        <!-- 맨 윗줄: 왼쪽 지금 조 + [다른 조로 바꾸기](조를 바꾸면 스케일을 다시 들려줌, 단음 단계만), 오른쪽 악기 — 한 줄에 (2026-11-24) -->
         <div class="ear-tools">
           <div class="ear-key-row" id="earKeyRow">
             <span class="ear-key-now"><span data-i18n="earKeyNow">조</span> <b id="earKeyName">C Major</b></span>
@@ -74,7 +74,7 @@
           <p class="ear-hint" id="earHint"><span id="earHintText" data-i18n="earN1Intro">시작을 누르면 스케일을 들려준 뒤 문제를 내요.</span> <button class="linkbtn ear-skip" id="btnSkip" type="button" hidden data-i18n="earSkip">생략하기</button></p>
 
           <!-- 안내 문구와 오선지 사이 가운데: 시작 전에는 [▶ 시작], 그다음엔 문제 다시 듣기 큰 재생(▶) 버튼(단축키 Space).
-               ▶ 왼쪽에 [▶ 기준음](늘), 오른쪽에 [▶ 스케일](그 문제를 틀린 뒤에만 — 2026-11-24 사용자 결정: 기준음을 대신하지 않고 함께).
+               ▶ 왼쪽에 [▶ 기준음](늘), 오른쪽에 [▶ 스케일](그 문제를 틀린 뒤에만 — 2026-11-24: 기준음을 대신하지 않고 함께).
                ▶가 가운데에 오도록 세 칸(왼쪽 · ▶ · 오른쪽) -->
           <div class="ear-play-row">
             <div class="ear-play-side">
@@ -95,7 +95,7 @@
           <div class="ear-count" id="earCount" aria-live="polite"></div>
           <div class="ear-score" id="earScore" role="img" aria-label="악보" data-i18n-aria="earScoreAria" hidden></div>
           <pre class="ear-debug" id="earDebugOut" hidden></pre>
-          <!-- 단음 ③ 길이 고르기 (2026-11-24 사용자 결정): 음표 글자는 모두 악보 기호 영역(𝅗𝅥 𝅘𝅥 𝅘𝅥𝅮 𝅘𝅥𝅯 — ♩♪는 다른 글꼴로 작게 보여서), [.]은 점. 음표 버튼은 고른 채로 남고 건반을 누르면 그 길이로 적힘, [점]은 다음 음표 하나에만,
+          <!-- 단음 ③ 길이 고르기 (2026-11-24): 음표 글자는 모두 악보 기호 영역(𝅗𝅥 𝅘𝅥 𝅘𝅥𝅮 𝅘𝅥𝅯 — ♩♪는 다른 글꼴로 작게 보여서), [.]은 점. 음표 버튼은 고른 채로 남고 건반을 누르면 그 길이로 적힘, [점]은 다음 음표 하나에만,
                쉼표 버튼은 누르면 바로 그 쉼표가 적힘(점 없이). 2분쉼표는 출제하지 않아 늘 틀림. 음높이만 받아쓸 때는 숨김 (pages/ear.js) -->
           <div class="ear-durs" id="earDurs" hidden>
             <div class="ear-dur-row" role="radiogroup" aria-label="음표 길이" data-i18n-aria="earDurNotesAria">
@@ -116,7 +116,7 @@
           <!-- 오선지: 줄·칸을 눌러 음 고르기. 변화표는 아래 버튼으로 (ear/staff.js) -->
           <div class="ear-staff-wrap">
             <div class="ear-staff" id="earStaff" role="img" aria-label="오선지 — 눌러서 음 고르기" data-i18n-aria="earStaffAria"></div>
-            <!-- 임시표: [♯][♮][♭][해제] — 고른 것으로 한 번 들어가고 해제(조표대로)로 돌아감 (2026-11-24 사용자 요청: 해제는 맨 오른쪽) -->
+            <!-- 임시표: [♯][♮][♭][해제] — 고른 것으로 한 번 들어가고 해제(조표대로)로 돌아감 (2026-11-24: 해제는 맨 오른쪽) -->
             <div class="ear-accs" role="radiogroup" aria-labelledby="earAccLabel">
               <span class="ear-acc-label" id="earAccLabel" data-i18n="earAccLabel">임시표:</span>
               <button type="button" class="ear-acc" id="accSharp" data-acc="1" aria-pressed="false">♯</button>
@@ -126,7 +126,7 @@
             </div>
           </div>
 
-          <!-- 폰 세로 안내 (건반 바로 위, 2026-11-25 사용자 요청 — 다른 연습 페이지와 같게): 출제 설정이 아래에 있다는 알약(누르면 스크롤, ×는 닫기)과
+          <!-- 폰 세로 안내 (건반 바로 위, 2026-11-25 — 다른 연습 페이지와 같게): 출제 설정이 아래에 있다는 알약(누르면 스크롤, ×는 닫기)과
                가로로 돌리기 권유([닫기] — 랜덤 코드 연습과 같은 모양). 보이는 곳은 practice.css 폰 세로 미디어 쿼리, 언제 숨길지는 pages/ear.js -->
           <div class="scroll-tip" id="earScrollTip" hidden><button class="scroll-tip-go" id="earScrollTipGo" type="button"><span class="scroll-tip-arrow" aria-hidden="true">▼</span><span data-i18n="earScrollTip">아래로 내리면 출제 설정을 바꿀 수 있어요</span></button><button class="scroll-tip-x" id="earScrollTipX" type="button" aria-label="닫기" data-i18n-aria="close">×</button></div>
           <p class="rotate-tip" id="earRotateTip" hidden><span data-i18n="rotateTip">폰을 가로로 돌리면 건반이 커져요.</span> <button class="linkbtn" id="earRotateTipX" type="button" data-i18n="close">닫기</button></p>
@@ -142,12 +142,12 @@
           </div>
         </div>
 
-        <!-- 코드 ① 코드 종류 (2026-11-25 사용자 결정 — ear/chord1.js): 코드를 듣고 근음 뒤에 코드 종류를 씀.
+        <!-- 코드 ① 코드 종류 (2026-11-25 — ear/chord1.js): 코드를 듣고 근음 뒤에 코드 종류를 씀.
              큰보표·건반은 정답을 확인한 뒤에 채워짐. 틀리면 [펼쳐 듣기]·[내 답 듣기] -->
         <div class="ear-panel ear-chord" id="panelChord" hidden>
           <!-- 코드 ②의 기준 소리(필수 재생) 중에는 "… 재생 중이에요." + [생략하기] (ear/chord1.js) -->
           <p class="ear-hint"><span id="earCHintText"></span> <button class="linkbtn ear-skip" id="btnCSkip" type="button" hidden data-i18n="earSkip">생략하기</button></p>
-          <!-- 코드 ②: 왼쪽 [▶ IM7](단조 Im7 — 늘), 오른쪽 [▶ 스케일]·[▶ 1-6-2-5](한 번 틀린 뒤) — 두 번 틀리면 [▶ 1-6-2-5] 대신 [▶ 다이아토닉] (2026-11-28 사용자 결정) -->
+          <!-- 코드 ②: 왼쪽 [▶ IM7](단조 Im7 — 늘), 오른쪽 [▶ 스케일]·[▶ 1-6-2-5](한 번 틀린 뒤) — 두 번 틀리면 [▶ 1-6-2-5] 대신 [▶ 다이아토닉] (2026-11-28) -->
           <div class="ear-play-row">
             <div class="ear-play-side ear-c-side">
               <button class="btn" id="btnC2Tonic" type="button" hidden>▶ IM7</button>
@@ -164,7 +164,7 @@
             </div>
           </div>
           <div class="ear-c-staff" id="earCStaff" role="img" aria-label="큰보표 — 정답 화음" data-i18n-aria="earCStaffAria"></div>
-          <!-- 맞음/틀림: 큰보표와 입력칸 사이 (2026-11-25 사용자 요청 — 컴퓨터·폰 세로 같은 자리) -->
+          <!-- 맞음/틀림: 큰보표와 입력칸 사이 (2026-11-25 — 컴퓨터·폰 세로 같은 자리) -->
           <div class="feedback" id="earCFeedback" role="status" aria-live="polite"></div>
           <!-- 답: 근음 글자(문제에 보여 줌, 못 지움) + 코드 종류 입력칸(naming/keypad.js — 근음 글자 키 없음) -->
           <div class="answer">
@@ -172,7 +172,7 @@
               <span class="ear-c-root" id="earCRoot" aria-hidden="true"></span>
               <div class="answer-input" id="answer" role="textbox" aria-readonly="true" aria-label="코드 종류" data-i18n-aria="earCAnswerAria"></div>
               <span class="ear-c-slash" id="earCSlash" aria-hidden="true"></span><!-- 분수코드의 "/베이스" (문제에 보여 줌) -->
-              <!-- 내 답 듣기: 틀리면 입력칸이 조금 줄어들며 ⌫ 왼쪽에 나타남 (2026-11-25 사용자 요청 — 평소엔 자리를 비워 두지 않음). 지금 입력칸의 코드를 들려줌(ear/chord1.js playMine) -->
+              <!-- 내 답 듣기: 틀리면 입력칸이 조금 줄어들며 ⌫ 왼쪽에 나타남 (2026-11-25 — 평소엔 자리를 비워 두지 않음). 지금 입력칸의 코드를 들려줌(ear/chord1.js playMine) -->
               <button class="pad-key ear-c-mine" id="btnCMine" type="button" hidden aria-label="내 답 듣기" data-i18n-aria="earCMine" title="내 답 듣기" data-i18n-title="earCMine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></button>
               <button class="pad-key back" id="padBack" type="button" aria-label="한 칸 지우기" data-i18n-aria="backAria">⌫</button>
             </div>
@@ -187,7 +187,7 @@
         </div>
       </section>
 
-      <!-- 단음 갈래의 출제 설정 (단계끼리 같이 씀, 기기에 저장 — pages/ear.js). 순서 (2026-11-25 사용자 결정):
+      <!-- 단음 갈래의 출제 설정 (단계끼리 같이 씀, 기기에 저장 — pages/ear.js). 순서 (2026-11-25):
              ①·②  조성 · 조 밖의 음 포함 ─ (② 재생 속도 · 맞힐 음 개수 ─) 문제마다 기준음 재생 · MIDI 입력 허용
              ③     조성 | BPM(같은 줄) · 조 밖의 음 포함 ─ 최소 박자 · 마디 수 ─ 받아쓸 것 · 멜로디 개연성 · 문제마다 기준음 재생 · MIDI 입력 허용
            단계에 맞지 않는 묶음·구분선은 pages/ear.js renderSettings가 hidden으로 -->
@@ -203,7 +203,7 @@
             </div>
           </div>
           <div class="opt" id="earBpmOpt" hidden>
-            <!-- BPM: 처음 60, 40~160 (2026-11-24 사용자 결정 — 재생 속도 옵션 대신) -->
+            <!-- BPM: 처음 60, 40~160 (2026-11-24 — 재생 속도 옵션 대신) -->
             <h3><label for="earBpm">BPM</label></h3>
             <div class="ear-bpm">
               <button class="im-step" id="earBpmDown" type="button" aria-label="BPM −">−</button>
@@ -216,7 +216,7 @@
           <label class="check"><input type="checkbox" id="earChrom"><span><span data-i18n="earChrom">조 밖의 음 포함</span><small data-i18n="earChromSub">반음계의 모든 음</small></span></label>
         </div>
         <hr class="divider">
-        <!-- 단음 ②만: 멜로디 재생 속도(느리게·보통·빠르게·매우 빠르게, 처음 보통) · 맞힐 음 개수(1·2개, 처음 1개) (2026-11-24 사용자 요청) -->
+        <!-- 단음 ②만: 멜로디 재생 속도(느리게·보통·빠르게·매우 빠르게, 처음 보통) · 맞힐 음 개수(1·2개, 처음 1개) (2026-11-24) -->
         <div class="group" id="earMelodyOpts" style="gap: 16px" hidden>
           <div class="opt">
             <h3 id="earSpeedH" data-i18n="earSpeedH">재생 속도</h3>
@@ -232,7 +232,7 @@
             </div>
           </div>
         </div>
-        <!-- 단음 ③만: 최소 박자(4분·8분·16분, 처음 8분) · 마디 수(1·2, 처음 1) (2026-11-24 사용자 결정) -->
+        <!-- 단음 ③만: 최소 박자(4분·8분·16분, 처음 8분) · 마디 수(1·2, 처음 1) (2026-11-24) -->
         <div class="group" id="earRhythmOpts" style="gap: 16px" hidden>
           <div class="opt">
             <h3 id="earMinH" data-i18n="earMinH">최소 박자</h3>
@@ -258,7 +258,7 @@
               <label class="chip"><input type="radio" name="earWrite" id="earWriteRhythm" value="rhythm"><span data-i18n="earWriteRhythm">리듬만</span></label>
             </div>
           </div>
-          <!-- 멜로디 개연성: 높음 · 중간 · 낮음 · 랜덤 — 높음~낮음은 코드 진행 위의 멜로디(ear/harmony.js), 랜덤은 예전 방식 (2026-11-24 사용자 결정) -->
+          <!-- 멜로디 개연성: 높음 · 중간 · 낮음 · 랜덤 — 높음~낮음은 코드 진행 위의 멜로디(ear/harmony.js), 랜덤은 예전 방식 (2026-11-24) -->
           <div class="opt">
             <h3 data-i18n="earChanceH">멜로디 개연성</h3>
             <div class="chips radios" role="radiogroup" aria-label="멜로디 개연성" data-i18n-aria="earChanceH">
@@ -271,9 +271,9 @@
         </div>
         <div class="opt">
           <label class="check"><input type="checkbox" id="earTonicEach"><span><span data-i18n="earTonicEach">문제마다 기준음 재생</span><small data-i18n="earTonicEachSub">문제 음 앞에 으뜸음을 먼저 들려줘요</small></span></label>
-          <!-- 컴퓨터에서만 보임(practice.css .pc-only): MIDI 건반으로 답 고르기, 처음 꺼짐. 켤 때 권한 요청 (pages/ear.js, 2026-11-24 사용자 요청) -->
+          <!-- 컴퓨터에서만 보임(practice.css .pc-only): MIDI 건반으로 답 고르기, 처음 꺼짐. 켤 때 권한 요청 (pages/ear.js, 2026-11-24) -->
           <label class="check pc-only" id="earMidiLabel"><input type="checkbox" id="earMidiOpt"><span><span data-i18n="earMidiOpt">MIDI 입력 허용</span> <small class="midi-status" id="midiStatus"></small></span></label>
-          <!-- 관리자만: 디버그 모드 — 지금은 숨김 (2026-11-25 사용자 요청, pages/ear.js SHOW_DEBUG). 다시 쓰려면 SHOW_DEBUG = true -->
+          <!-- 관리자만: 디버그 모드 — 지금은 숨김 (2026-11-25, pages/ear.js SHOW_DEBUG). 다시 쓰려면 SHOW_DEBUG = true -->
           <label class="check" id="earDebugLabel" hidden><input type="checkbox" id="earDebugOpt"><span data-i18n="earDebug">디버그 모드 (코드·정답 보기)</span></label>
         </div>
       </aside>
@@ -287,7 +287,7 @@
         <div class="opt">
           <label class="check"><input type="checkbox" id="earCInv"><span><span data-i18n="earCInv">자리바꿈 허용</span><small data-i18n="earCInvSub">위 화음의 쌓는 순서가 달라져요 (베이스는 그대로)</small></span></label>
         </div>
-        <!-- 텐션 (2026-11-25 사용자 결정 — 랜덤 코드 연습과 같은 모양·문구): 켜면 최대 개수 [1개 · 2개]. 규칙은 ear/chords.js 머리 -->
+        <!-- 텐션 (2026-11-25 — 랜덤 코드 연습과 같은 모양·문구): 켜면 최대 개수 [1개 · 2개]. 규칙은 ear/chords.js 머리 -->
         <div class="opt">
           <label class="check"><input type="checkbox" id="earCTens"><span><span data-i18n="optC">세븐코드에 텐션 추가 허용</span></span></label>
           <div class="sub" id="earCTenBox" hidden>
@@ -298,14 +298,14 @@
           </div>
         </div>
         <p class="warnbox" id="earCWarn"></p>
-        <!-- 분수코드 (2026-11-26 사용자 결정, 처음 꺼짐): 전위형 + 근음 이름으로 적기 애매한 하이브리드만 — 규칙은 ear/chords.js "분수코드".
-             텐션·분수코드 옵션 아래 설명글은 두지 않음 (2026-11-26 사용자 요청) -->
+        <!-- 분수코드 (2026-11-26, 처음 꺼짐): 전위형 + 근음 이름으로 적기 애매한 하이브리드만 — 규칙은 ear/chords.js "분수코드".
+             텐션·분수코드 옵션 아래 설명글은 두지 않음 (2026-11-26) -->
         <div class="opt">
           <label class="check"><input type="checkbox" id="earCSlashOpt"><span><span data-i18n="improvSlash">분수코드 허용</span></span></label>
         </div>
       </aside>
 
-      <!-- 코드 ②의 출제 설정 (기기에 저장 chordoven.ear.chord2.v1 — ear/chord1.js, 2026-11-28 사용자 결정):
+      <!-- 코드 ②의 출제 설정 (기기에 저장 chordoven.ear.chord2.v1 — ear/chord1.js, 2026-11-28):
            조성 · 코드 모양 [3화음 · 6화음 · 7화음 · add9](처음 6·7화음) · 도수 I~VII(♯·♭ 없이, 두 개 이상) ─ 자리바꿈 허용 · 문제마다 기준 코드 재생 -->
       <aside class="sheet" id="sheetChord2" aria-label="출제 설정" data-i18n-aria="settings" hidden>
         <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2></div>

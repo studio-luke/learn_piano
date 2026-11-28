@@ -20,7 +20,7 @@ import { store } from "../common/storage.js";
 export const IS_PC = !!(window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches);
 
 export const DEFAULTS = {
-  // 처음 방문·처음 가입(계정에 설정이 없을 때)의 코드 종류: 3화음·sus·7화음·6화음 전부 + add9, madd9 (2026-11-07 사용자 요청)
+  // 처음 방문·처음 가입(계정에 설정이 없을 때)의 코드 종류: 3화음·sus·7화음·6화음 전부 + add9, madd9 (2026-11-07)
   // 텐션 코드·6(9)는 꺼 둠. 이미 설정이 저장된 기기·계정은 그대로
   types: {
     maj: true, min: true, dim: true, aug: true,

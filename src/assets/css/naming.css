@@ -3,7 +3,7 @@
    폰 레이아웃을 바꾸면 폰 크기별로 다시 확인할 것. */
 
 /* ---------- 오선지 악보 (naming/staff.js) ----------
-   악보 크기는 --staff-h(높이) 하나로 정함 → 키우거나 줄이려면 이 값만 바꾸면 됨 (2026-11-08 사용자 요청)
+   악보 크기는 --staff-h(높이) 하나로 정함 → 키우거나 줄이려면 이 값만 바꾸면 됨 (2026-11-08)
    그림 단위로 오선 간격 10 / 그림 높이 120 → 130px이면 오선 간격 약 11px, 폰 세로 108px이면 약 9px */
 .naming { --staff-h: 130px; }
 .staff-row { position: relative; width: 100%; }
@@ -26,7 +26,7 @@
 .name-msg { font-size: 15px; color: var(--muted); padding-block: 18px; }
 
 /* ---------- 건반 (F3–D6, 흰 건반 20개, 보기만 함) ---------- */
-/* 사용자가 누르지 않으니 랜덤 코드 연습보다 낮게 (사용자 요청 2026-11-08) */
+/* 사용자가 누르지 않으니 랜덤 코드 연습보다 낮게 (2026-11-08) */
 .keyboard.wide { height: clamp(84px, 13vw, 130px); cursor: default; }
 .keyboard.wide .key.sel, .keyboard.wide .key.bad { cursor: pointer; }   /* 문제로 눌린 건반은 눌러서 소리를 들을 수 있음 */
 .keyboard.wide .key.black { width: calc(100% / var(--whites, 20) * 0.66); }

@@ -10,14 +10,14 @@
 // 용어 (engine.js와 같음): pc 0~11, MIDI 번호 53=F3 … 86=D6
 import { Engine as E } from "./engine.js";
 
-export const LOW = 53, HIGH = 86;   // F3 ~ D6 — 모든 음을 높은음자리표 하나에 그릴 수 있는 범위 (사용자 결정 2026-11-08)
+export const LOW = 53, HIGH = 86;   // F3 ~ D6 — 모든 음을 높은음자리표 하나에 그릴 수 있는 범위 (2026-11-08)
 
-// 이 페이지에서 쓰는 코드 종류: 텐션 코드(M9 M13 m9 m11 9 13)는 빼고, 세븐코드에 괄호 텐션으로 답함 (사용자 결정 2026-11-08)
+// 이 페이지에서 쓰는 코드 종류: 텐션 코드(M9 M13 m9 m11 9 13)는 빼고, 세븐코드에 괄호 텐션으로 답함 (2026-11-08)
 export const NAME_TYPES = E.TYPES.filter(t => t.group !== "tension");
 const NAME_IDS = new Set(NAME_TYPES.map(t => t.id));
 
 // 근음에서 반음 수 → 정답 목록에 쓰는 텐션 이름.
-// ♭5는 ♯11로, ♯5는 ♭13으로 통일해서 보여줌 (입력은 둘 다 정답) — 사용자 결정 2026-11-08
+// ♭5는 ♯11로, ♯5는 ♭13으로 통일해서 보여줌 (입력은 둘 다 정답) — 2026-11-08
 const SEMI_TEN = { 1: "b9", 2: "9", 3: "#9", 5: "11", 6: "#11", 8: "b13", 9: "13" };
 
 const mod12 = n => ((n % 12) + 12) % 12;
@@ -44,7 +44,7 @@ const OTHER_ROOT = { 1: [0, 1], 3: [1, 1], 6: [4, -1], 8: [4, 1], 10: [5, 1] };
 // 구성음의 도수 (텐션은 9 11 13, ♭5·♯5는 5)
 const degOf = t => (t.ten ? E.TEN[t.ten][1] : t.deg);
 
-// ---------- 자리바꿈 보이싱 규칙 (사용자 결정 2026-11-10) ----------
+// ---------- 자리바꿈 보이싱 규칙 (2026-11-10) ----------
 // 맨 아래 음(베이스) 비율. 빠진 음(생략한 5음, sus의 3음 자리 등)의 몫은 남은 음들이 비율대로 나눠 가짐
 //   7화음(텐션 포함)            근음 40, 3음 20, 5음 15, 7음 20, 9음 5
 //   3화음·sus·6·add             근음·3음·5음 같은 비율 (모양이 적어서 자리바꿈을 더 연습), add9·madd9의 9음 5
@@ -148,16 +148,16 @@ function pickWeighted(items, w, rnd) {
  *     1) 5음 생략을 먼저 정함 — 생략할 수 있는 5음(텐션이 붙은 코드)은 50% 확률로 뺌, 단 mM7은 늘 보여줌
  *     2) 남은 음 가운데서 베이스를 비율대로 고름 (생략한 5음이 베이스가 되는 일은 없음)
  *     3) 나머지 음을 무작위 순서로 베이스 위에 쌓음 — 각 음은 바로 앞 음보다 높고 한 옥타브 안
- *        (사용자 요청 2026-11-08). 단9도가 생기는 순서, 2도가 세 번 이어지는 4음 뭉침,
+ *        (2026-11-08). 단9도가 생기는 순서, 2도가 세 번 이어지는 4음 뭉침,
  *        M7·mM7에서 장7음 바로 위(단2도) 맨 위 음이 근음인 배치, 두 손이 각각 9도 안에 잡을 수 없는 배치는 버림.
  *        단2도는 허용(재즈에서 즐겨 쓰는 B–C–E–G 같은 배치)
  * @returns 음 목록 (낮은 음부터)
  */
 export function voice(q, inv, rnd = Math.random) {
   let tones = q.tones.filter(t => t.role !== "alt");
-  // mM7은 5음을 빼면 알아듣기 너무 어려워서 늘 보여줌 (출제만 — 판정은 그대로, 사용자 결정 2026-11-08)
+  // mM7은 5음을 빼면 알아듣기 너무 어려워서 늘 보여줌 (출제만 — 판정은 그대로, 2026-11-08)
   if (inv && q.type !== "mM7" && tones.some(t => t.role === "optional") && rnd() < 0.5) tones = tones.filter(t => t.role !== "optional");
-  // 7sus4(♭13)은 자리바꿈과 상관없이 늘 5음을 뺌 — ♭13과 반음으로 부딪혀서 (2026-11-25 사용자 결정, engine susB13)
+  // 7sus4(♭13)은 자리바꿈과 상관없이 늘 5음을 뺌 — ♭13과 반음으로 부딪혀서 (2026-11-25, engine susB13)
   if (q.type === "7sus4" && (q.tens || []).includes("b13")) tones = tones.filter(t => !(t.deg === 5 && t.semi === 7));
 
   if (!inv) {
@@ -203,7 +203,7 @@ export function voice(q, inv, rnd = Math.random) {
   return voice(q, false, rnd);   // (만일을 위한 대비) 자리바꿈 없이
 }
 
-// 텐션 없는 7화음의 완전5도도 빼도 정답 (코드 추론하기 판정만 — 사용자 결정 2026-11-10).
+// 텐션 없는 7화음의 완전5도도 빼도 정답 (코드 추론하기 판정만 — 2026-11-10).
 // 5음이 코드의 정체인 m7(♭5)·dim7·aug7·augM7은 그대로 필수. 랜덤 코드 연습("C7을 눌러보세요")은 engine.js 그대로 5음 필수,
 // 출제(voice)도 그대로 — 텐션 없는 7화음은 5음을 빼고 내지 않음
 const FIFTH_OPTIONAL = new Set(["M7", "m7", "dom7", "7sus4", "mM7"]);
@@ -229,17 +229,17 @@ function label(type, tens) {
   return head + (items.length ? "(" + items.join(",") + ")" : "");
 }
 
-// 정답 목록에 쓰는 텐션: 출제 텐션(engine의 ten) + mM7(13) — 출제는 하지 않고 목록에만 (사용자 결정 2026-11-10)
+// 정답 목록에 쓰는 텐션: 출제 텐션(engine의 ten) + mM7(13) — 출제는 하지 않고 목록에만 (2026-11-10)
 const listTens = T => (T.id === "mM7" ? [...T.ten, "13"] : T.ten);
 
 /**
  * 화면의 음으로 만들 수 있는 정답 이름 목록 (근음별로 하나씩, 낮은 음부터).
- * 표기 통일 (사용자 결정 2026-11-08):
+ * 표기 통일 (2026-11-08):
  *   ♭5 → ♯11, ♯5 → ♭13 (m7(♭5)는 그대로), aug7 → 7(♭13), M7(♯5) → augM7
  *   근음 철자는 악보에 있는 그 음의 철자 (Cdim7 = E♭dim7 = G♭dim7 = Adim7, D♯dim7로는 쓰지 않음)
  * 자리바꿈이 꺼져 있으면 맨 아래 음이 근음인 이름만.
  * 5음을 뺀 텐션 없는 7화음(D–G–C의 D7sus4)은 그 근음이 맨 아래일 때만 목록에 넣음 — 판정은 베이스와 상관없이 정답
- *   (G–C–D를 D7sus4로 먼저 떠올리긴 무리라서, 사용자 결정 2026-11-10)
+ *   (G–C–D를 D7sus4로 먼저 떠올리긴 무리라서, 2026-11-10)
  * 출제 설정에서 고르지 않은 코드 종류도 구성음이 맞으면 정답.
  */
 export function answers(notes, inv) {
@@ -287,7 +287,7 @@ function validTens(tens) {
  * 출제 설정 s로 문제 하나 만들기.
  * @param s     { types, optB, bases, optC, cMax, optE(복잡한 음 표현), optInv(자리바꿈 허용) } — 텐션 코드 종류와 7alt는 쓰지 않음
  *
- * 악보·건반 철자 (사용자 결정 2026-11-08)
+ * 악보·건반 철자 (2026-11-08)
  *   자리바꿈 켜짐            늘 쉬운 표현(C♭ → B). 철자보다 "이 보이싱이 무슨 코드인지" 건반으로 아는 힘이 중요해서 — 옵션 E는 쓰지 않음
  *   자리바꿈 꺼짐 + E 켜짐   원래 철자(C♭ F♭ E♯ B♯ 𝄫 𝄪 포함) — 3도씩 쌓인 모양이 악보에 그대로 보이게. 근음도 C♭ E♯ 등이 나옴
  *   자리바꿈 꺼짐 + E 꺼짐   원래 철자가 쉬운 코드만 그대로. 아니면 검은 건반 근음을 반대 철자로 바꿔 봄(D♭m → C♯m).
@@ -322,7 +322,7 @@ export const specOf = q => ({ ...E.spec(q), inv: !!q.inv, notes: q.notes.map(n =
 /**
  * 저장한 정보로 문제를 다시 만듦 (DB에서 온 값이라 꼼꼼히 확인, 이상하면 null).
  * @param same  true = 처음과 같은 음 배치, false = 같은 방식(자리바꿈 여부)의 다른 배치
- *              — 다시 풀기의 첫 번째는 같은 배치, 두 번째(한 번 맞힌 뒤)는 다른 배치 (사용자 결정 2026-11-08)
+ *              — 다시 풀기의 첫 번째는 같은 배치, 두 번째(한 번 맞힌 뒤)는 다른 배치 (2026-11-08)
  */
 export function fromSpec(sp, same, rnd = Math.random) {
   if (!sp || !Array.isArray(sp.notes) || !sp.notes.length || sp.notes.length > 8) return null;
@@ -347,7 +347,7 @@ export function fromSpec(sp, same, rnd = Math.random) {
 
 // ---------- 사용자가 쓴 코드 이름 읽기 ----------
 // 키패드(M m dim aug sus add 숫자 ♯ ♭ 괄호)로 쓴 글자와, 컴퓨터 키보드로 친 다른 표기를 모두 읽어요.
-// 대소문자를 구분함: M = 메이저, m = 마이너. 근음을 소문자로 쓰면 오류 "lowerRoot" (사용자 결정 2026-11-08)
+// 대소문자를 구분함: M = 메이저, m = 마이너. 근음을 소문자로 쓰면 오류 "lowerRoot" (2026-11-08)
 
 const MAJ = ["M", "Ma", "ma", "Maj", "maj", "△"];   // 메이저 7의 다른 표기 (CM7 = Cma7 = Cmaj7 = C△7)
 const MIN = ["m", "mi", "min", "-"];                // 마이너 (Cm7 = Cmi7 = Cmin7 = C-7)
@@ -356,7 +356,7 @@ const HEADS = {};   // 괄호 앞 글자 → 코드 종류 id
 const add = (id, ...names) => names.forEach(n => { HEADS[n] = id; });
 add("maj", "", "M", "Ma", "Maj", "maj");
 MIN.forEach(m => add("min", m));
-// Fmajor = F, Fminor = Fm (말로 부르는 이름, 대소문자 무관 — 사용자 결정 2026-11-09). 3화음에만: 숫자·괄호를 붙이면 받지 않음(parse)
+// Fmajor = F, Fminor = Fm (말로 부르는 이름, 대소문자 무관 — 2026-11-09). 3화음에만: 숫자·괄호를 붙이면 받지 않음(parse)
 const WORD_TRIADS = { major: "maj", minor: "min" };
 Object.entries(WORD_TRIADS).forEach(([w, id]) => add(id, w));
 add("dim", "dim", "°");
@@ -367,10 +367,10 @@ MAJ.forEach(M => add("M7", M + "7"));
 add("M7", "△");
 MIN.forEach(m => add("m7", m + "7"));
 add("dom7", "7");
-add("7sus4", "7sus4");   // "7sus"는 받지 않음 — 어떤 경우에도 오답 (sus만 쓴 Csus = Csus4와 다름, 사용자 결정 2026-11-08)
+add("7sus4", "7sus4");   // "7sus"는 받지 않음 — 어떤 경우에도 오답 (sus만 쓴 Csus = Csus4와 다름, 2026-11-08)
 AUG.forEach(a => add("aug7", a + "7"));
 add("dim7", "dim7", "°7");
-add("m7b5", "ø", "ø7", "h7");   // h7: iReal Pro 등의 하프 디미니시드 표기 (2026-11-08 사용자 결정. "Ch"만 쓴 건 받지 않음)
+add("m7b5", "ø", "ø7", "h7");   // h7: iReal Pro 등의 하프 디미니시드 표기 (2026-11-08. "Ch"만 쓴 건 받지 않음)
 MIN.forEach(m => add("m7b5", m + "7b5"));   // m7b5는 괄호 없이도 받음 (자주 쓰는 표기)
 MIN.forEach(m => MAJ.forEach(M => add("mM7", m + M + "7")));
 MIN.forEach(m => add("mM7", m + "△"));
@@ -399,7 +399,7 @@ const PAREN_WORD = {
   "6": { add9: "69" },     // C6(add9) = C6(9)
   m6: { add9: "m69" },     // Cm6(add9) = Cm6(9)
 };
-// 텐션 코드 이름 → 세븐코드 + 텐션 (C9 = C7(9), Cm11 = Cm7(11), CM13 = CM7(13) — 사용자 결정 2026-11-08)
+// 텐션 코드 이름 → 세븐코드 + 텐션 (C9 = C7(9), Cm11 = Cm7(11), CM13 = CM7(13) — 2026-11-08)
 // 이 페이지에는 텐션 코드 종류가 없어서, 이렇게 써도 세븐코드에 괄호 텐션을 쓴 것으로 읽어요. (C11은 해당 없음 → 괄호 안내)
 const EXT_HEADS = {};
 const ext = (id, ten, ...names) => names.forEach(n => { EXT_HEADS[n] = [id, ten]; });
@@ -417,7 +417,7 @@ ext("m7b5", "11", "h11");
 MIN.forEach(m => MAJ.forEach(M => ext("mM7", "9", m + M + "9")));   // CmM9 = Cmmaj9 = C-△9 = CmM7(9)         // Cø9 = Cm7(♭5,9). Cm9(♭5)·Cm11(♭5)는 m9·m11 + 괄호 ♭5로 읽혀 따로 적지 않아도 됨
 
 /**
- * 표기 차이 맞추기 (2026-11-08 사용자 결정: 공식적으로 틀린 표기가 아니면 여러 표기를 존중).
+ * 표기 차이 맞추기 (2026-11-08: 공식적으로 틀린 표기가 아니면 여러 표기를 존중).
  *   여러 글자 단어는 대소문자 구분 없이: MAJOR MINOR DIM AUG SUS ADD MAJ MIN MA MI ALT (CMA7 = CMAJ7 = Cmaj7, CMI7 = CMIN7 = Cm7, CMajor = C)
  *   ^ = △ (메이저 7, iReal Pro 등), 맨 앞의 o = ° (dim — Co7 = Cdim7)
  *   한 글자 M(메이저)·m(마이너)은 그대로 구분
@@ -470,9 +470,9 @@ export function parse(input) {
     if (PAREN_MAJ7.has(it) && type === "min") { type = "mM7"; continue; }
     if (PAREN_MAJ9.has(it) && type === "min") { type = "mM7"; tens.push("9"); continue; }   // Cm(maj9) = CmM7(9)
     if (PAREN_MAJ7.has(it) && type === "aug") { type = "augM7"; continue; }                // Caug(maj7) = C+(M7) = CaugM7
-    // C6(maj7) = CM7(13), Cm6(maj7) = CmM7(13) (사용자 결정 2026-11-10)
+    // C6(maj7) = CM7(13), Cm6(maj7) = CmM7(13) (2026-11-10)
     if (PAREN_MAJ7.has(it) && (type === "6" || type === "m6")) { type = type === "6" ? "M7" : "mM7"; tens.push("13"); continue; }
-    // 괄호 안에 쓴 코드 종류 (사용자 결정 2026-11-08): C(add9)·C(add2) = Cadd9, Cm(add9)·Cm(add2) = Cmadd9,
+    // 괄호 안에 쓴 코드 종류 (2026-11-08): C(add9)·C(add2) = Cadd9, Cm(add9)·Cm(add2) = Cmadd9,
     // C(sus4) = Csus4, C(sus2) = Csus2, C7(sus4) = C7sus4. 괄호 하나에 이것 하나만 (C(6)·Cm(6)은 받지 않음)
     const word = PAREN_WORD[type] && PAREN_WORD[type][it];
     if (word && items.length === 1) { type = word; continue; }
@@ -504,7 +504,7 @@ export function parse(input) {
  *            bassWrong(자리바꿈 꺼짐인데 맨 아래 음이 근음이 아님) } 또는 { error, correct: false }
  */
 /**
- * 7alt 판정 (사용자 결정 2026-11-08, 알터드 스케일 = 가락단음계 7번째 모드에는 자연 9·11·13·5가 없음):
+ * 7alt 판정 (2026-11-08, 알터드 스케일 = 가락단음계 7번째 모드에는 자연 9·11·13·5가 없음):
  *   R 3 ♭7 필수 / ♭9 ♯9 ♭13(=♯5) 중 하나 이상 / ♯11(=♭5)은 있어도 됨(♯11만으로는 alt가 아님 — 리디안 도미넌트) /
  *   자연 9·13 있으면 오답(C13(♭9)는 하프-홀 디미니시드 코드) / 완전5도는 있어도 됨(랜덤 코드 연습의 7alt 판정과 같게)
  * 정답 목록에는 7alt를 보여주지 않고 텐션으로 풀어 쓴 이름만 보여줌 (입력으로만 받음)
@@ -546,7 +546,7 @@ export function check(input, prob) {
   return { correct, missing: [...new Set(missing)], extra: [...new Set(extra)], bassWrong, unlisted, matched: hit ? hit.symbol : null };
 }
 
-// ---------- 맞힌 이름을 정답 목록 맨 앞에 (사용자 결정 2026-11-10) ----------
+// ---------- 맞힌 이름을 정답 목록 맨 앞에 (2026-11-10) ----------
 // 맞히면 화면이 맞힌 이름을 목록 맨 앞에, 나머지 정답을 그 뒤에 보여줌. 이름은 입력 그대로가 아니라 엔진 표기
 // (목록에 있으면 목록의 이름 — C9 → C7(9), D♭7 → 악보 철자 C♯7, 없으면 표준 표기 — D7sus4, C7alt).
 // 목록에 없는 경우: 5음을 뺀 7화음인데 근음이 맨 아래가 아님(G–C–D의 D7sus4), 7alt, 목록에서 쓰지 않는 텐션(mM7(13) 등)

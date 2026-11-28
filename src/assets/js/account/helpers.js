@@ -30,7 +30,7 @@ export function errorKey(err) {
   return "errGeneric";
 }
 
-// 기기 시간대 → 가입 화면의 언어 기본값. 위치 권한 팝업이 뜨지 않게 GPS 대신 시간대로 지역을 짐작 (사용자 결정 2026-10-27)
+// 기기 시간대 → 가입 화면의 언어 기본값. 위치 권한 팝업이 뜨지 않게 GPS 대신 시간대로 지역을 짐작 (2026-10-27)
 const TZ_LANG = [[/^Asia\/(Seoul|Pyongyang)$/, "ko"], [/^Asia\/Tokyo$/, "ja"],
   [/^Asia\/(Shanghai|Chongqing|Harbin|Urumqi|Kashgar|Hong_Kong|Macau|Taipei)$|^PRC$|^ROC$/, "zh"]];
 export function langForTimeZone(tz) {

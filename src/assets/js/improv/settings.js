@@ -1,6 +1,6 @@
 // ===== 코드 초견 — 무작위 코드 모드의 출제 설정 =====
 // 랜덤 코드 연습과 같은 출제 설정(코드 종류, 특정 베이스, 텐션, 기호 표기, 복잡한 음 표현)에
-// "한 코드당 마디수"와 "분수코드 허용"을 더함 (2026-11-10 사용자 결정). 출제는 랜덤 코드 연습과 같은 엔진(core/engine.js generate).
+// "한 코드당 마디수"와 "분수코드 허용"을 더함 (2026-11-10). 출제는 랜덤 코드 연습과 같은 엔진(core/engine.js generate).
 // 이 기기에만 저장(chordoven.improvRandom.v1) — 랜덤 코드 연습 설정과 따로. 채점·기록이 없어서 계정에는 올리지 않음.
 // 정답 규칙 안내(텐션 코드의 생략 가능한 음 등)는 채점이 없으니 넣지 않음.
 // 화면 모양은 랜덤 코드 연습의 출제 설정(practice.css .sheet)과 같음. id는 8마디 모드 설정과 겹치지 않게 앞에 r.
@@ -13,7 +13,7 @@
 //   gen     "random" | "harmony" — 지금 탭(무작위 코드 / 화성 진행 연습, pages/improv.js setGen이 정함 — 2026-11-16 옵션에서 탭으로).
 //           화성이면 아래 h… 옵션만 보임(코드 종류·출제 범위·[심화]는 숨김)
 //   hStage  화성 범위 0 다이아토닉 · 1 세컨더리 도미넌트 · 2 SubV7 · 3 SDM · 4 Diminished · 5 모달 인터체인지 (누적, 기본 3) — grammar.js harmonyPhrase
-//   hKeyFix 키 고정 (기본 꺼짐 — 2026-11-16 사용자 결정)   hRoot 키 이름(grammar.js KEY_NAMES 철자, 기본 "C")   hMinor 단조 (기본 장조)
+//   hKeyFix 키 고정 (기본 꺼짐 — 2026-11-16)   hRoot 키 이름(grammar.js KEY_NAMES 철자, 기본 "C")   hMinor 단조 (기본 장조)
 //   hSlash  분수코드 출제 허용 (기본 켜짐)   hTen 텐션 허용 (기본 꺼짐)   hTenMax "1" | "2" | "hard"
 //   hChance 코드 개연성 0 높음 · 1 중간 · 2 낮음 (기본 중간, [더보기] 안)   hMore [더보기] 펼침
 //   hTenUp 텐션 비중 높이기 · hSlashUp 분수코드 비중 높이기 (기본 꺼짐, [더보기] 안 — 텐션·분수코드 허용이 켜져 있을 때만 효과, grammar.js H_TEN 등)
@@ -25,21 +25,21 @@ import { store } from "../common/storage.js";
 
 const KEY = "improvRandom.v1";
 export const DEFAULTS = {
-  // 처음 방문(저장된 설정이 없을 때)의 코드 종류 (사용자 지정 2026-11-10): 7화음 전부, 6·m6, add9·madd9.
+  // 처음 방문(저장된 설정이 없을 때)의 코드 종류 (2026-11-10): 7화음 전부, 6·m6, add9·madd9.
   // 3화음 전부(Major·minor도 2026-11-10에 뺌)·sus 코드·6(9)·m6(9)·텐션 코드는 꺼짐. 이미 저장된 기기의 설정은 그대로
   types: {
     M7: true, m7: true, dom7: true, "7sus4": true, aug7: true, dim7: true, m7b5: true, mM7: true, augM7: true,
     "6": true, m6: true,
     add9: true, madd9: true,
   },
-  optB: false, bases: Array(12).fill(false), optC: true, cMax: 1, optD: false, optE: false,   // 텐션 허용(최대 1개) 켜짐 (2026-11-17 사용자 결정)
+  optB: false, bases: Array(12).fill(false), optC: true, cMax: 1, optD: false, optE: false,   // 텐션 허용(최대 1개) 켜짐 (2026-11-17)
   bars: "1", slash: true, adv: false,
   gen: "random", hStage: 3, hKeyFix: false, hRoot: "C", hMinor: false, hSlash: true, hTen: false, hTenMax: "1", hChance: 1, hMore: false, hTenUp: false, hSlashUp: false,
 };
 
 /**
  * 코드 초견에서만 쓰는 출제 가중치 (엔진 TYPES의 w 대신 — 랜덤 코드 연습·코드 추론하기는 그대로).
- * 드물게 쓰는 코드는 따로 연습하고 싶을 때 그것만 골라 쓰면 되니, 섞어 낼 때는 거의 안 나오게 (사용자 결정 2026-11-10):
+ * 드물게 쓰는 코드는 따로 연습하고 싶을 때 그것만 골라 쓰면 되니, 섞어 낼 때는 거의 안 나오게 (2026-11-10):
  *   mM7·aug7·augM7   처음 설정에서 세 코드 합 약 5% (원래 w 1.2·1·1 → 0.55·0.43·0.43)
  *   3화음            0.05~0.2 (Major·minor 0.2, dim 0.1, aug 0.05 — 원래 1·1·0.5·0.4) → 전체 선택해도 약 2%
  *   텐션 코드        전체 선택해도 합 10% 이하 (원래 0.63·0.42·0.7·0.525·0.77·0.7의 약 64%)

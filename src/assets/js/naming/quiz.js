@@ -2,7 +2,7 @@
 // 랜덤 코드 연습의 practice/quiz.js와 같은 규칙이에요 (4단계, 2026-11-08). 다른 점만:
 //   - 답은 건반이 아니라 코드 이름 (core/naming.js check). 빈 칸 제출은 시도로 치지 않고, 근음 소문자·괄호 밖 텐션 같은
 //     표기 오류는 오답
-//   - 기록은 연습 구분 "name"으로 (DB practice_log.mode), 힌트를 봤으면 hinted (정답은 정답, 시간도 평균에 포함 — 사용자 결정)
+//   - 기록은 연습 구분 "name"으로 (DB practice_log.mode), 힌트를 봤으면 hinted (정답은 정답, 시간도 평균에 포함)
 //   - 틀린 문제 다시 풀기: 첫 번째는 처음과 같은 음 배치, 한 번 맞힌 뒤 두 번째는 같은 방식의 다른 배치 (core/naming.js fromSpec)
 //
 // 한 문제의 흐름:
@@ -135,7 +135,7 @@ let countdown = null;   // { n: 남은 숫자, id: setInterval 번호 } 또는 n
 const COUNT_FROM = 3;
 function startCountdown() {
   stopCountdown();
-  Sound.stopAll();   // 문제가 바뀌면 울리던 소리를 모두 멈춤 (2026-11-09 사용자 요청)
+  Sound.stopAll();   // 문제가 바뀌면 울리던 소리를 모두 멈춤 (2026-11-09)
   Object.assign(state, { q: null, err: null, locked: false, attempted: false, skip: false, bad: new Set(), good: false, hinted: false, fb: null });
   clearAnswer(); setPadEnabled(false);
   $("btnCheck").disabled = true; $("btnReveal").disabled = true; $("btnListen").disabled = true; $("padHint").disabled = true;
@@ -159,7 +159,7 @@ function stopCountdown() {
 export function draw() {
   const notes = state.q ? state.q.notes : [];
   drawKeys(notes, state.bad, S.labels, state.good);
-  drawStaff(notes, state.bad, state.good);   // 악보는 음이름 없이 (음이름 표시는 건반에만 — 사용자 결정)
+  drawStaff(notes, state.bad, state.good);   // 악보는 음이름 없이 (음이름 표시는 건반에만)
 }
 /** 악보 자리: 3·2·1, 또는 악보 + (문제를 낼 수 없으면) 안내 */
 export function renderPrompt() {
@@ -221,7 +221,7 @@ export function newQuestion() {
   let q = review && nextReview();
   if (review && !q) return stopReview(true);   // 다시 풀기를 다 끝냄
   if (!q) q = Naming.generate(S, Math.random, state.q);   // 바로 앞 문제와 같은 근음은 피함
-  Sound.stopAll();   // 다음 문제로 넘어가면 앞 문제의 소리를 모두 멈춤 (2026-11-09 사용자 요청) — 새 문제 소리는 아래에서
+  Sound.stopAll();   // 다음 문제로 넘어가면 앞 문제의 소리를 모두 멈춤 (2026-11-09) — 새 문제 소리는 아래에서
   Object.assign(state, { q: q.error ? null : q, err: q.error || null, locked: false, attempted: false, skip: false, bad: new Set(), good: false, hinted: false, fb: null });
   clearAnswer();
   const ok = !!state.q;
@@ -259,7 +259,7 @@ export function submit() {
     setFeedback("no", () => `<strong>${esc(t("notYet"))}</strong><span>${esc(t(ERR_KEY[r.error]))}</span>`);
   } else if (r.correct) {
     state.good = true;
-    Sound.chord(q.notes.map(n => n.midi), false);   // 맞히면 문제 소리를 한 번 더 — 이름과 소리를 함께 기억하게 (2026-11-25 사용자 요청)
+    Sound.chord(q.notes.map(n => n.midi), false);   // 맞히면 문제 소리를 한 번 더 — 이름과 소리를 함께 기억하게 (2026-11-25)
     setFeedback("ok", () => `<strong>${esc(t("correct"))}</strong><span class="ans-list">${answerList(q, r.unlisted || r.matched)}</span>`);
     lock();
   } else {
@@ -294,7 +294,7 @@ export function reveal() {
   if (!state.attempted) { state.attempted = true; finish(q, false); }
   settleTimed();   // 정답 확인 = 오답, 시간 없음
   showAnswer();
-  Sound.chord(q.notes.map(n => n.midi), false);   // 정답 확인도 문제 소리를 한 번 더 (맞혔을 때와 같음, 2026-11-25 사용자 요청)
+  Sound.chord(q.notes.map(n => n.midi), false);   // 정답 확인도 문제 소리를 한 번 더 (맞혔을 때와 같음, 2026-11-25)
 }
 
 /** 입력칸 글자가 바뀜: 풀던 문제면 지난 오답 안내·주황 표시를 지움 */

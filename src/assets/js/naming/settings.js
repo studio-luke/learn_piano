@@ -1,6 +1,6 @@
 // ===== 코드 추론하기 — 출제 설정 =====
 // 오른쪽 "출제 설정" 카드의 상태(S)와 화면. 랜덤 코드 연습(practice/settings.js)과 모양은 같지만 고를 수 있는 옵션이 달라서
-// 따로 저장해요: 이 기기 localStorage chordoven.nameSettings.v1, 로그인했으면 계정 profiles.name_settings (사용자 결정 2026-11-08).
+// 따로 저장해요: 이 기기 localStorage chordoven.nameSettings.v1, 로그인했으면 계정 profiles.name_settings (2026-11-08).
 //
 // S의 항목
 //   types        코드 종류별 출제 여부 { maj: true, M7: false, … } (텐션 코드 종류 M9 M13 m9 m11 9 13은 없음)
@@ -113,7 +113,7 @@ export function syncSettingsUI() {
   $("optC").checked = S.optC; $("cBox").hidden = !S.optC;
   $("cMax1").checked = S.cMax !== 2; $("cMax2").checked = S.cMax === 2;
   $("optInv").checked = S.optInv;
-  // 자리바꿈을 켜면 옵션 E는 비활성화 + 이유 안내 (사용자 결정 2026-11-08)
+  // 자리바꿈을 켜면 옵션 E는 비활성화 + 이유 안내 (2026-11-08)
   $("optE").checked = S.optE; $("optE").disabled = S.optInv;
   $("optELabel").classList.toggle("off", S.optInv); $("optELocked").hidden = !S.optInv;
   $("advToggle").setAttribute("aria-expanded", String(S.adv)); $("advBox").hidden = !S.adv;

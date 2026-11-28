@@ -1,25 +1,25 @@
 // ===== 청음 연습 — 코드 ① 코드 종류: 출제·채점 (순수 함수, 화면 없음 → tests/ear-chords.test.js) =====
-// 코드 하나를 듣고 코드 종류(m7, M7, sus4 …)를 맞히는 단계. 규칙은 chordoven-spec.md "청음 연습" 코드 ① (2026-11-25 사용자 결정):
+// 코드 하나를 듣고 코드 종류(m7, M7, sus4 …)를 맞히는 단계. 규칙은 chordoven-spec.md "청음 연습" 코드 ① (2026-11-25):
 //   - 소리: 베이스(근음 하나, C2~D♯3 중 악기가 낼 수 있는 음 — 옥타브 자리가 둘이면 반반) + 위 화음(F3~D5).
 //     베이스는 늘 근음이라 자리바꿈을 허용해도 정답이 여러 개가 되지 않음
 //   - 자리바꿈 꺼짐: 기본형만 — 근음부터 1 3 5 7 텐션 순서로 바로 위에 하나씩. 텐션이 있으면 근음은 베이스만, 위 화음은 3음부터
 //     (5음은 남김) A5까지(STACK_HIGH)
-//   - 자리바꿈 허용일 때 위 화음 배치 (2026-11-25 사용자 규칙, voicings):
+//   - 자리바꿈 허용일 때 위 화음 배치 (2026-11-25, voicings):
 //     · 2도(반음·온음)가 세 번 이어지는 네 음 뭉침은 내지 않음(secondRun — 코드 추론하기 보이싱과 같음)
 //     · 이웃한 두 음은 7도 미만, 6도는 맨 아래 두 음 사이에서만 — 한 옥타브 안에 모이는 밀집 배치가 아니어도 됨(밀집 배치가 더 자주, CLOSE_P)
 //     · 베이스와 위 화음 맨 아래 음은 단3도 이상(MIN_GAP), 맨 아래 음은 코드 음이거나 베이스에서 한 옥타브 이상 떨어진 텐션
 //       (C 베이스 + D4 E4 G4 B4 같은 배치를 살림). aug 계열의 ♯5는 코드 음이어도 텐션처럼 셈. 베이스가 E2보다 낮으면
-//       한 옥타브 위 베이스도 울린다고 보고 그 음에서 한 옥타브 이상 (낮은 베이스는 배음이 크게 울려서, 2026-11-25 사용자 규칙)
+//       한 옥타브 위 베이스도 울린다고 보고 그 음에서 한 옥타브 이상 (낮은 베이스는 배음이 크게 울려서, 2026-11-25)
 //     · 텐션이 있는 문제만: 핵심음(3음·7음 + sus4의 4음·m7(♭5)의 ♭5음)은 모두 C5 아래, 한 옥타브 안에 모이고,
 //       위 화음 높이의 평균보다 위에 있는 핵심음은 하나까지 — 코드의 성격을 정하는 음이 화음 가운데·아래에 있게
 //       (D♭M7(♯11,13)·G7sus4(♭9,13)이 다른 코드처럼 들렸음). 7sus4(♭9,13)은 13이 7음 위 장7도일 때만,
 //       7sus4(9,♭13)은 아래부터 7 · 9 · 4 · ♭13 순서일 때만 (지금은 7sus4(♭13)을 ♭13 하나로만 내서 쓰이지 않음),
-//       7sus4(♭13)은 ♭7 · 4 · ♭13만 — 자리바꿈 꺼짐이면 7sus4(♭13)은 내지 않음 (2026-11-26 사용자 요청)
+//       7sus4(♭13)은 ♭7 · 4 · ♭13만 — 자리바꿈 꺼짐이면 7sus4(♭13)은 내지 않음 (2026-11-26)
 //   - 근음 글자는 문제에 보여 주고, 답은 그 뒤의 코드 종류만 씀(코드 추론하기의 입력칸·키패드)
 //   - 채점: 코드 추론하기의 이름 읽기(core/naming.js parse)로 "근음 + 쓴 글자"를 읽고, 그 코드의 필수 구성음이 문제의 음과
 //     맞으면 정답 → m7(♭5) = m7♭5 = m7(-5)처럼 표기가 달라도 맞음. 빈칸으로 제출하면 메이저 3화음(근음만 쓴 것)으로 봄
-//     (2026-11-25 사용자 요청 — 메이저 3화음은 그냥 [제출])
-//   - 텐션 (2026-11-25 사용자 결정, 출제 설정 "세븐코드에 텐션 추가 허용" + 최대 1·2개): 붙는 텐션은 엔진 규칙(TYPES의 ten·maxTen) 그대로,
+//     (2026-11-25 — 메이저 3화음은 그냥 [제출])
+//   - 텐션 (2026-11-25, 출제 설정 "세븐코드에 텐션 추가 허용" + 최대 1·2개): 붙는 텐션은 엔진 규칙(TYPES의 ten·maxTen) 그대로,
 //     흔한 것 위주(TEN_W). 켜도 텐션 없는 문제가 섞임. 자리바꿈 허용에서 텐션이 있으면 위 화음에서 근음을 빼고(베이스가 냄 — 9와 근음이 붙어 뭉개지지
 //     않게), 텐션이 2개면 완전5음도 뺌.
 //     베이스까지 포함해 단9도·단16도가 생기는 배치는 내지 않음(근음–♭9, 완전5음–♭13만 예외, hasMinorNinth)
@@ -29,16 +29,16 @@ import { parse } from "../core/naming.js";
 import { INVERSIONS, HYBRIDS } from "../improv/slash.js";
 
 export const BASS_LOW = 36, BASS_HIGH = 51;    // 베이스(근음): C2 ~ D♯3 — C~D♯은 옥타브 자리 둘(반반). 악기마다 instruments.js low부터
-                                               // (기타·합창은 E2부터). 2026-11-25 사용자 요청: E2 → E1 → 너무 낮으면 크게 울려 위 화음이 묻혀서 C2
+                                               // (기타·합창은 E2부터). 2026-11-25: E2 → E1 → 너무 낮으면 크게 울려 위 화음이 묻혀서 C2
 export const REF_BASS = 40;                    // 이 음(E2)보다 낮은 베이스는 한 옥타브 위 베이스도 함께 울린다고 보고 맨 아래 텐션 규칙을 셈 (voicings)
-export const UPPER_LOW = 53, UPPER_HIGH = 74;  // 위 화음: F3 ~ D5 (2026-11-25 사용자 요청 E3 → F3 — 건반 그림 F3~A5와 맞춤)
-export const MIN_GAP = 3;                      // 베이스와 위 화음 가장 아래 음 사이 최소 간격 (반음, 단3도 — 2026-11-25 사용자 결정, 전에는 완전4도)
+export const UPPER_LOW = 53, UPPER_HIGH = 74;  // 위 화음: F3 ~ D5 (2026-11-25 E3 → F3 — 건반 그림 F3~A5와 맞춤)
+export const MIN_GAP = 3;                      // 베이스와 위 화음 가장 아래 음 사이 최소 간격 (반음, 단3도 — 2026-11-25, 전에는 완전4도)
 export const STACK_HIGH = 81;                  // 자리바꿈 꺼짐 + 텐션: 3음부터 13까지(반음 17개) 쌓으면 3음이 E4에서 시작해도 A5까지 —
-                                               // 위 화음 끝을 여기까지 넓혀 모든 근음에서 나오게 (2026-11-25 사용자 요청)
+                                               // 위 화음 끝을 여기까지 넓혀 모든 근음에서 나오게 (2026-11-25)
 export const CORE_TOP = 72;                    // 텐션 문제의 핵심음은 이 음(C5) 아래
 const CLOSE_P = 0.65;                          // 밀집 배치(위 화음이 한 옥타브 안)를 고를 비율 — 놓을 수 있을 때
 
-// 출제할 수 있는 코드 종류 (출제 설정의 칩 묶음 — 사용자 결정 2026-11-25). id는 engine TYPES의 id
+// 출제할 수 있는 코드 종류 (출제 설정의 칩 묶음 — 2026-11-25). id는 engine TYPES의 id
 // 묶음 이름·칩 순서는 코드 잡아보기·추론하기·랜덤 코드와 같게 (2026-11-28 통일 — 문구 키도 같은 g_triad · g_seventh · g_other)
 // add9·m(add9)는 2(9)를 3음 바로 아래에 붙여 배치 (add2처럼 — voicings·voiceOne)
 const ADD2 = new Set(["add9", "madd9"]);
@@ -65,7 +65,7 @@ const TEN_W = {
 // 텐션 개수 0/1/2개 비율 (켜도 텐션 없는 문제가 섞이게 — 엔진 chooseTensions와 같은 값)
 const COUNT_W = { 1: [0.4, 0.6], 2: [0.25, 0.4, 0.35] };
 
-// ---------- 유명한 보이싱 (2026-11-26 사용자 지정) ----------
+// ---------- 유명한 보이싱 (2026-11-26) ----------
 // 텐션 허용 + 자리바꿈 허용일 때 그 코드 종류에 모양이 있으면 TEMPLATE_P 비율로 아래 모양 중 하나로 냄(텐션은 모양이 정함 — 답도 그 텐션까지).
 // 텐션 없는 모양(m7(♭5) 밀집형)은 자리바꿈 허용만 켜져 있어도. 6(9)·m6(9)는 늘 이 모양으로만(자리바꿈 꺼짐은 3·5·6·9만).
 // 이미 검증된 모양이라 배치 규칙(핵심음·간격·단9도)은 따지지 않고 음역(F3~A5)·베이스 간격만 봄.
@@ -113,7 +113,7 @@ export const SHAPES = {
   "69": [{ g: "a", v: ["3", "6", "9", "5"] }, { g: "a", v: ["3", "5", "6", "9"], root: true }, { g: "a", v: ["6", "9", "3", "5"] }],
   m69: [{ g: "a", v: ["b3", "6", "9", "5"] }, { g: "a", v: ["b3", "5", "6", "9"], root: true }, { g: "a", v: ["6", "9", "b3", "5"] }],
 };
-// 묶음 가중치 (없으면 1) — M7의 어퍼스트럭처 II·So What, m7의 So What은 낮게 (사용자 요청)
+// 묶음 가중치 (없으면 1) — M7의 어퍼스트럭처 II·So What, m7의 So What은 낮게
 const GROUP_W = { M7: { ust: 0.4, sowhat: 0.4 }, m7: { sowhat: 0.4 } };
 // 도수 글자 → 근음에서 반음
 const SEMI = { "1": 0, b3: 3, "3": 4, "4": 5, b5: 6, "5": 7, "#5": 8, "6": 9, b7: 10, "7": 11, b9: 1, "9": 2, "#9": 3, "11": 5, "#11": 6, b13: 8, "13": 9 };
@@ -192,7 +192,7 @@ function pickShape(typeId, cands, rnd) {
   return pick(cands.filter(c => c.shape.g === groups[gi]), rnd);
 }
 
-// ---------- 분수코드 (2026-11-26 사용자 결정) ----------
+// ---------- 분수코드 (2026-11-26) ----------
 // 출제 설정 "분수코드 허용"이면 SLASH_RATE 비율로 분수코드. 그 안에서 전위형 90 : 하이브리드 10.
 // 전위형은 코드 초견(improv/slash.js INVERSIONS — 단 켜는 조건은 위 코드의 종류 칩 그대로), 하이브리드는 근음 있는 이름으로 적기 애매한 것만(HYBRID_KEEP):
 //   D/C · G/C · Ddim7/C · Bdim7/C · Am/D   (B♭/C = C9sus4처럼 근음 이름으로 쓸 수 있는 것은 뺌)
@@ -206,7 +206,7 @@ const SLASH_INVS = INVERSIONS.map(([type, iv, when]) => ({ type, iv: IV[iv], whe
 const SLASH_HYBS = HYBRIDS.filter(([type, iv]) => HYBRID_KEEP.has(type + "|" + iv[0])).map(([type, iv, w, when]) => ({ type, iv, when, w }));
 
 /**
- * 분수코드 모양 하나 고르기 — 없으면 null. 위 코드의 종류가 출제 설정에서 켜져 있을 때만 (2026-11-26 사용자 요청 —
+ * 분수코드 모양 하나 고르기 — 없으면 null. 위 코드의 종류가 출제 설정에서 켜져 있을 때만 (2026-11-26 —
  * 코드 초견의 "켜는 조건"(C/E는 M7·7이 켜져 있어도)은 쓰지 않음: 3화음을 고르지 않았는데 3화음 분수코드가 나왔음)
  */
 function pickSlash(types, rnd) {
@@ -254,7 +254,7 @@ function upperTones(tones, tens) {
   if (!tens.length) return tones;
   return tones.filter(t => t.deg !== 1 && !(tens.length >= 2 && t.role === "optional" && t.deg === 5));
 }
-/** 7sus4(♭13)은 완전5음을 뺌 — ♭13과 반음으로 부딪혀서 (2026-11-25 사용자 결정, 두 배치 모두) */
+/** 7sus4(♭13)은 완전5음을 뺌 — ♭13과 반음으로 부딪혀서 (2026-11-25, 두 배치 모두) */
 const dropSus5 = (tones, typeId, tens) => (E.susB13({ type: typeId, tens }) ? tones.filter(t => !(t.deg === 5 && t.semi === 7)) : tones);
 
 // 원래 철자가 읽기 어려운 음인지: 𝄫 𝄪, C♭ F♭ E♯ B♯ (코드 추론하기와 같은 기준)
@@ -300,10 +300,10 @@ function stack(tones, lowest) {
   return out;
 }
 
-// 맨 아래 음 규칙에서 텐션처럼 세는 음: 텐션 + aug 계열(aug·aug7·augM7)의 ♯5 (2026-11-25 사용자 요청)
+// 맨 아래 음 규칙에서 텐션처럼 세는 음: 텐션 + aug 계열(aug·aug7·augM7)의 ♯5 (2026-11-25)
 const tensionLike = t => t.role === "tension" || (t.deg === 5 && t.semi === 8);
 
-// 핵심음: 코드의 성격을 정하는 음 — 3음·7음(가이드톤) + sus의 2·4음 + m7(♭5)의 ♭5음 (2026-11-25 사용자 정의)
+// 핵심음: 코드의 성격을 정하는 음 — 3음·7음(가이드톤) + sus의 2·4음 + m7(♭5)의 ♭5음 (2026-11-25)
 const isCore = (t, typeId) => [2, 3, 4, 7].includes(t.deg) || (typeId === "m7b5" && t.deg === 5);
 
 /**
@@ -324,12 +324,12 @@ function voicings(tones, bass, { typeId, tension }) {
   };
   const fits = v => {
     // 이웃한 음 간격: 7도 이상(반음 10개~) 없음, 6도(반음 8·9개)는 맨 아래 두 음 사이에서만 — 아래는 넓게 위는 좁게
-    // (드롭 3처럼 맨 아래만 넓은 배치는 살림, 2026-11-25 사용자 결정. 전에는 한 옥타브 미만이면 됐음)
+    // (드롭 3처럼 맨 아래만 넓은 배치는 살림, 2026-11-25. 전에는 한 옥타브 미만이면 됐음)
     for (let i = 1; i < v.length; i++) {
       const d = v[i].midi - v[i - 1].midi;
       if (d >= 10 || (d >= 8 && i > 1)) return false;
     }
-    // add9·m(add9): 2(9)는 3음 바로 아래에 붙여서(온음 — 단조는 반음) — add2처럼 (2026-11-28 사용자 결정)
+    // add9·m(add9): 2(9)는 3음 바로 아래에 붙여서(온음 — 단조는 반음) — add2처럼 (2026-11-28)
     if (ADD2.has(typeId)) {
       const i = v.findIndex(n => degOf(n.tone) === 9);
       if (i < 0 || v[i + 1]?.tone.deg !== 3 || v[i + 1].midi - v[i].midi > 2) return false;
@@ -345,17 +345,17 @@ function voicings(tones, bass, { typeId, tension }) {
       if (core.length && core.at(-1).midi - core[0].midi >= 12) return false;
       const avg = v.reduce((a, n) => a + n.midi, 0) / v.length;
       if (core.filter(n => n.midi > avg).length >= 2) return false;
-      // 7sus4(♭9,13): 13은 7음 위 장7도에만 — 13이 7음 아래로 가면 단2도로 붙어 뭉침(2026-11-25 사용자 요청)
+      // 7sus4(♭9,13): 13은 7음 위 장7도에만 — 13이 7음 아래로 가면 단2도로 붙어 뭉침(2026-11-25)
       if (typeId === "7sus4") {
         const s7 = v.find(n => n.tone.deg === 7), t13 = v.find(n => n.tone.ten === "13");
         if (s7 && t13 && v.some(n => n.tone.ten === "b9") && t13.midi - s7.midi !== 11) return false;
-        // 7sus4(9,♭13): 아래부터 7 · 9 · 4 · ♭13 순서만 — 다른 자리바꿈은 7sus4처럼 안 들림 (2026-11-25 사용자 요청)
+        // 7sus4(9,♭13): 아래부터 7 · 9 · 4 · ♭13 순서만 — 다른 자리바꿈은 7sus4처럼 안 들림 (2026-11-25)
         const ts = v.map(n => n.tone.ten || n.tone.deg);
         if (v.some(n => n.tone.ten === "9") && v.some(n => n.tone.ten === "b13") && ts.join() !== "7,9,4,b13") return false;
         // 7sus4(♭13): 아래부터 ♭7 · 4 · ♭13만 (5음은 이미 뺌)
         if (v.some(n => n.tone.ten === "b13") && !v.some(n => n.tone.ten === "9") && ts.join() !== "7,4,b13") return false;
       }
-      // 7(♯11,13): 아래부터 3 · ♯11 · 13 · ♭7 배치는 내지 않음 — 소리가 좋지 않음 (2026-11-26 사용자 요청, C7의 E F♯ A B♭)
+      // 7(♯11,13): 아래부터 3 · ♯11 · 13 · ♭7 배치는 내지 않음 — 소리가 좋지 않음 (2026-11-26, C7의 E F♯ A B♭)
       if (typeId === "dom7" && v.map(n => n.tone.ten || n.tone.deg).join() === "3,#11,13,7") return false;
     }
     return true;
@@ -364,14 +364,14 @@ function voicings(tones, bass, { typeId, tension }) {
   return out;
 }
 
-/** 네 음이 이어서 2도(반음·온음) 간격으로 붙은 뭉침이 있는지 — D♭ E♭ F G♭처럼 (2026-11-25 사용자 요청, 코드 추론하기 보이싱과 같은 규칙) */
+/** 네 음이 이어서 2도(반음·온음) 간격으로 붙은 뭉침이 있는지 — D♭ E♭ F G♭처럼 (2026-11-25, 코드 추론하기 보이싱과 같은 규칙) */
 function secondRun(v) {
   for (let i = 0; i + 3 < v.length; i++) if ([1, 2, 3].every(k => v[i + k].midi - v[i + k - 1].midi <= 2)) return true;
   return false;
 }
 
 /**
- * 단9도·단16도(한 옥타브 넘게 떨어진 반음)가 있는지 — 거칠게 들려서 그런 배치는 내지 않음 (2026-11-25 사용자 요청,
+ * 단9도·단16도(한 옥타브 넘게 떨어진 반음)가 있는지 — 거칠게 들려서 그런 배치는 내지 않음 (2026-11-25,
  * Gm7(♭5,11)의 C4·D♭5가 이상하게 들렸음). 단2도(한 옥타브 안의 반음)는 괜찮음.
  * 예외: 근음 위의 ♭9(C7(♭9)의 C·D♭), 완전5음 위의 ♭13(C7(♭13)의 G·A♭) — 코드 이름에 든 음정이라서.
  * 코드 추론하기의 보이싱 규칙(spec "코드 추론하기" ③)과 같음
@@ -408,7 +408,7 @@ export function makeChord(s, rnd = Math.random, prev = null) {
       if (q) return q;
     }
     const type = pick(choices, rnd);
-    // 베이스: 근음 건반(12개 중 무작위) → 그 음의 옥타브 자리가 여럿이면 똑같은 비율로 (2026-11-25 사용자 요청)
+    // 베이스: 근음 건반(12개 중 무작위) → 그 음의 옥타브 자리가 여럿이면 똑같은 비율로 (2026-11-25)
     const rootPc = Math.floor(rnd() * 12);
     const q = voiceOne(s, type, rootPc, spellRoot(rootPc, type), bassIn, rnd);
     if (q) return q;
@@ -447,12 +447,12 @@ function voiceOne(s, type, rootPc, root, bassIn, rnd) {
     return build(type, tens, root, rootPc, bassMidi, all, pick(inRange.length ? inRange : cands, rnd), shape.g);
   }
   const tens = s.tens ? chooseTensions(type, s.tenMax === 1 ? 1 : 2, rnd) : [];
-  // 7sus4(♭13)은 자리바꿈 허용에서 ♭7 · 4 · ♭13 모양으로만 (텐션은 ♭13 하나) — 꺼져 있으면 내지 않음 (2026-11-26 사용자 요청)
+  // 7sus4(♭13)은 자리바꿈 허용에서 ♭7 · 4 · ♭13 모양으로만 (텐션은 ♭13 하나) — 꺼져 있으면 내지 않음 (2026-11-26)
   if (type === "7sus4" && tens.includes("b13") && (!s.inv || tens.length > 1)) return null;
   const all = E.tonesFor(type, root, tens).tones;
   let st, tones;
   if (!s.inv) {
-    // 자리바꿈 꺼짐: 기본형만 — 구성음 순서(1 3 5 7 텐션)대로 바로 위에 하나씩 쌓은 밀집 배치 (2026-11-25 사용자 요청).
+    // 자리바꿈 꺼짐: 기본형만 — 구성음 순서(1 3 5 7 텐션)대로 바로 위에 하나씩 쌓은 밀집 배치 (2026-11-25).
     // 텐션이 있으면 근음은 베이스만 내고 3음부터 쌓음(5음은 남김), 위쪽 끝은 STACK_HIGH까지 — 3음이 어느 음이든 다 들어가게
     tones = dropSus5(tens.length ? all.filter(t => t.deg !== 1) : all, type, tens);
     if (ADD2.has(type)) tones = [tones[0], tones[3], tones[1], tones[2]];   // add9·m(add9): 1 · 2 · 3 · 5 (2가 3음 바로 아래)
@@ -518,8 +518,8 @@ function makeSlash(s, types, rnd, bassIn) {
   const bassMidi = bassIn(bt.pc, rnd);
   const bassTone = { ...bt, deg: sl.hybrid ? null : deg, role: "bass" };
   const all = E.tonesFor(sl.type, root, []).tones;
-  // 하이브리드의 위 코드는 자리바꿈 허용이어도 늘 기본형 (2026-11-26 사용자 요청)
-  // 위 코드의 근음은 E4 아래 — 위에 있으면 다른 코드처럼 들림(B♭m7/D♭이 D♭6처럼, 2026-11-26 사용자 요청)
+  // 하이브리드의 위 코드는 자리바꿈 허용이어도 늘 기본형 (2026-11-26)
+  // 위 코드의 근음은 E4 아래 — 위에 있으면 다른 코드처럼 들림(B♭m7/D♭이 D♭6처럼, 2026-11-26)
   const st = s.inv && !sl.hybrid ? ruledVoicing(all, bassMidi, bassTone, sl.type, false, rnd, SLASH_ROOT_BELOW)
     : rootPosition(all, bassMidi, bassTone, UPPER_HIGH, rnd, SLASH_ROOT_BELOW);
   if (!st) return null;
@@ -548,7 +548,7 @@ export function judgeChord(input, q) {
   if (p.error) return { correct: false, error: p.error === "noParen" ? "noParen" : "unknown" };
   const parts = E.tonesFor(p.type, p.root, p.tens);
   const fits = pcs => [...parts.required].every(pc => pcs.has(pc)) && [...pcs].every(pc => parts.required.has(pc) || parts.optional.has(pc));
-  // 분수코드: 베이스 음까지 넣은 코드도 정답 — B♭/A♭ = B♭7/A♭, Dm/C = Dm7/C, D/C = D7/C (2026-11-26 사용자 요청)
+  // 분수코드: 베이스 음까지 넣은 코드도 정답 — B♭/A♭ = B♭7/A♭, Dm/C = Dm7/C, D/C = D7/C (2026-11-26)
   const correct = fits(q.pcs) || (!!q.slash && fits(new Set([...q.pcs, mod12(q.bass.midi)])));
   return { correct, chord: { type: p.type, tens: p.tens, root: p.root } };
 }
@@ -559,7 +559,7 @@ const slotOf = d => (d === 1 ? 1 : d <= 4 ? 3 : d === 5 ? 5 : d <= 7 ? 7 : d);
 /**
  * 같은 베이스·같은 배치에서 다른 코드를 울릴 음 (내 답 듣기 — 틀린 답과 정답을 같은 근음으로 비교).
  * 문제의 위 화음에서 음마다 같은 자리(도수)의 음을 내 답 코드의 음으로 바꿔 끼움 → 자리바꿈 모양이 그대로
- * (2026-11-25 사용자 요청 — 정답 CM7이 미솔시도면 C7은 미솔시♭도). 같은 자리가 없는 음은 빼고,
+ * (2026-11-25 — 정답 CM7이 미솔시도면 C7은 미솔시♭도). 같은 자리가 없는 음은 빼고,
  * 문제에 없는 자리의 음은: 근음이면 뺌(베이스가 냄), 텐션이면 위 화음 맨 위 음 위에, 그 밖(7음 등)은 맨 아래 음 위 한 옥타브 안
  * @returns { bass, upper } (MIDI 번호들, 위 화음은 낮은 음부터)
  */

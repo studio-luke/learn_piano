@@ -35,7 +35,7 @@ test("naming: notes stay in F3–D6, one per pitch class, and tension chord type
 test("naming: without inversion the notes are stacked 1 3 5 7 9 11 13 from the root, fifth always shown (except 7sus4(♭13))", () => {
   for (const q of gen({ optInv: false })) {
     assert.strictEqual(mod12(q.notes[0].midi), q.rootPc, q.symbol);
-    // 7sus4(♭13)은 5음 없음 — ♭13과 반음으로 부딪혀서 (2026-11-25 사용자 결정)
+    // 7sus4(♭13)은 5음 없음 — ♭13과 반음으로 부딪혀서 (2026-11-25)
     const sus13 = q.type === "7sus4" && q.tens.includes("b13");
     if (sus13) assert.ok(!q.notes.some(n => mod12(n.midi - q.rootPc) === 7), q.symbol);
     const want = q.tones.filter(t => t.role !== "alt").length - (sus13 ? 1 : 0);
@@ -45,7 +45,7 @@ test("naming: without inversion the notes are stacked 1 3 5 7 9 11 13 from the r
 
 test("naming: with inversion the bass varies and an optional fifth is left out about half the time", () => {
   const qs = gen({ optInv: true }, 6000);
-  // 바로 옆 음끼리 한 옥타브 이상 벌어지지 않음 (사용자 요청 2026-11-08)
+  // 바로 옆 음끼리 한 옥타브 이상 벌어지지 않음 (2026-11-08)
   for (const q of qs) for (let i = 1; i < q.notes.length; i++) assert.ok(q.notes[i].midi - q.notes[i - 1].midi < 12, `${q.symbol}: ${q.notes.map(n => n.name + n.oct)}`);
   assert.ok(qs.filter(q => mod12(q.notes[0].midi) !== q.rootPc).length > 2000, "bass is often not the root");
   // mM7은 텐션이 붙어도 5음을 빼지 않음
@@ -55,7 +55,7 @@ test("naming: with inversion the bass varies and an optional fifth is left out a
   assert.ok(omitted > 0.4 && omitted < 0.6, `omitted ${omitted}`);
 });
 
-// 자리바꿈 보이싱 규칙 (사용자 결정 2026-11-10)
+// 자리바꿈 보이싱 규칙 (2026-11-10)
 const toneAt = (q, n) => q.tones.find(t => t.pc === mod12(n.midi));
 const degOfT = t => (t.ten ? { b9: 9, 9: 9, "#9": 9, 11: 11, "#11": 11, b13: 13, 13: 13 }[t.ten] : t.deg);
 const show = q => `${q.symbol}: ${q.notes.map(n => n.name + n.oct).join(" ")}`;

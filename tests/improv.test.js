@@ -287,7 +287,7 @@ test("improv grammar: level 3 adds SubV7 (+ related II) and subdominant minor in
   // 7alt: 난이도 4부터, 괄호 텐션 없이
   const alts = chordsOf(await lv(6, 600)).filter(c => c.q.alt);
   assert.ok(alts.length && alts.every(c => c.q.type === "dom7" && !c.q.items.length), "7alt");
-  // 단조 Vm7 (2026-11-13 사용자 결정)
+  // 단조 Vm7 (2026-11-13)
   assert.ok(chordsOf(await progs({ level: 1 }, 600)).some(c => c.q.role === "v" && c.q.type === "m7"), "단조 Vm7");
 });
 
@@ -610,7 +610,7 @@ test("improv grammar: line clichés — minor (Im·IVm in minor, IIm·VIm in maj
   for (const f of ["min mM7 m7", "mM7 m7", "mM7 m6", "mM7 m7 m6", "augM7 6", "M7 augM7 6 dom7"]) assert.ok(forms.has(f), f);
 });
 
-// ---------- 난이도 0·1: 머니코드 중심 · C – C/E (사용자 결정 2026-11-15) ----------
+// ---------- 난이도 0·1: 머니코드 중심 · C – C/E (2026-11-15) ----------
 test("improv grammar: levels 0·1 use money-chord patterns with dominants on weak beats; minor money chords on level 1; C – C/E in about 10% of progressions", async () => {
   const { generateGrammar, strong } = await import("../src/assets/js/improv/grammar.js");
   const shapes = [[4], [2, 2], [2, 2], [4]];
@@ -641,7 +641,7 @@ test("improv grammar: levels 0·1 use money-chord patterns with dominants on wea
   }
 });
 
-// ---------- 무작위 코드 모드의 화성 모드 (사용자 결정 2026-11-16) ----------
+// ---------- 무작위 코드 모드의 화성 모드 (2026-11-16) ----------
 test("improv harmony mode: stage filters the chord set, fixed key stays put, key-off modulates about every 8 chords with at least 2 chords per key", async () => {
   const G = await import("../src/assets/js/improv/grammar.js");
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

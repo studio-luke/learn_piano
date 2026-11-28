@@ -1,7 +1,7 @@
 // ===== 선생님 — 학생 목록 (teacher/index.html) =====
 // 관리자만 볼 수 있어요. 학생 이름을 누르면 학생 기록 페이지(teacher/student.html?id=…)로 가요.
 // 맨 위 탭 [전체 통계 | 랜덤 코드 연습 | 코드 추론하기]로 어느 연습의 숫자를 볼지 골라요 (4-3 2026-11-08, 전체 통계 2026-11-09).
-// 학생을 누르면 같은 탭이 열린 채 학생 기록으로. 로그아웃하면 홈으로 (2026-11-09 사용자 요청).
+// 학생을 누르면 같은 탭이 열린 채 학생 기록으로. 로그아웃하면 홈으로 (2026-11-09).
 // 데이터: DB 함수 student_list(p_mode) (관리자가 아니면 빈 목록을 돌려줌).
 import { startPage } from "../common/layout.js";
 import { Account } from "../account/account.js";
@@ -52,5 +52,5 @@ body.addEventListener("click", e => {
 });
 onLangChange(render);
 Account.on("change", () => { if (!gateHTML("admin") && !list && !loading) load(); else render(); });
-leaveOnSignOut();   // 로그아웃하면 홈으로 (2026-11-09 사용자 요청)
+leaveOnSignOut();   // 로그아웃하면 홈으로 (2026-11-09)
 render();

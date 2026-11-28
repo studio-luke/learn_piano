@@ -19,7 +19,7 @@
 @media (prefers-reduced-motion: reduce) { .symbol.count.pop { animation: none; } }
 .symbol.empty { font-size: 22px; font-family: var(--font-body); color: var(--muted); min-height: auto; padding-block: 24px; }
 /* 괄호 안 항목이 2개 이상이면 재즈 차트처럼 세로로 쌓음 (높은 텐션이 위) */
-/* 괄호 부분(텐션·♭5)은 윗첨자처럼 작게 위로 (2026-11-07 사용자 요청). 한 개는 .sup, 두 개 이상은 세로로 쌓은 .stack */
+/* 괄호 부분(텐션·♭5)은 윗첨자처럼 작게 위로 (2026-11-07). 한 개는 .sup, 두 개 이상은 세로로 쌓은 .stack */
 .symbol .sup { font-size: 0.5em; vertical-align: 0.62em; margin-left: 0.03em; line-height: 0; }
 /* 쌓은 괄호: 한 개짜리와 비슷한 크기로 작게, 위쪽에 붙임. 괄호 높이는 줄 수(--n, quiz.js symbolHTML)에 맞춰 늘림 */
 .symbol .stack { display: inline-flex; align-items: center; vertical-align: top; margin-left: 0.03em; margin-top: 0.04em; font-size: 0.55em; line-height: 1; }
@@ -102,7 +102,7 @@
   box-shadow: 0 8px 20px -8px rgba(40,20,10,.55);
   animation: scroll-tip-in .3s ease-out .6s both, scroll-tip-bob 1.4s ease-in-out .9s infinite;
 }
-/* 알약 안: 왼쪽 본문 버튼(누르면 출제 설정으로 스크롤) + 오른쪽 × (닫기 — 2026-11-08 사용자 요청, 두 페이지 모두) */
+/* 알약 안: 왼쪽 본문 버튼(누르면 출제 설정으로 스크롤) + 오른쪽 × (닫기 — 2026-11-08, 두 페이지 모두) */
 .scroll-tip button { border: none; background: none; color: inherit; font: inherit; }
 .scroll-tip-go { display: flex; align-items: center; gap: 6px; padding: 8px 4px 8px 14px; text-align: left; }
 .scroll-tip-x { flex: none; width: 28px; height: 28px; border-radius: 50%; font-size: 17px !important; line-height: 1; display: flex; align-items: center; justify-content: center; }
@@ -197,7 +197,7 @@
 }
 
 /* 키가 작은 폰 세로(아이폰 SE 등, 주소창이 보일 때 높이 600px 이하): 코드 기호와 위쪽 여백을 줄여 건반이 버튼 줄 위로 올라오게 */
-/* "폰을 가로로 돌리면…" 안내는 폰(마우스 없음)에서만 — 컴퓨터 창을 좁게 줄여도 세로 화면처럼 되어 안내가 떴음 (2026-11-25 사용자 요청).
+/* "폰을 가로로 돌리면…" 안내는 폰(마우스 없음)에서만 — 컴퓨터 창을 좁게 줄여도 세로 화면처럼 되어 안내가 떴음 (2026-11-25).
    랜덤 코드 연습·코드 초견·청음 연습이 함께 씀. 출제 설정 알약은 좁은 컴퓨터 창에서도 출제 설정이 아래에 있어서 그대로 */
 @media (max-width: 600px) and (orientation: portrait) and (not ((hover: hover) and (pointer: fine))) {
   .rotate-tip:not([hidden]) { display: block; }

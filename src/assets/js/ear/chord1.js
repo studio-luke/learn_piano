@@ -1,17 +1,17 @@
 // ===== 청음 연습 — 코드 ① 코드 종류 · 코드 ② 조 안의 코드: 화면 (pages/ear.js가 단계를 고를 때 켜고 끔) =====
 // 두 단계가 같은 패널(#panelChord — 큰보표·입력칸·키패드·건반)을 씀. 다른 점은 level("chord1" | "chord2")로 나눔.
-// 코드 ① 흐름 (2026-11-25 사용자 결정, chordoven-spec.md "청음 연습" 코드 ①):
+// 코드 ① 흐름 (2026-11-25, chordoven-spec.md "청음 연습" 코드 ①):
 //   [▶ 시작] → 코드(베이스 + 위 화음)를 한 번에 "짠" — 미리 들려주는 기준 소리 없음
 //   근음 글자는 문제에 보여 주고, 그 뒤에 코드 종류만 입력(코드 추론하기의 입력칸·키패드, 근음 글자 키 없음) → [제출]·Enter
 //   틀리면: 다시 쓸 수 있고 [▶ 펼쳐 듣기](아래부터 한 음씩)·[▶ 내 답 듣기](쓴 코드를 같은 베이스로) 버튼이 나옴
 //   맞히거나 [정답 확인]: 코드 이름·건반의 구성음(베이스 제외)·큰보표. 틀린 답이 있었으면 [▶ 정답 듣기]·[▶ 내 답 듣기]로 비교
 //   큰 ▶·Space는 언제든 문제 다시 듣기. 건반은 눌러서 소리만 (답은 키패드)
-// 코드 ② 흐름 (2026-11-28 사용자 결정, 출제·채점은 ear/diatonic.js):
+// 코드 ② 흐름 (2026-11-28, 출제·채점은 ear/diatonic.js):
 //   [▶ 시작]·조 바꿈 → 스케일(두 옥타브 유니즌) → 다이아토닉 세븐코드 상행(I~VII~I, 0.5초씩) → 1-6-2-5-1(보이스리딩) → 문제.
 //   다음 문제부터는 "문제마다 기준 코드 재생"이 켜져 있으면 으뜸화음(IM7·Im7) → 문제. 이 기준 소리 동안은 입력을 잠그고 [생략하기]
 //   도수(IIm7) 또는 코드 이름(Dm7)으로 답, 정답 표시 "Dm7 (IIm7)". 키패드에 Ⅰ Ⅴ, 큰보표에 조표
 //   [▶ IM7](단조 [▶ Im7])은 늘, 한 번 틀리면 [▶ 스케일]·[▶ 1-6-2-5], 두 번 틀리면 [▶ 1-6-2-5]가 [▶ 다이아토닉]으로 바뀜
-// 오답 안내 세분화 (2026-11-28 사용자 요청): 코드 ①은 3·6·7화음·텐션이 다를 때, 코드 ②는 근음(맞음·더 높음/낮음)·다이아토닉 여부도
+// 오답 안내 세분화 (2026-11-28): 코드 ①은 3·6·7화음·텐션이 다를 때, 코드 ②는 근음(맞음·더 높음/낮음)·다이아토닉 여부도
 // 출제·채점은 ear/chords.js(배치)·ear/diatonic.js(코드 ②), 큰보표는 ear/grand.js, 건반은 ear/chord-keys.js
 import { $, esc, toast, chipHTML, chordHTML } from "../common/dom.js";
 import { t } from "../i18n/index.js";
@@ -30,7 +30,7 @@ const STORE = "ear.chord1.v1";                 // 코드 ①의 출제 설정 (�
 const STORE2 = "ear.chord2.v1";                // 코드 ②의 출제 설정 (기기에 저장)
 const DUR = 2.2, VEL = 0.42, BASS_VEL = 0.5;   // 코드 한 번 "짠"의 길이(초)·세기
 const ARP_STEP = 0.32;                         // 펼쳐 듣기: 음 사이 간격(초)
-// 코드 ② 기준 소리의 박자(초): 스케일 음 간격(단음과 같음) · 다이아토닉 상행 코드 간격(2026-11-28 사용자 요청 0.5초) ·
+// 코드 ② 기준 소리의 박자(초): 스케일 음 간격(단음과 같음) · 다이아토닉 상행 코드 간격(2026-11-28 0.5초) ·
 // 1-6-2-5-1 코드 간격 · 묶음 사이 쉼 · 문제마다 으뜸화음 길이
 const SCALE_STEP = 0.42, ASC_STEP = 0.5, CAD_STEP = 0.9, PART_GAP = 0.45, TONIC_DUR = 1.2;
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"];
@@ -107,7 +107,7 @@ function renderSettings() {
   $("earCWarn").textContent = S.tens && !S.types.some(id => E.BY_ID[id].ten?.length) ? t("warnC") : "";
 }
 
-/** 코드 ②의 출제 설정: 조성 · 코드 모양 [3화음 · 6화음 · 7화음 · add9] · 도수 칩 I~VII(♯·♭ 없이 — 2026-11-28 사용자 결정) · 자리바꿈 · 기준 코드 */
+/** 코드 ②의 출제 설정: 조성 · 코드 모양 [3화음 · 6화음 · 7화음 · add9] · 도수 칩 I~VII(♯·♭ 없이 — 2026-11-28) · 자리바꿈 · 기준 코드 */
 const CAT_KEY = { "3": "earCTriads", "6": "earCSixths", "7": "earCSevenths", add9: "earC2Add9" };
 function buildSettings2() {
   $("earC2Cats").innerHTML = CATS.map(c => `<label class="chip"><input type="checkbox" data-c2cat="${c}"><span data-i18n="${CAT_KEY[c]}">${esc(t(CAT_KEY[c]))}</span></label>`).join("");
@@ -119,7 +119,7 @@ function buildSettings2() {
     S2.cats = box.checked ? CATS.filter(x => x === c || S2.cats.includes(x)) : S2.cats.filter(x => x !== c);
     saveS2(); renderSettings2();   // 다음 문제부터
   });
-  // 도수는 두 개 이상 (2026-11-28 사용자 결정) — 두 개 남았을 때 끄면 그대로 + 알림
+  // 도수는 두 개 이상 (2026-11-28) — 두 개 남았을 때 끄면 그대로 + 알림
   $("earC2Degs").addEventListener("change", e => {
     const box = e.target.closest("[data-c2deg]"); if (!box) return;
     const d = +box.dataset.c2deg;
@@ -202,7 +202,7 @@ const tonicPart = at => { const c = cadenceChords(key2()).at(-1); return { notes
 function playPart(make) { if (C.intro) return; const p = make(0); play(p.notes, p.len); }
 
 /**
- * 내 답 듣기: 지금 입력칸의 글자를 읽어 들려줌 — 제출하지 않고 고친 글자도 바로 (2026-11-25 사용자 요청: 한 번 틀리면 이미 오답이라
+ * 내 답 듣기: 지금 입력칸의 글자를 읽어 들려줌 — 제출하지 않고 고친 글자도 바로 (2026-11-25: 한 번 틀리면 이미 오답이라
  * 그 뒤로 쉬워져도 괜찮음). 읽을 수 없는 글자면 2초 알림만
  */
 function playMine() {
@@ -214,7 +214,7 @@ function playMine() {
 }
 
 // ---------- 화면 ----------
-/** 코드 이름 HTML: (add9)·m(add9)는 괄호 부분을 윗첨자로 (2026-11-28 사용자 요청 — 출제 설정 칩과 같은 모양), 그 밖은 글자 그대로 */
+/** 코드 이름 HTML: (add9)·m(add9)는 괄호 부분을 윗첨자로 (2026-11-28 — 출제 설정 칩과 같은 모양), 그 밖은 글자 그대로 */
 const nameHTML = (name, type) => (type === "add9" || type === "madd9" ? chordHTML(name) : esc(name));
 /** 코드 ②의 정답 글자 "C(add9) (I(add9))" — (add9)는 두 곳 모두 윗첨자 */
 const labelHTML = q => `${nameHTML(q.name, q.type)} (${nameHTML(q.romanName, q.type)})`;
@@ -233,7 +233,7 @@ function render() {
   // 틀린 뒤: 펼쳐 듣기·내 답 듣기. 끝난 뒤(틀린 답이 있었으면): 정답 듣기·내 답 듣기
   $("btnCArp").hidden = !started || (!C.wrong && !done);
   $("btnCMine").hidden = !C.wrong;
-  // 코드 ②: [▶ IM7]은 늘, 한 번 틀리면 [▶ 스케일]·[▶ 1-6-2-5], 두 번 틀리면 [▶ 1-6-2-5] 자리가 [▶ 다이아토닉]으로 바뀜 (2026-11-28 사용자 결정)
+  // 코드 ②: [▶ IM7]은 늘, 한 번 틀리면 [▶ 스케일]·[▶ 1-6-2-5], 두 번 틀리면 [▶ 1-6-2-5] 자리가 [▶ 다이아토닉]으로 바뀜 (2026-11-28)
   $("btnC2Tonic").hidden = !two() || !started;
   $("btnC2Tonic").textContent = "▶ " + (S2.minor ? "Im7" : "IM7");
   $("btnC2Scale").hidden = !two() || !started || C.tries < 1;
@@ -246,7 +246,7 @@ function render() {
   setPadEnabled(asking);
   // 안내 문구: 기준 소리 중에는 "… 재생 중이에요." + [생략하기]
   $("btnCSkip").hidden = !C.intro;
-  // 필수 재생 중에는 건반(마우스·터치·MIDI)과 악기 고르기도 잠금 — 단음과 같음 (2026-11-28 사용자 요청)
+  // 필수 재생 중에는 건반(마우스·터치·MIDI)과 악기 고르기도 잠금 — 단음과 같음 (2026-11-28)
   $("earCKeyboard").classList.toggle("locked", C.intro);
   if (active()) ctx.setInstLocked(C.intro);   // 다른 단계에서는 그 단계가 정함 (언어를 바꿔 다시 그릴 때 단음 재생 중 잠금을 풀지 않게)
   $("earCHintText").textContent = C.intro ? t(C.introKey, { key: keyLabel2() })
@@ -279,7 +279,7 @@ function newQuestion(intro = false) {
   setFeedback("", "");
   if (two() && (intro || S2.tonicEach)) {
     // 기준 소리 → 문제 (그동안 잠금). 문제 소리가 시작되면 풀림
-    // 묶음마다 안내 문구를 바꿈: 스케일 → 다이아토닉 세븐코드 → 1-6-2-5-1 (2026-11-28 사용자 요청), 다음 문제는 으뜸화음
+    // 묶음마다 안내 문구를 바꿈: 스케일 → 다이아토닉 세븐코드 → 1-6-2-5-1 (2026-11-28), 다음 문제는 으뜸화음
     let at = 0;
     const parts = intro ? [[scalePart, "earPlayingScale"], [ascPart, "earC2PlayingAsc"], [cadPart, "earC2PlayingCad"]] : [[tonicPart, "earC2PlayingTonic"]];
     const notes = [], marks = [];
@@ -317,7 +317,7 @@ function submit() {
     C.phase = "done"; C.solved = true;
     setFeedback("ok", t("earRight", { name: two() ? labelHTML(C.item) : nameHTML(C.q.name, C.q.type) }));
     render();
-    playQuestion();   // 맞히면 문제 소리를 한 번 더 (▶ 다시 듣기와 같은 소리, 2026-11-25 사용자 요청)
+    playQuestion();   // 맞히면 문제 소리를 한 번 더 (▶ 다시 듣기와 같은 소리, 2026-11-25)
     ctx.revealNextButton();
     return;
   }
@@ -395,7 +395,7 @@ export function initChord1(c) {
   buildSettings2();
   renderSettings2();
   initKeypad(() => {}, { noRoot: true });
-  // 건반 연주: 코드 초견과 같이 앞 음을 끄지 않음 — 마우스는 누르는 동안, 터치는 한 번 (2026-11-25 사용자 요청)
+  // 건반 연주: 코드 초견과 같이 앞 음을 끄지 않음 — 마우스는 누르는 동안, 터치는 한 번 (2026-11-25)
   keys = makeChordKeys($("earCKeyboard"), {
     down: m => { Ins.noteOn(ctx.inst(), m, 90); keys.hold(m, true); },
     up: m => { Ins.noteOff(m); keys.hold(m, false); },

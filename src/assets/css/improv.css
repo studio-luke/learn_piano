@@ -23,7 +23,7 @@
 /* ---------- 연습 카드 + 출제 설정 (랜덤 코드 연습처럼 넓은 화면은 오른쪽에 출제 설정, 좁으면 아래로) ---------- */
 .im-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
 .im-layout.no-sheet { grid-template-columns: minmax(0, 1fr); }
-/* 8마디 모드: 컴퓨터에서도 출제 설정을 악보 아래로 — 악보 가로 길이를 확보 (2026-11-10 사용자 요청) */
+/* 8마디 모드: 컴퓨터에서도 출제 설정을 악보 아래로 — 악보 가로 길이를 확보 (2026-11-10) */
 .im-layout.is-prog { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 900px) { .im-layout { grid-template-columns: minmax(0, 1fr); } }
 .sheet[hidden] { display: none; }
@@ -38,7 +38,7 @@
 .im-row.idle .im-slot.prev, .im-row.idle .im-slot.next { display: none; }
 .im-tag { font-size: 12px; letter-spacing: 0.08em; color: var(--muted); font-weight: 500; }
 .im-chord.symbol { min-height: 0; white-space: nowrap; }
-/* 글씨 크기 (2026-11-10 사용자 요청으로 키움 — 특히 "다음"의 텐션이 잘 안 보였음). 칸보다 길면 random.js fit()이 줄임 */
+/* 글씨 크기 (2026-11-10 키움 — 특히 "다음"의 텐션이 잘 안 보였음). 칸보다 길면 random.js fit()이 줄임 */
 .im-slot.cur .im-chord { font-size: clamp(64px, 11vw, 120px); }
 .im-slot.prev .im-chord, .im-slot.next .im-chord { font-size: clamp(32px, 4.6vw, 56px); }
 /* 텐션(괄호 부분): 랜덤 코드 연습(practice.css .symbol .sup 0.5em, 쌓으면 0.55em × 0.62em)보다 크게 — 이전·다음 칸에서도 읽히게 */
@@ -139,7 +139,7 @@
    한 줄 = 코드 기호 줄(.pg-chords, HTML) + 오선(SVG, 폭 100%). 코드 기호는 left %로 오선의 박 위치에 맞춤.
    글자 크기는 화면 폭 비례 — 폰 세로는 작게 보여서 "가로로 돌리면…" 안내 */
 .pg-wrap { position: relative; }
-/* 종이 위 악보처럼 (2026-11-12 사용자 요청): 라이트·다크 상관없이 흰 바탕 + 모든 요소 검은색 — 테마 토큰을 쓰지 않는 예외 */
+/* 종이 위 악보처럼 (2026-11-12): 라이트·다크 상관없이 흰 바탕 + 모든 요소 검은색 — 테마 토큰을 쓰지 않는 예외 */
 .pg-sheet { display: flex; flex-direction: column; gap: 6px; padding: 10px 14px 12px; background: #fff; color: #000; border-radius: 6px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.18); }
 .pg-sheet * { color: #000; }
 .pg-row { position: relative; }
@@ -170,7 +170,7 @@
   .im-card.is-prog { gap: 6px; padding-block: 8px 10px; }
 }
 
-/* ---------- 모바일(컴퓨터가 아닌 기기)의 8마디 모드 버튼 (2026-11-10 사용자 요청) ----------
+/* ---------- 모바일(컴퓨터가 아닌 기기)의 8마디 모드 버튼 (2026-11-10) ----------
    [↻ 새 코드진행]은 맨 아래 한 줄 전체로 크게·주황 강조, 시작 버튼은 보통 버튼 + 글자 "메트로놈" (pages/improv.js가 클래스·글자를 바꿈) */
 .is-mobile .im-card.is-prog .im-new { order: 3; flex: 1 0 100%; font-size: 16px; padding-block: 13px; }
 .is-mobile .im-card.is-prog .im-play { flex: 1 1 auto; min-width: 0; font-size: 15px; }
@@ -183,7 +183,7 @@
 /* 한 줄 2마디(폰 세로): 마디가 넓어진 만큼 코드 기호를 크게 */
 .pg-sheet.two-per-line .pg-chords { font-size: clamp(16px, 5vw, 26px); }
 
-/* 8마디 모드: 박 점 없음 (2026-11-10 사용자 요청 — 그 자리에 폰 세로 안내와 알약). 카운트인 숫자와 박자표로 충분 */
+/* 8마디 모드: 박 점 없음 (2026-11-10 — 그 자리에 폰 세로 안내와 알약). 카운트인 숫자와 박자표로 충분 */
 .im-card.is-prog .im-beats { display: none; }
 /* 무작위 코드 모드의 화성 옵션 (2026-11-16): 키 드롭다운 · Major/minor 버튼 · 화성 범위 6칸 */
 .sub.key-pick { flex-direction: row; align-items: center; gap: 8px; margin: 8px 0 0; }

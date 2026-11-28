@@ -52,7 +52,7 @@ let mode = "random";
 /** 이전·현재·다음 코드 화면(improv/random.js)을 쓰는 모드인지 */
 const chordMode = m => m !== "prog";
 
-/** 주소의 ?mode → 지금 모드. 모르는 값이나 없으면 랜덤 코드 (주소는 showMode가 ?mode=random으로 맞춤 — 2026-11-17 사용자 요청) */
+/** 주소의 ?mode → 지금 모드. 모르는 값이나 없으면 랜덤 코드 (주소는 showMode가 ?mode=random으로 맞춤 — 2026-11-17) */
 const modeFromUrl = () => { const m = new URLSearchParams(location.search).get("mode"); return MODES.includes(m) ? m : "random"; };
 
 /**
@@ -62,7 +62,7 @@ const modeFromUrl = () => { const m = new URLSearchParams(location.search).get("
 function setModeInUrl(m) {
   const u = new URL(location.href);
   if (u.searchParams.get("mode") === m) return;
-  u.searchParams.set("mode", m);   // 랜덤 코드도 ?mode=random (2026-11-17 사용자 요청 — 예전엔 mode 없음)
+  u.searchParams.set("mode", m);   // 랜덤 코드도 ?mode=random (2026-11-17 — 예전엔 mode 없음)
   history.replaceState(history.state, "", u.pathname + u.search + u.hash);
 }
 
@@ -80,13 +80,13 @@ function showMode(m) {
   // 모드별 모양 (improv.css): 8마디 모드는 박 점 없음, 폰 가로 간격 줄이기 등
   document.querySelector(".im-layout .im-card").classList.toggle("is-prog", m === "prog");
   document.querySelector(".im-layout").classList.toggle("is-prog", m === "prog");   // 컴퓨터에서도 출제 설정을 악보 아래로
-  // 모바일 8마디 모드: [새 코드진행]이 주인공(주황), 시작 버튼은 보통 버튼 "메트로놈" (2026-11-10 사용자 요청)
+  // 모바일 8마디 모드: [새 코드진행]이 주인공(주황), 시작 버튼은 보통 버튼 "메트로놈" (2026-11-10)
   const mobileProg = !IS_PC && m === "prog";
   $("btnNewProg").classList.toggle("primary", mobileProg);
   $("btnPlay").classList.toggle("primary", !mobileProg);
   renderPlayText();
   $("btnNewProg").hidden = m !== "prog";
-  // 폰 세로 안내("가로로 돌리면…" + "▼ 아래로 내리면…" 알약)의 자리 (2026-11-10 사용자 요청):
+  // 폰 세로 안내("가로로 돌리면…" + "▼ 아래로 내리면…" 알약)의 자리 (2026-11-10):
   // 무작위 코드 모드는 연습 카드와 출제 설정 사이, 8마디 모드는 카드 안의 박 점 자리(8마디 모드는 박 점을 없앰)
   const between = document.querySelector(".im-between");
   if (m === "prog") $("beatDots").after(between);
@@ -127,7 +127,7 @@ function renderDots(d) {
 }
 
 // ---------- 메트로놈·카운트인 ----------
-// 시작하면 한 마디 카운트인(클릭 4번 동안 "3, 2, 1, GO"), 그다음부터 박마다 모드가 화면을 바꿈 (2026-11-10 사용자 결정)
+// 시작하면 한 마디 카운트인(클릭 4번 동안 "3, 2, 1, GO"), 그다음부터 박마다 모드가 화면을 바꿈 (2026-11-10)
 const metro = createMetronome({
   getContext: Sound.context,
   onBeat: info => {
@@ -143,7 +143,7 @@ const metro = createMetronome({
     renderDots({ count: prog.meter.pulses, on: info.beat, accent: [0] });
   },
   onStop: () => renderPlay(),
-  // 소리 장치를 쓸 수 없음(영상통화 중 등) → 클릭 소리 없이 그대로 진행하고 안내만 (2026-11-10 사용자 결정, 이유는 metronome.js)
+  // 소리 장치를 쓸 수 없음(영상통화 중 등) → 클릭 소리 없이 그대로 진행하고 안내만 (2026-11-10, 이유는 metronome.js)
   onSilent: () => toast(t("improvSilent"), 6000),
 });
 
@@ -176,7 +176,7 @@ function togglePlay() {
 }
 $("btnPlay").onclick = togglePlay;
 
-// ---------- Space: 시작/중지 (2026-11-10 사용자 요청) ----------
+// ---------- Space: 시작/중지 (2026-11-10) ----------
 // 옵션 체크·코드 칩·라디오·버튼에 초점이 있어도 그것을 누르지 않고 시작/중지 (랜덤 코드 연습·코드 추론하기의 Space와 같은 방식).
 // 템포 칸에 숫자를 쓴 뒤 바로 Space로 시작할 수 있게 템포 칸에서도 동작. 로그인 창 등이 열려 있거나 글자 칸(select 등)이면 그대로
 const spaceTarget = e => {
@@ -193,7 +193,7 @@ document.addEventListener("keydown", e => {
 // 체크박스·버튼은 Space를 뗄 때 눌림(클릭)으로 처리하는 브라우저가 있어서, 뗄 때도 막음
 document.addEventListener("keyup", e => { if (spaceTarget(e)) e.preventDefault(); }, true);
 
-// ---------- 템포 (30~240, 기본 60 — 사용자 결정 2026-11-10) ----------
+// ---------- 템포 (30~240, 기본 60 — 2026-11-10) ----------
 // 연주 중에 바꾸면 다음 박부터 적용. 칸에 쓰는 동안(input)에는 범위 밖 값을 그대로 두고, 칸을 벗어날 때(change) 범위로 맞춤
 const bpmInput = $("bpm");
 function setBpm(v, fromTyping = false) {
@@ -209,7 +209,7 @@ bpmInput.addEventListener("input", () => {
 });
 bpmInput.addEventListener("change", () => setBpm(bpmInput.value === "" ? bpm : bpmInput.value));
 /**
- * −/+ 버튼 (2026-11-10 사용자 요청): 누르는 순간 1 바뀌고, 꾹 누르고 있으면 HOLD_DELAY 뒤부터 HOLD_EVERY마다
+ * −/+ 버튼 (2026-11-10): 누르는 순간 1 바뀌고, 꾹 누르고 있으면 HOLD_DELAY 뒤부터 HOLD_EVERY마다
  * 다음 10단위로 (60에서 + : 61 → 70 → 80…, − : 59 → 50 → 40…).
  * 손가락이 10px 넘게 움직이면(스크롤하려던 것) 반복을 멈춤. 키보드(Tab으로 초점 → Enter·Space)는 click으로 1씩.
  * @param dir  -1(−) | 1(+)
@@ -239,7 +239,7 @@ function stepButton(btn, dir) {
 stepButton($("bpmDown"), -1);
 stepButton($("bpmUp"), 1);
 
-// ---------- 화면 꺼짐 방지 (재생 중에만 — 폰을 악보대에 세워 두고 볼 때, 2026-11-10 사용자 결정) ----------
+// ---------- 화면 꺼짐 방지 (재생 중에만 — 폰을 악보대에 세워 두고 볼 때, 2026-11-10) ----------
 // Wake Lock은 탭이 뒤로 가면 브라우저가 풀어 버려서, 돌아왔을 때 아직 재생 중이면 다시 요청해요. 지원하지 않는 브라우저는 그냥 넘어감
 let wakeLock = null;
 async function keepAwake(on) {
@@ -256,7 +256,7 @@ async function keepAwake(on) {
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && metro.running) keepAwake(true); });
 
-// ---------- 88건반과 MIDI 건반 (컴퓨터에서만, 2026-11-10 사용자 결정) ----------
+// ---------- 88건반과 MIDI 건반 (컴퓨터에서만, 2026-11-10) ----------
 // 아직 연주를 채점하지 않으니 누르는 동안 하이라이트 + 소리만.
 //   - 마우스: 누르면 선택·소리, 떼면 해제·소리 줄어듦 (늘 소리 — "MIDI 건반 입력 시 소리 재생" 옵션은 MIDI에만)
 //   - MIDI: hold 규칙(누르는 동안만 선택). 세기·떼기·서스테인 페달 반영(practice/audio.js noteOn 등)
@@ -268,7 +268,7 @@ if (IS_PC) {
 
   $("optMidiSound").checked = midiSound;
   $("optMidiSound").onchange = e => { midiSound = e.target.checked; store.set("improvMidiSound", midiSound ? "on" : "off"); };
-  // MIDI 건반이 연결되지 않았으면 옵션은 막고(renderMidi의 is-off), 누르면 그 이유에 맞게: 권한 요청 / 미지원 안내 / 건반 연결 안내 (2026-11-17 사용자 요청)
+  // MIDI 건반이 연결되지 않았으면 옵션은 막고(renderMidi의 is-off), 누르면 그 이유에 맞게: 권한 요청 / 미지원 안내 / 건반 연결 안내 (2026-11-17)
   $("midiSoundLabel").addEventListener("click", e => {
     if (!$("midiSoundLabel").classList.contains("is-off")) return;
     e.preventDefault();
@@ -321,7 +321,7 @@ function renderMidi() {
 initSettings();
 
 // ---------- 8마디 코드진행 (5단계, 2026-11-10) ----------
-// 페이지를 열 때 하나 만들어 두고, [새 코드진행]을 누를 때만 새로 (옵션을 바꿔도 지금 악보는 그대로 — 사용자 결정).
+// 페이지를 열 때 하나 만들어 두고, [새 코드진행]을 누를 때만 새로 (옵션을 바꿔도 지금 악보는 그대로).
 // 메트로놈은 박자표의 펄스마다(6/8은 한 마디 2번). 연주 중에 새로 만들면: 박자표가 같으면 계속, 바뀌면 멈춤(한 마디 박 수가 달라져서)
 let prog = null;
 function newProgression() {
@@ -331,7 +331,7 @@ function newProgression() {
   if (metro.running && mode === "prog" && before && before.meter.pulses !== prog.meter.pulses) metro.stop();
   else if (!metro.running) renderDots(null);
 }
-// 폰 세로(폭 600px 이하)는 2마디 × 4줄, 그 밖에는 4마디 × 2줄 (2026-11-10 사용자 결정 — 4마디 × 2줄은 폰 세로에서 코드 기호가 너무 작았음).
+// 폰 세로(폭 600px 이하)는 2마디 × 4줄, 그 밖에는 4마디 × 2줄 (2026-11-10 — 4마디 × 2줄은 폰 세로에서 코드 기호가 너무 작았음).
 // 폰을 돌리면 바로 다시 그림
 {
   const portrait = matchMedia("(max-width: 600px) and (orientation: portrait)");
@@ -343,7 +343,7 @@ initProgSettings();
 $("btnNewProg").onclick = newProgression;
 newProgression();
 
-// ---------- 폰 세로 첫 방문: 출제 설정이 아래에 있다고 알려주는 알약 (2026-11-10 사용자 요청) ----------
+// ---------- 폰 세로 첫 방문: 출제 설정이 아래에 있다고 알려주는 알약 (2026-11-10) ----------
 // "가로로 돌리면…" 안내 위에 겹쳐 뜸(자리는 showMode). 코드 추론하기(pages/naming.js)와 같은 방식이고, 모드마다 따로 기억:
 //   무작위 코드 모드 chordoven.improvScrollTip "아래로 내리면 등장할 코드를 고를 수 있어요" → 무작위 코드 모드 출제 설정
 //   8마디 모드     chordoven.improvProgScrollTip "아래로 내리면 출제 옵션을 고를 수 있어요" → 8마디 모드 출제 설정
@@ -396,7 +396,7 @@ initPresetLink({
   },
   hasPrior: () => HAD_SAVED,   // 이 페이지 설정은 이 기기에만 저장(계정에 안 올림)
 });
-// 화성 진행 연습·8마디 초견 링크 (2026-11-16 사용자 요청): 탭마다 형식이 달라 따로(common/preset.js) — 주소에 ?mode도 담아 그 탭으로 열림
+// 화성 진행 연습·8마디 초견 링크 (2026-11-16): 탭마다 형식이 달라 따로(common/preset.js) — 주소에 ?mode도 담아 그 탭으로 열림
 const IMPROV_SPEC = { route: ROUTES.improv, types: [], flags: [] };
 initPresetLink({
   spec: { ...IMPROV_SPEC, query: "mode=harmony" },

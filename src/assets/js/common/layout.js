@@ -36,7 +36,7 @@ function cleanAddressBar() {
   if (clean !== location.pathname) history.replaceState(history.state, "", clean + location.search + location.hash);
 }
 
-// ---------- 마지막 연습 페이지 (2026-11-17 사용자 요청) ----------
+// ---------- 마지막 연습 페이지 (2026-11-17) ----------
 // 연습 페이지(sitemap.js PRACTICE_ROUTES)를 떠날 때 그 주소와 탭(?mode=)을 이 기기에 기억 → [← 연습으로]가 그리로.
 // 언어와 상관없이 주소(route)만 기억하고, 링크는 지금 언어로 만듦. 기억이 없거나 그 페이지가 없어졌으면 코드 잡아보기
 const LAST_KEY = "lastPractice";

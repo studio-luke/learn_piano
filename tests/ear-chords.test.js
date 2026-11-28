@@ -22,10 +22,10 @@ test("ear chords: bass is the root (C2–D♯3, from the instrument's lowest not
     assert.ok(q.upper[0].midi >= C.UPPER_LOW && q.upper.at(-1).midi <= C.UPPER_HIGH);
     assert.ok(q.upper[0].midi - q.bass.midi >= C.MIN_GAP, `${q.name} gap`);
     if (q.shape) continue;   // 유명한 모양(m7(♭5) 밀집형)은 아래 검사에서 따로
-    // 자리바꿈 허용: 이웃한 음은 한 옥타브 미만 (밀집 배치가 아니어도 됨) / 꺼짐: 기본형 밀집 배치만 (2026-11-25 사용자 결정)
+    // 자리바꿈 허용: 이웃한 음은 한 옥타브 미만 (밀집 배치가 아니어도 됨) / 꺼짐: 기본형 밀집 배치만 (2026-11-25)
     for (let k = 1; k < q.upper.length; k++) assert.ok(q.upper[k].midi - q.upper[k - 1].midi < 12, `${q.name}: gap`);
     if (!inv) assert.ok(q.upper.at(-1).midi - q.upper[0].midi < 12, `${q.name}: close root position`);
-    // 자리바꿈 허용: 7도 이상 없음, 6도는 맨 아래 두 음 사이에서만 (2026-11-25 사용자 결정)
+    // 자리바꿈 허용: 7도 이상 없음, 6도는 맨 아래 두 음 사이에서만 (2026-11-25)
     if (inv) {
       for (let k = 1; k < q.upper.length; k++) {
         const d = q.upper[k].midi - q.upper[k - 1].midi;
@@ -92,14 +92,14 @@ test("ear chords: judging — any common spelling of the right type is correct, 
 });
 
 test("ear chords: a wrong answer is voiced like the question — same bass, each voice swapped for the same chord degree", () => {
-  // 정답 CM7이 미솔시도(자리바꿈)면 C7은 미솔시♭도 (2026-11-25 사용자 예시)
+  // 정답 CM7이 미솔시도(자리바꿈)면 C7은 미솔시♭도 (2026-11-25)
   const n = (midi, l, deg) => ({ midi, l, a: 0, oct: 4, name: "", deg });
   const q = { bass: { midi: 48 }, upper: [n(64, 2, 3), n(67, 4, 5), n(71, 6, 7), n(72, 0, 1)], root: { l: 0, a: 0 } };
   assert.deepStrictEqual(C.voiceLike({ type: "dom7", tens: [], root: q.root }, q), { bass: 48, upper: [64, 67, 70, 72] });
   // 7sus4는 3음 자리에 4음(파솔시♭도), 3화음은 7음 자리를 뺌, 6화음은 7음 자리에 6음
   assert.deepStrictEqual(C.voiceLike({ type: "7sus4", tens: [], root: q.root }, q).upper, [65, 67, 70, 72]);
   assert.deepStrictEqual(C.voiceLike({ type: "maj", tens: [], root: q.root }, q).upper, [64, 67, 72]);
-  // Csus4(7음 없음)는 문제가 세븐코드여도 7음 자리를 빼고 파솔도 (2026-11-25 사용자 확인)
+  // Csus4(7음 없음)는 문제가 세븐코드여도 7음 자리를 빼고 파솔도 (2026-11-25)
   assert.deepStrictEqual(C.voiceLike({ type: "sus4", tens: [], root: q.root }, q).upper, [65, 67, 72]);
   assert.deepStrictEqual(C.voiceLike({ type: "6", tens: [], root: q.root }, q).upper, [64, 67, 69, 72]);
   for (let i = 0; i < 500; i++) {
@@ -119,7 +119,7 @@ test("ear chords: a wrong answer is voiced like the question — same bass, each
   assert.strictEqual(C.chordName({ type: "dom7", tens: ["b9"], root: { l: 4, a: 0 } }), "G7(♭9)");
 });
 
-// 텐션 (2026-11-25 사용자 결정): 엔진 규칙대로만, 근음은 위 화음에서 빼고(베이스가 냄), 텐션 2개면 완전5음도 뺌
+// 텐션 (2026-11-25): 엔진 규칙대로만, 근음은 위 화음에서 빼고(베이스가 냄), 텐션 2개면 완전5음도 뺌
 test("ear chords: tensions follow the engine rules; with inversions the upper voices drop the root (and the fifth with two tensions), without them everything is stacked in order", () => {
   const counts = [0, 0, 0];
   for (let i = 0; i < 4000; i++) {
@@ -137,7 +137,7 @@ test("ear chords: tensions follow the engine rules; with inversions the upper vo
     assert.ok(q.upper[0].midi - q.bass.midi >= C.MIN_GAP, q.name);
     const up = new Set(q.upper.map(n => mod12(n.midi)));
     if (!inv) {
-      // 자리바꿈 꺼짐: 기본형 — 구성음 순서(1 3 5 7 텐션)대로 위로. 텐션이 있으면 근음은 베이스만(5음은 남김), G♯5까지 (2026-11-25 사용자 요청)
+      // 자리바꿈 꺼짐: 기본형 — 구성음 순서(1 3 5 7 텐션)대로 위로. 텐션이 있으면 근음은 베이스만(5음은 남김), G♯5까지 (2026-11-25)
       const want = E.tonesFor(q.type, q.root, q.tens).tones.filter(t => (!q.tens.length || t.deg !== 1) && !(E.susB13(q) && t.deg === 5));
       assert.ok(q.upper.at(-1).midi <= (q.tens.length ? C.STACK_HIGH : C.UPPER_HIGH), q.name);
       // (add9)·m(add9)는 1 · 2 · 3 · 5 (2가 3음 바로 아래 — 2026-11-28)
@@ -218,7 +218,7 @@ test("ear chords: judging with tensions — the tension must be written; hear-my
   assert.ok(v3.upper.at(-1) > up.at(-1) && mod12(v3.upper.at(-1) - q.rootPc) === 9);
 });
 
-// 유명한 보이싱 (2026-11-26 사용자 지정): 텐션 + 자리바꿈 허용에서 일정 비율, 텐션은 모양이 정함, 답은 그 텐션까지
+// 유명한 보이싱 (2026-11-26): 텐션 + 자리바꿈 허용에서 일정 비율, 텐션은 모양이 정함, 답은 그 텐션까지
 test("ear chords: famous voicings appear with tensions and inversions, spelled as the shape says", () => {
   const seen = new Map();   // 코드 종류 → 나온 모양 묶음
   let shaped = 0, n = 0;
@@ -265,7 +265,7 @@ test("ear chords: 6(9) and m6(9) come only as 3-6-9-5, 3-5-6-9 (root position) o
   assert.strictEqual(shapes.size, 3);
 });
 
-// 분수코드 (2026-11-26 사용자 결정): 전위형 90 : 하이브리드 10, 하이브리드는 근음 이름으로 적기 애매한 것만, 텐션 없음
+// 분수코드 (2026-11-26): 전위형 90 : 하이브리드 10, 하이브리드는 근음 이름으로 적기 애매한 것만, 텐션 없음
 test("ear chords: slash chords — inversions and a few hybrids, the upper chord type is the answer", () => {
   let slash = 0, hyb = 0;
   const hybNames = new Set();

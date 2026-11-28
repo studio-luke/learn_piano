@@ -5,7 +5,7 @@
 //   3. 틀린 문제 목록 + [다시 풀기] (연습 페이지로 이동해 다시 풀기 모드 시작)
 // 맨 위 탭 [전체 통계 | 랜덤 코드 연습 | 코드 추론하기]로 어느 연습의 통계를 볼지 골라요
 // (4-3 2026-11-08, 전체 통계 2026-11-09 — 고른 탭은 주소 ?mode=play / ?mode=name, 없으면 전체).
-// 표 머리를 누르면 정렬 (stats/view.js sortClicked). 로그아웃하면 홈으로 (2026-11-09 사용자 요청).
+// 표 머리를 누르면 정렬 (stats/view.js sortClicked). 로그아웃하면 홈으로 (2026-11-09).
 // 데이터는 DB 함수 practice_summary 하나로 받아요 (supabase/schema.sql, p_mode로 연습 구분 — 'all'은 합산).
 import { startPage } from "../common/layout.js";
 import { Account } from "../account/account.js";
@@ -74,5 +74,5 @@ onLangChange(render);
 Account.on("change", () => {
   if (!gateHTML("member") && !data && !loading) load(); else render();
 });
-leaveOnSignOut();   // 로그아웃하면 홈으로 (2026-11-09 사용자 요청)
+leaveOnSignOut();   // 로그아웃하면 홈으로 (2026-11-09)
 render();

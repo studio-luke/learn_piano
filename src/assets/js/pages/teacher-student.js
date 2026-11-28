@@ -1,5 +1,5 @@
 // ===== 선생님 — 학생 기록 (teacher/student.html?id=학생ID) =====
-// 관리자가 학생 한 명의 연습을 지도용으로 보는 화면. 학생 마이페이지와 같은 데이터를 쓰지만 배치가 달라요(사용자 요청).
+// 관리자가 학생 한 명의 연습을 지도용으로 보는 화면. 학생 마이페이지와 같은 데이터를 쓰지만 배치가 달라요.
 //   1. 약점: 전체 기간, 정답률이 낮은 코드 종류·베이스·텐션 각 3개
 //   2. 연습 습관: 연습한 날, 하루 평균, 최근 연습일, 가입일, 타이머 사용·중단, 최근 7일
 //   3. 전체 기간 숫자
@@ -8,7 +8,7 @@
 //   6. 틀린 문제 목록
 // 맨 위 탭 [전체 통계 | 랜덤 코드 연습 | 코드 추론하기]로 어느 연습을 볼지 골라요 (4-3 2026-11-08, 전체 통계 2026-11-09 —
 // 주소 ?mode=play / ?mode=name, 없으면 전체). 힌트를 쓴 문제는 최근 문제에 "힌트" 표, 전체 통계 탭에서는 날짜와 코드 사이에 "연습 종류" 열.
-// 표 머리를 누르면 정렬 (stats/view.js sortClicked). 로그아웃하면 홈으로 (2026-11-09 사용자 요청).
+// 표 머리를 누르면 정렬 (stats/view.js sortClicked). 로그아웃하면 홈으로 (2026-11-09).
 // 데이터: practice_summary(기간별) + student_overview(이 화면 전용, 관리자만) — 둘 다 p_mode로 연습 구분.
 import { startPage } from "../common/layout.js";
 import { Account } from "../account/account.js";
@@ -86,7 +86,7 @@ function render() {
     ${card(t("habitTimer"), esc(t("unitTimes", { n: ov.sessions || 0 })), t("habitAbandoned", { n: ov.abandoned || 0 }))}
     </div><div class="st-week"><span>${esc(t("habitWeek"))}</span>${dots}</div></section>`;
 
-  // 전체 통계 탭에서만 "연습 종류" 열 (두 연습이 섞여 있어서 — 2026-11-09 사용자 요청: 태그 대신 날짜와 코드 사이의 열로)
+  // 전체 통계 탭에서만 "연습 종류" 열 (두 연습이 섞여 있어서 — 2026-11-09: 태그 대신 날짜와 코드 사이의 열로)
   const modeCol = mode === "all";
   const recentRows = (ov.recent || []).map(r => `<tr><td class="num st-dim">${esc(dateText(r.d, { month: "numeric", day: "numeric" }))}</td>
     ${modeCol ? `<td class="st-dim st-nowrap">${esc(t(r.mode === "name" ? "tagName" : "tagPlay"))}</td>` : ""}<td class="st-type">${chordHTML(r.symbol)}${r.review ? ` <span class="st-tag">${esc(t("reviewTag"))}</span>` : ""}${r.hint ? ` <span class="st-tag">${esc(t("hintBtn"))}</span>` : ""}</td><td class="st-dim">${chordHTML(typeName(r.q))}</td>
@@ -146,5 +146,5 @@ body.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.key === "Escape" && picker.escape()) render(); });
 onLangChange(render);
 Account.on("change", () => { if (!gateHTML("admin") && !data && !loading && uid) load(); else render(); });
-leaveOnSignOut();   // 로그아웃하면 홈으로 (2026-11-09 사용자 요청)
+leaveOnSignOut();   // 로그아웃하면 홈으로 (2026-11-09)
 render();

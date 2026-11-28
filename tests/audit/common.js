@@ -1,6 +1,6 @@
 // ===== 폰 화면 레이아웃 검사 — 페이지마다 같이 쓰는 부분 (기기 목록·서버·브라우저·스크린샷) =====
 // 페이지별 검사는 tests/audit/<페이지>.js, 실행은 npm run audit -- <페이지> (tests/audit/run.js).
-// 페이지를 고칠 때 그 페이지만 검사해요 — 다른 페이지까지 돌리면 시간만 들어서 (2026-11-25 사용자 요청으로 나눔)
+// 페이지를 고칠 때 그 페이지만 검사해요 — 다른 페이지까지 돌리면 시간만 들어서 (2026-11-25 나눔)
 // 처음 한 번 필요:  npm i  &&  npx playwright install chromium
 import { chromium } from "playwright";
 import fs from "node:fs";

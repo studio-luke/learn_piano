@@ -9,16 +9,16 @@ export const $ = id => document.getElementById(id);
 export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 /** 코드 이름을 HTML로: 끝의 괄호(텐션·♭5 등)를 살짝 작게 위로 올린 윗첨자로 ("C7(♭9,13)" → C7<sup>(♭9,13)</sup>).
- *  esc()를 먼저 거치므로 DB에서 온 코드 이름에 그대로 써도 안전. 모양은 base.css의 .ch-ten (2026-11-07 사용자 요청) */
+ *  esc()를 먼저 거치므로 DB에서 온 코드 이름에 그대로 써도 안전. 모양은 base.css의 .ch-ten (2026-11-07) */
 export const chordHTML = s => esc(s).replace(/\(([^()]*)\)$/, '<sup class="ch-ten">($1)</sup>');
 
 /** 출제 설정 칩의 코드 종류 이름: chordHTML과 같되 괄호로 시작하는 이름("(add9)")은 작게 올리지 않고 보통 글씨로 —
- *  앞에 글자가 없어 칩 전체가 작게 보였음 (2026-11-10 사용자 요청). m(add9)·m7(♭5)·6(9) 등은 그대로 작게 위로 */
+ *  앞에 글자가 없어 칩 전체가 작게 보였음 (2026-11-10). m(add9)·m7(♭5)·6(9) 등은 그대로 작게 위로 */
 export const chipHTML = s => (s.startsWith("(") ? esc(s) : chordHTML(s));
 
 /**
  * 문제 코드 기호(엔진이 만든 문제 q)를 큰 글씨용 HTML로: 괄호 부분은 윗첨자처럼 작게 위로, 괄호 안 항목이 2개 이상이면
- * 재즈 차트처럼 세로로 쌓음(높은 텐션이 위) (2026-11-07 사용자 요청). 모양은 practice.css의 .symbol .sup / .stack.
+ * 재즈 차트처럼 세로로 쌓음(높은 텐션이 위) (2026-11-07). 모양은 practice.css의 .symbol .sup / .stack.
  * 랜덤 코드 연습과 코드 초견이 함께 씀 (2026-11-10 practice/quiz.js에서 옮김). 엔진이 만든 글자만 넣으므로 esc 불필요
  */
 export function symbolHTML(q) {
@@ -40,8 +40,8 @@ function fadeToast(el) {
   toastFade = setTimeout(() => { el.hidden = true; el.classList.remove("out"); }, TOAST_FADE_MS);
 }
 
-// 알림을 손가락으로 아래로 30px 이상 밀고 놓으면 바로 제자리에서 흐려지며 닫힘 (2026-11-08 사용자 요청, 폰).
-// 알림은 손가락을 따라 움직이지 않음(사용자 결정). 마우스로 끌어도 같음
+// 알림을 손가락으로 아래로 30px 이상 밀고 놓으면 바로 제자리에서 흐려지며 닫힘 (2026-11-08, 폰).
+// 알림은 손가락을 따라 움직이지 않음. 마우스로 끌어도 같음
 function swipeToClose(el) {
   let y0 = null;
   el.addEventListener("pointerdown", e => { y0 = e.clientY; el.setPointerCapture(e.pointerId); });
@@ -54,7 +54,7 @@ function swipeToClose(el) {
 const TOAST_FADE_MS = 400;   // 사라질 때 흐려지는 시간 (base.css .toast의 transition과 같게)
 /**
  * 화면 아래에 잠깐 뜨는 알림. 페이지에 <div class="toast" id="toast">가 없으면 만들어 붙임
- * @param ms  보여 주는 시간 (그 뒤 0.4초 동안 흐려지며 사라짐 — 2026-11-08 사용자 요청)
+ * @param ms  보여 주는 시간 (그 뒤 0.4초 동안 흐려지며 사라짐 — 2026-11-08)
  */
 export function toast(text, ms = 3200) {
   let el = $("toast");
