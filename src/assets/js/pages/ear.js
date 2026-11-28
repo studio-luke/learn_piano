@@ -904,11 +904,13 @@ $("btnStart").onclick = () => {
   if (!IS_PC) cardTopIntoView();
 };
 // 큰 ▶: 누르면 다시 듣기 + ■(중지)로 바뀜, ■를 누르면 멈춤. 다 들으면 ▶로 돌아옴 (2026-11-24 사용자 요청)
-$("btnReplay").onclick = () => {
+// Space도 같은 동작 — ▶이면 다시 듣기 + ■, ■이면 멈춤 (2026-11-28 사용자 제보: Space로 들으면 ■로 안 바뀌었음)
+function toggleReplay() {
   if (N.replaying) { stopListening(); return; }
   listen([{ kind: "question" }]);
   setReplaying(true);
-};
+}
+$("btnReplay").onclick = toggleReplay;
 /** 들려주는 동안(스케일·기준음·문제 모두) 악기 고르기를 끔 — 도중에 바꾸면 소리가 섞여서 (2026-11-24 사용자 요청) */
 function setSounding(on) { $("earInst").disabled = on; }
 
@@ -966,13 +968,13 @@ function cardTopIntoView() {
   });
 }
 
-// 단축키 (물리 키 기준): Enter·N·→ 다음 문제(끝난 문제), Space 문제 다시 듣기. 입력칸·드롭다운·로그인 창에서는 안 함
+// 단축키 (물리 키 기준): Enter·N·→ 다음 문제(끝난 문제), Space 문제 다시 듣기(큰 ▶와 같음 — 듣는 중이면 멈춤). 입력칸·드롭다운·로그인 창에서는 안 함
 document.addEventListener("keydown", e => {
   if (!isNoteMode() || authOpen() || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
   const tag = e.target && e.target.tagName;
   if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
   if ((e.code === "Enter" || e.code === "KeyN" || e.code === "ArrowRight") && canNext()) { e.preventDefault(); newQuestion(false); cardTopIntoView(); }
-  else if (e.code === "Space" && N.phase !== "idle") { e.preventDefault(); if (!refText) listen([{ kind: "question" }]); }
+  else if (e.code === "Space" && N.phase !== "idle") { e.preventDefault(); if (!refText) toggleReplay(); }
 });
 
 // ---------- 컴퓨터 키보드·MIDI 건반으로 답 고르기 (컴퓨터에서만, 2026-11-24 사용자 요청) ----------
