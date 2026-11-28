@@ -66,18 +66,33 @@ export const caretAtEnd = () => caret === tokens.length && !hasSel();
 
 // 근음 글자를 쓰지 않는 페이지(청음 연습 코드 ① — 근음은 문제에 보여 줌, 2026-11-25): 근음 글자 줄을 빼고 ♯·♭은 괄호 줄 앞으로
 const ROWS_NO_ROOT = [ROWS[1], ROWS[2], ["♯", "♭", ...ROWS[3]]];
+// 도수(로마 숫자)도 쓰는 페이지(청음 연습 코드 ② — 2026-11-28 사용자 요청): 둘째 줄 앞에 Ⅰ Ⅴ. 입력칸에는 영문 I·V로 들어가고
+// 로마 숫자처럼 보이게 세리프 글꼴로 그림(.tok.roman — Ⅰ 두 개를 이어 쓰면 글자마다 간격이 생겨 Ⅱ처럼 안 보여서).
+// 폰 화면에 맞게 세 줄로 — 다이아토닉 코드에 쓰지 않는 add·11·13은 뺌(키보드로는 칠 수 있음)
+const ROWS_ROMAN = [ROWS[0], ["I", "V", "M", "m", "dim", "aug", "sus"], ["2", "4", "5", "6", "7", "9", "(", ")", ","]];
+const KEY_LABEL = { I: "Ⅰ", V: "Ⅴ" };
+let roman = false;   // 도수 입력을 받는지 (소문자 i·v를 대문자로)
+
+/** 키패드 줄 그리기 — mode "full" | "noRoot"(코드 ①) | "roman"(코드 ②) */
+export function setKeypadMode(mode) {
+  const pad = $("keypad");
+  roman = mode === "roman";
+  pad.classList.toggle("no-root", mode === "noRoot");
+  pad.classList.toggle("roman", roman);
+  pad.innerHTML = (mode === "noRoot" ? ROWS_NO_ROOT : roman ? ROWS_ROMAN : ROWS).map((row, i) =>
+    `<div class="pad-row r${i}">${row.map(k => `<button class="pad-key${KEY_LABEL[k] ? " roman" : ""}" type="button" data-k="${k}">${KEY_LABEL[k] || k}</button>`).join("")}</div>`).join("");
+  setPadEnabled(enabled);
+}
 
 /**
- * 입력칸·키패드 만들기.
+ * 입력칸·키패드 만들기 (한 번만 — 줄을 바꿀 때는 setKeypadMode).
  * @param changed  입력한 글자가 바뀔 때마다 부를 함수
  * @param noRoot   근음 글자(C~B) 키를 뺄지 (청음 연습 코드 ①)
  */
 export function initKeypad(changed, { noRoot = false } = {}) {
   onInput = changed;
   const pad = $("keypad");
-  pad.classList.toggle("no-root", noRoot);
-  pad.innerHTML = (noRoot ? ROWS_NO_ROOT : ROWS).map((row, i) =>
-    `<div class="pad-row r${i}">${row.map(k => `<button class="pad-key" type="button" data-k="${k}">${k}</button>`).join("")}</div>`).join("");
+  setKeypadMode(noRoot ? "noRoot" : "full");
   // 키를 눌러도 초점을 가져가지 않게 (컴퓨터에서 Enter가 마지막에 누른 키를 다시 누르지 않게)
   pad.addEventListener("pointerdown", e => { if (e.target.closest(".pad-key")) e.preventDefault(); });
   pad.addEventListener("click", e => { const b = e.target.closest(".pad-key"); if (b && !b.disabled) type(b.dataset.k); });
@@ -251,7 +266,9 @@ function render() {
   let html = "";
   tokens.forEach((t, i) => {
     if (i === caret && !hasSel()) html += `<span class="caret" aria-hidden="true"></span>`;
-    html += `<span class="tok${/[♯♭]/.test(t) ? " acc" : ""}${i >= s && i < e ? " picked" : ""}">${esc(t)}</span>`;
+    // 로마 숫자: 맨 앞(변화표 뒤)부터 이어지는 I·V
+    const rom = roman && /^[IV]$/.test(t) && /^[♭♯b#]?[IV]*$/.test(tokens.slice(0, i).join(""));
+    html += `<span class="tok${/[♯♭]/.test(t) ? " acc" : ""}${rom ? " roman" : ""}${i >= s && i < e ? " picked" : ""}">${esc(t)}</span>`;
   });
   if (caret === tokens.length && !hasSel()) html += `<span class="caret" aria-hidden="true"></span>`;
   el.innerHTML = html;
@@ -271,7 +288,13 @@ function dropSelection() {
 
 // 커서 자리에 글자 하나 넣기 (화면은 그리지 않음)
 function insert(k) {
-  const left = tokens.slice(0, caret).join("");
+  let left = tokens.slice(0, caret).join("");
+  // 도수 입력: 맨 앞(변화표 뒤)이나 로마 숫자 뒤의 i·v는 대문자로 — 로마 숫자는 소문자로 쓰지 않게 (2026-11-28 사용자 요청).
+  // 맨 앞의 b·#이 로마 숫자 앞이면 변화표로 (근음 B와 헷갈리지 않는 자리라서)
+  if (roman && /^[iIvV]$/.test(k) && /^[b#♭♯]?[IV]*$/.test(left)) {
+    k = k.toUpperCase();
+    if (/^[b#]/.test(left)) { tokens[0] = left[0] === "b" ? "♭" : "♯"; left = tokens.slice(0, caret).join(""); }
+  }
   if (left !== "") k = k === "b" ? "♭" : k === "#" ? "♯" : k;
   const newLeft = split(left + k);   // 앞 조각과 합쳐질 수 있음 (d-i-m → dim, 1-1 → 11)
   tokens = newLeft.concat(tokens.slice(caret));

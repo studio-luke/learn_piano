@@ -127,10 +127,10 @@
 .ear-staff.locked svg > :not(.ref):not(.st-hit) { opacity: 0.4; }
 /* 건반은 묶음 전체가 아니라 건반마다 회색으로 — 지금 울리는 건반(.ref)은 색을 그대로 둬서 잘 보이게 (2026-11-24 사용자 요청).
    투명하게(opacity) 하면 뒤의 흰 건반이 검은 건반을 비쳐 보여서, 투명도 없이 회색·어둡게만 */
-.ear-kb.locked { pointer-events: none; }
+.ear-kb.locked, .ear-c-kb.locked { pointer-events: none; }   /* 코드 ②의 기준 소리 중에도 (2026-11-28) */
 /* 전환 효과(transition)는 넣지 않음: 울리던 건반이 다음 건반에 색을 넘길 때, 바탕은 바로 흰색이 되는데 회색은 천천히 덮여서
    건반이 하얗게 번쩍였음 (2026-11-24) */
-.ear-kb.locked .key:not(.ref) { filter: grayscale(1) brightness(0.55); }
+.ear-kb.locked .key:not(.ref), .ear-c-kb.locked .key { filter: grayscale(1) brightness(0.55); }
 
 /* ---------- 출제 설정: 단음 ② 재생 속도 슬라이더 (4칸, 글자를 눌러도 고름 — 고른 칸 글자는 진하게) ----------
    글자 가운데 = 손잡이가 멈추는 자리: 손잡이 폭(--thumb)을 정해 두고 글자 줄을 그 절반씩 안쪽에서 시작해 0·⅓·⅔·1에 놓음
@@ -239,6 +239,45 @@
 .pad-key.ear-c-mine svg { width: 22px; height: 22px; fill: currentColor; flex: none; }
 .pad-key.ear-c-mine:not([hidden]) { animation: ear-c-mine-in .22s ease-out; }
 @keyframes ear-c-mine-in { from { width: 0; opacity: 0; border-width: 0; } }
+/* 코드 ②: ▶ 양옆의 버튼이 여럿 — 세로로 쌓음 (왼쪽 [▶ IM7]·[▶ 펼쳐 듣기], 오른쪽 [▶ 스케일]·[▶ 1-6-2-5]·[▶ 다이아토닉]) */
+.ear-c-side { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.ear-c-side:last-child { align-items: flex-start; }
+.ear-c-side .btn[hidden] { display: none; }
+/* 틀린 뒤에 새로 나온 도움 버튼 — 단음의 [▶ 스케일]과 같은 옅은 포인트 색 */
+.ear-c2-help { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); font-weight: 600; }
+.ear-c2-help:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
+/* 로마 숫자(도수): 영문 I·V를 세리프 글꼴로 — 이어 쓴 II·IV가 로마 숫자처럼 붙어 보이게 (2026-11-28 사용자 요청) */
+.answer-input .tok.roman, .pad-key.roman, .chip .roman { font-family: "Times New Roman", Times, Georgia, "Noto Serif", serif; }
+.answer-input .tok.roman { padding-inline: 0; letter-spacing: 0.01em; }
+.pad-key.roman { font-size: 19px; line-height: 1; }   /* 줄 높이를 고정 — 세리프 글꼴이라 키가 다른 줄보다 높아지지 않게 */
+/* 코드 ②: 근음 글자 칸 없이 입력칸만 (근음도 직접 씀) */
+.ear-chord.c2 .ear-c-root { display: none; }
+.ear-chord.c2 .answer-row .answer-input { justify-content: center; }
+/* 코드 ② 폰(세로·가로): ▶ 아래에 작은 버튼을 두 개씩 (세로로 다섯 개를 쌓으면 건반이 화면 밖으로 밀려서) */
+@media (max-width: 600px) and (orientation: portrait), (orientation: landscape) and (max-height: 520px) {
+  .ear-chord.c2 .ear-play-row { grid-template-columns: auto auto; grid-template-areas: none; gap: 5px; justify-items: stretch; }
+  .ear-chord.c2 .ear-play-row > .ear-start, .ear-chord.c2 .ear-play-row > .ear-replay { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
+  .ear-chord.c2 .ear-c-side { display: contents; }
+  .ear-chord.c2 .ear-c-side .btn { padding: 4px 6px; font-size: 12px; }
+}
+/* 키 작은 폰 세로(높이 560px 이하 — iPhone SE + 주소창)·폰 가로: ▶를 왼쪽에, 작은 버튼은 그 오른쪽에 두 개씩 — 큰보표보다 높아지지 않게.
+   폰 세로에서는 맞음/틀림을 안내 문구 자리에 겹쳐(가로와 같은 방식) 한 줄을 아낌 */
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 560px), (orientation: landscape) and (max-height: 520px) {
+  .ear-chord.c2 .ear-play-row { grid-template-columns: auto auto auto; align-items: center; }
+  .ear-chord.c2 .ear-play-row > .ear-start, .ear-chord.c2 .ear-play-row > .ear-replay { grid-column: 1; grid-row: 1 / span 3; }
+}
+/* 폰 가로 + 높이 340px 이하: 근음 글자 줄이 하나 더 있어서 키를 2px씩 낮춤 */
+@media (orientation: landscape) and (max-height: 340px) {
+  .ear-chord.c2 .pad-key { min-height: 26px; }
+}
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 560px) {
+  .ear-chord.c2 .ear-replay { width: 44px; height: 44px; }
+  .ear-chord.c2 .feedback { grid-row: 1; align-self: center; }
+  .ear-chord.c2:has(.feedback:not(:empty)) .ear-hint { visibility: hidden; }
+  .ear-chord.c2 .feedback:empty { display: none; }
+  .ear-chord.c2 .pad-key { min-height: 27px; }
+  .ear-chord.c2 .keypad, .ear-chord.c2 .pad-row { gap: 4px; }
+}
 @media (prefers-reduced-motion: reduce) { .pad-key.ear-c-mine:not([hidden]) { animation: none; } }
 .ear-actions.three { grid-template-columns: 1fr 1fr 1fr; }
 .ear-chord .feedback:empty { display: flex; visibility: hidden; }

@@ -145,16 +145,23 @@
         <!-- 코드 ① 코드 종류 (2026-11-25 사용자 결정 — ear/chord1.js): 코드를 듣고 근음 뒤에 코드 종류를 씀.
              큰보표·건반은 정답을 확인한 뒤에 채워짐. 틀리면 [펼쳐 듣기]·[내 답 듣기] -->
         <div class="ear-panel ear-chord" id="panelChord" hidden>
-          <p class="ear-hint"><span id="earCHintText"></span></p>
+          <!-- 코드 ②의 기준 소리(필수 재생) 중에는 "… 재생 중이에요." + [생략하기] (ear/chord1.js) -->
+          <p class="ear-hint"><span id="earCHintText"></span> <button class="linkbtn ear-skip" id="btnCSkip" type="button" hidden data-i18n="earSkip">생략하기</button></p>
+          <!-- 코드 ②: 왼쪽 [▶ IM7](단조 Im7 — 늘), 오른쪽 [▶ 스케일]·[▶ 1-6-2-5](한 번 틀린 뒤) — 두 번 틀리면 [▶ 1-6-2-5] 대신 [▶ 다이아토닉] (2026-11-28 사용자 결정) -->
           <div class="ear-play-row">
-            <div class="ear-play-side">
+            <div class="ear-play-side ear-c-side">
+              <button class="btn" id="btnC2Tonic" type="button" hidden>▶ IM7</button>
               <button class="btn" id="btnCArp" type="button" hidden data-i18n="earCArp">▶ 펼쳐 듣기</button>
             </div>
             <button class="btn primary ear-start" id="btnCStart" type="button" data-i18n="earStart">▶ 시작</button>
             <button class="ear-replay" id="btnCReplay" type="button" hidden aria-label="문제 다시 듣기" data-i18n-aria="earReplay" data-i18n-title="earReplay" title="문제 다시 듣기">
               <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
             </button>
-            <div class="ear-play-side"></div>
+            <div class="ear-play-side ear-c-side">
+              <button class="btn ear-c2-help" id="btnC2Scale" type="button" hidden data-i18n="earScale">▶ 스케일</button>
+              <button class="btn ear-c2-help" id="btnC2Cad" type="button" hidden data-i18n="earC2Cad">▶ 1-6-2-5</button>
+              <button class="btn ear-c2-help" id="btnC2Dia" type="button" hidden data-i18n="earC2Dia">▶ 다이아토닉</button>
+            </div>
           </div>
           <div class="ear-c-staff" id="earCStaff" role="img" aria-label="큰보표 — 정답 화음" data-i18n-aria="earCStaffAria"></div>
           <!-- 맞음/틀림: 큰보표와 입력칸 사이 (2026-11-25 사용자 요청 — 컴퓨터·폰 세로 같은 자리) -->
@@ -295,6 +302,33 @@
              텐션·분수코드 옵션 아래 설명글은 두지 않음 (2026-11-26 사용자 요청) -->
         <div class="opt">
           <label class="check"><input type="checkbox" id="earCSlashOpt"><span><span data-i18n="improvSlash">분수코드 허용</span></span></label>
+        </div>
+      </aside>
+
+      <!-- 코드 ②의 출제 설정 (기기에 저장 chordoven.ear.chord2.v1 — ear/chord1.js, 2026-11-28 사용자 결정):
+           조성 · 코드 모양 [3화음 · 6화음 · 7화음](처음 7화음) · 도수 I~VII(♯·♭ 없이, 두 개 이상) ─ 자리바꿈 허용 · 문제마다 기준 코드 재생 -->
+      <aside class="sheet" id="sheetChord2" aria-label="출제 설정" data-i18n-aria="settings" hidden>
+        <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2></div>
+        <div class="opt">
+          <h3 data-i18n="earKeyH">조성</h3>
+          <div class="key-pick">
+            <select id="earC2Root" aria-label="으뜸음" data-i18n-aria="earRootAria"></select>
+            <button class="mode-btn" id="earC2Mode" type="button" aria-label="Major / minor">Major</button>
+          </div>
+        </div>
+        <div class="opt">
+          <h3 data-i18n="earC2CatsH">코드 모양</h3>
+          <div class="chips" id="earC2Cats"></div>
+        </div>
+        <div class="opt">
+          <h3 data-i18n="earC2DegsH">도수</h3>
+          <div class="chips" id="earC2Degs"></div>
+        </div>
+        <p class="warnbox" id="earC2Warn"></p>
+        <hr class="divider">
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="earC2Inv"><span><span data-i18n="earCInv">자리바꿈 허용</span><small data-i18n="earCInvSub">위 화음의 쌓는 순서가 달라져요 (베이스는 그대로)</small></span></label>
+          <label class="check"><input type="checkbox" id="earC2TonicEach"><span><span data-i18n="earC2TonicEach">문제마다 기준 코드 재생</span><small data-i18n="earC2TonicEachSub">문제 코드 앞에 으뜸화음을 먼저 들려줘요</small></span></label>
         </div>
       </aside>
     </div>

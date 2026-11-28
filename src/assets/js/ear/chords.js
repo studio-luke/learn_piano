@@ -399,39 +399,60 @@ export function makeChord(s, rnd = Math.random, prev = null) {
     const type = pick(choices, rnd);
     // 베이스: 근음 건반(12개 중 무작위) → 그 음의 옥타브 자리가 여럿이면 똑같은 비율로 (2026-11-25 사용자 요청)
     const rootPc = Math.floor(rnd() * 12);
-    const bassMidi = bassIn(rootPc, rnd);
-    const root = spellRoot(rootPc, type);
-    // 유명한 모양 (6(9)·m6(9)는 늘, 나머지는 TEMPLATE_P 비율로)
-    const shapes = shapesFor(type, s);
-    if (shapes.length && (type === "69" || type === "m69" || rnd() < TEMPLATE_P)) {
-      const { shape, tens } = pickShape(type, shapes, rnd);
-      const all = E.tonesFor(type, root, tens).tones;
-      const cands = placeShape(shape, rootPc, all, bassMidi);
-      if (!cands.length) continue;
-      // D5 안에 들어가는 자리가 있으면 그중에서 (5음짜리 모양만 A5까지 — 너무 높은 자리만 나오지 않게)
-      const inRange = cands.filter(v => v.at(-1).midi <= UPPER_HIGH);
-      return build(type, tens, root, rootPc, bassMidi, all, pick(inRange.length ? inRange : cands, rnd), shape.g);
-    }
-    const tens = s.tens ? chooseTensions(type, s.tenMax === 1 ? 1 : 2, rnd) : [];
-    // 7sus4(♭13)은 자리바꿈 허용에서 ♭7 · 4 · ♭13 모양으로만 (텐션은 ♭13 하나) — 꺼져 있으면 내지 않음 (2026-11-26 사용자 요청)
-    if (type === "7sus4" && tens.includes("b13") && (!s.inv || tens.length > 1)) continue;
-    const all = E.tonesFor(type, root, tens).tones;
-    let st, tones;
-    if (!s.inv) {
-      // 자리바꿈 꺼짐: 기본형만 — 구성음 순서(1 3 5 7 텐션)대로 바로 위에 하나씩 쌓은 밀집 배치 (2026-11-25 사용자 요청).
-      // 텐션이 있으면 근음은 베이스만 내고 3음부터 쌓음(5음은 남김), 위쪽 끝은 STACK_HIGH까지 — 3음이 어느 음이든 다 들어가게
-      tones = dropSus5(tens.length ? all.filter(t => t.deg !== 1) : all, type, tens);
-      st = rootPosition(tones, bassMidi, all[0], tens.length ? STACK_HIGH : UPPER_HIGH, rnd);
-      if (!st) continue;
-    } else {
-      // 자리바꿈 허용: 배치 규칙(voicings)에 맞고 단9도가 없는 것 중 — 밀집 배치(한 옥타브 안)가 있으면 CLOSE_P 비율로 그중에서
-      tones = dropSus5(upperTones(all, tens), type, tens);
-      st = ruledVoicing(tones, bassMidi, all[0], type, tens.length > 0, rnd);
-      if (!st) continue;
-    }
-    return build(type, tens, root, rootPc, bassMidi, all, st, null);
+    const q = voiceOne(s, type, rootPc, spellRoot(rootPc, type), bassIn, rnd);
+    if (q) return q;
   }
   return null;
+}
+
+/**
+ * 정해진 코드(종류·근음 철자) 하나를 코드 ①의 규칙으로 배치 — 코드 ② 조 안의 코드가 씀 (텐션·분수코드 없음, 자리바꿈은 s.inv)
+ * @returns makeChord와 같은 모양 (못 만들면 null)
+ */
+export function makeChordOf(s, type, root, rnd = Math.random) {
+  const low = Math.max(BASS_LOW, s.bassLow ?? BASS_LOW);
+  const bassIn = (pc, rnd) => { const o = []; for (let m = low; m <= BASS_HIGH; m++) if (mod12(m) === pc) o.push(m); return pick(o, rnd); };
+  const rootPc = E.pcOf(root.l, root.a);
+  const ss = { ...s, tens: false, slash: false };
+  for (let tries = 0; tries < 60; tries++) {
+    const q = voiceOne(ss, type, rootPc, root, bassIn, rnd);
+    if (q) return q;
+  }
+  return null;
+}
+
+/** 코드 하나의 배치 (makeChord 한 번의 시도) — 규칙에 맞는 자리가 없으면 null */
+function voiceOne(s, type, rootPc, root, bassIn, rnd) {
+  const bassMidi = bassIn(rootPc, rnd);
+  // 유명한 모양 (6(9)·m6(9)는 늘, 나머지는 TEMPLATE_P 비율로)
+  const shapes = shapesFor(type, s);
+  if (shapes.length && (type === "69" || type === "m69" || rnd() < TEMPLATE_P)) {
+    const { shape, tens } = pickShape(type, shapes, rnd);
+    const all = E.tonesFor(type, root, tens).tones;
+    const cands = placeShape(shape, rootPc, all, bassMidi);
+    if (!cands.length) return null;
+    // D5 안에 들어가는 자리가 있으면 그중에서 (5음짜리 모양만 A5까지 — 너무 높은 자리만 나오지 않게)
+    const inRange = cands.filter(v => v.at(-1).midi <= UPPER_HIGH);
+    return build(type, tens, root, rootPc, bassMidi, all, pick(inRange.length ? inRange : cands, rnd), shape.g);
+  }
+  const tens = s.tens ? chooseTensions(type, s.tenMax === 1 ? 1 : 2, rnd) : [];
+  // 7sus4(♭13)은 자리바꿈 허용에서 ♭7 · 4 · ♭13 모양으로만 (텐션은 ♭13 하나) — 꺼져 있으면 내지 않음 (2026-11-26 사용자 요청)
+  if (type === "7sus4" && tens.includes("b13") && (!s.inv || tens.length > 1)) return null;
+  const all = E.tonesFor(type, root, tens).tones;
+  let st, tones;
+  if (!s.inv) {
+    // 자리바꿈 꺼짐: 기본형만 — 구성음 순서(1 3 5 7 텐션)대로 바로 위에 하나씩 쌓은 밀집 배치 (2026-11-25 사용자 요청).
+    // 텐션이 있으면 근음은 베이스만 내고 3음부터 쌓음(5음은 남김), 위쪽 끝은 STACK_HIGH까지 — 3음이 어느 음이든 다 들어가게
+    tones = dropSus5(tens.length ? all.filter(t => t.deg !== 1) : all, type, tens);
+    st = rootPosition(tones, bassMidi, all[0], tens.length ? STACK_HIGH : UPPER_HIGH, rnd);
+    if (!st) return null;
+  } else {
+    // 자리바꿈 허용: 배치 규칙(voicings)에 맞고 단9도가 없는 것 중 — 밀집 배치(한 옥타브 안)가 있으면 CLOSE_P 비율로 그중에서
+    tones = dropSus5(upperTones(all, tens), type, tens);
+    st = ruledVoicing(tones, bassMidi, all[0], type, tens.length > 0, rnd);
+    if (!st) return null;
+  }
+  return build(type, tens, root, rootPc, bassMidi, all, st, null);
 }
 
 /** 위 화음의 근음(있으면)이 모두 rootBelow 아래인지 — 분수코드에서 씀 */

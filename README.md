@@ -24,7 +24,7 @@ npm run audit -- ear   # 그 페이지만 폰 화면 레이아웃 검사 (chords
 | `/ko/about` … | `about.html` | About Us — 서비스 소개와 문의 연락처 (언어별) |
 | `/ko/trainer/chords/` … | `trainer/chords/index.html` | 랜덤 코드 연습(코드 트레이너). 누구나 사용, 로그인하면 기록 저장 (언어별) |
 | `/ko/trainer/chord-improv/` … | `trainer/chord-improv/index.html` | 코드 초견 — 메트로놈에 맞춰 나오는 코드를 보고 연주. 탭 [무작위 코드 \| 8마디 코드진행(`?mode=prog`)] (언어별, 만드는 중) |
-| `/ko/trainer/ear/` … | `trainer/ear/index.html` | 청음 연습 — 단음·코드 갈래 × 단계, 악기 음색 선택 (언어별, 만드는 중 — 단음 ①·②·③ 완료, 코드 갈래 준비 중) |
+| `/ko/trainer/ear/` … | `trainer/ear/index.html` | 청음 연습 — 단음·코드 갈래 × 단계, 악기 음색 선택 (언어별, 만드는 중 — 단음 ①·②·③, 코드 ①·② 완료) |
 | `/`, `/about`, `/trainer/chords/` | (빌드가 만듦) | 언어 고르는 입구 — 저장된 언어 → 브라우저 언어 → 영어 순으로 위 언어별 주소로 넘겨줌 (예전에 공유한 링크도 계속 동작) |
 | `/mypage` | `mypage.html` | 마이페이지 — 내 연습 통계, 틀린 문제 다시 풀기 (로그인한 회원) |
 | `/teacher/` | `teacher/index.html` | 선생님 — 학생 목록 (관리자만) |
@@ -71,6 +71,7 @@ src/                        ← 사이트 원본 (직접 고치는 곳. 페이�
     pages/ear.js            청음 연습 페이지 (trainer/ear/, 모양은 css/ear.css)
     ear/theory.js instruments.js keys.js staff.js   청음 연습의 조성·출제·채점(순수 함수)·연주 악기(피아노 외 FluidR3 GM)·답 고르는 건반(F3~F5)·눌러서 음을 고르는 오선지
     ear/rhythm.js harmony.js layout.js score.js     단음 ③ 멜로디 받아쓰기의 리듬 출제·채점, 코드 진행 위의 멜로디(개연성·모티브·패턴), 악보 마디 안 배치, 리듬 악보 그리기
+    ear/chords.js diatonic.js chord1.js grand.js chord-keys.js   코드 ①·②의 출제·배치·채점(순수 함수), 조 안의 코드(도수 표·답 읽기·기준 소리), 두 단계의 화면, 큰보표(조표 포함), 건반(F3~A5)
     pages/improv.js         코드 초견 페이지 (trainer/chord-improv/, 모양은 css/improv.css)
     improv/metronome.js keys.js   코드 초견의 메트로놈(박을 소리 장치 시계에 미리 예약, 카운트인)·88건반(누르는 동안만 선택, 컴퓨터만)
     improv/random.js settings.js timing.js slash.js   코드 초견의 무작위 코드 모드(이전·현재·다음 코드)·출제 설정·마디수 계산·분수코드 출제
@@ -166,7 +167,7 @@ HTML은 틀만 있고 내용은 JS가 채워요.
 - [ ] 각 코드별 설명 페이지
 - [ ] 화성학 이론 학습 페이지
 - [ ] 코드 진행 만들기 실습 페이지 (키를 선택하면 쓸 수 있는 코드 목록 보여주고(다이아토닉, 세컨더리 도미넌트 등 분리) 고르기, 코드 당 1~4박 여부에 따라 조정 가능하게 해야함)
-- [ ] 청음 연습 페이지 (`/trainer/ear/`, 만드는 중 — 단음 ① 음 하나·② 마지막 음·③ 멜로디 받아쓰기 완료, 코드 ①~⑤ 준비 중): 단음 ①~③ · 코드 ①~⑤, 악기 음색 선택(피아노·사람 목소리·EP·기타·현악기). 나중에 아르페지오·밴드 합주 등 연주 방식, 기록·통계
+- [ ] 청음 연습 페이지 (`/trainer/ear/`, 만드는 중 — 단음 ① 음 하나·② 마지막 음·③ 멜로디 받아쓰기, 코드 ① 코드 종류·② 조 안의 코드 완료, 코드 ③~⑤ 준비 중): 단음 ①~③ · 코드 ①~⑤, 악기 음색 선택(피아노·사람 목소리·EP·기타·현악기). 나중에 아르페지오·밴드 합주 등 연주 방식, 기록·통계
 - [ ] 청음 연습 — 노래를 듣고 키(조성) 맞히기 (2026-11-26 아이디어, 아직 정한 것 없음)
 - [ ] '내 음악 실력 테스트' 페이지
 

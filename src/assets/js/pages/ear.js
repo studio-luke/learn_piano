@@ -25,7 +25,7 @@ import { initKeys, markKeys, refKey, setKeyLabels } from "../ear/keys.js";
 import { initStaff, setSignature, showNotes, setSlots, setAnswerSlot, setGhostEnabled } from "../ear/staff.js";
 import { renderScore, stepAtY } from "../ear/score.js";
 import { makeDictation, judgeToken, BAR } from "../ear/rhythm.js";
-import { initChord1, setChord1Active, chord1Midi, chord1Lang } from "../ear/chord1.js";
+import { initChord1, setChordLevel, chord2OtherKey, chord1Midi, chord1Lang } from "../ear/chord1.js";
 import { KEY_ROOTS, LOW, HIGH, signature, scaleMidis, pickNote, pickMelody, judgeNote, spellMidi, midiOf, sigAcc, fullName, otherKey, sameRoot } from "../ear/theory.js";
 
 startPage({ title: "navEar" });
@@ -38,7 +38,7 @@ const LEVELS = [
   { mode: "note2", track: "note", num: "2", key: "earN2", ready: true },
   { mode: "note3", track: "note", num: "3", key: "earN3", ready: true },   // 만드는 중 (2단계: 악보 미리보기)
   { mode: "chord1", track: "chord", num: "1", key: "earC1", ready: true },   // 코드 종류 (2026-11-25 — ear/chord1.js)
-  { mode: "chord2", track: "chord", num: "2", key: "earC2" },
+  { mode: "chord2", track: "chord", num: "2", key: "earC2", ready: true },   // 조 안의 코드 (2026-11-28 — ear/diatonic.js, 화면은 ear/chord1.js)
   { mode: "chord3", track: "chord", num: "3", key: "earC3" },
   { mode: "chord4", track: "chord", num: "4", key: "earC4" },
   { mode: "chord5", track: "chord", num: "5", key: "earC5", hard: true },
@@ -61,6 +61,8 @@ const lastOfTrack = { note: "note1", chord: "chord1" };
 }
 /** 단음 단계(①·②)인지 — 같은 화면·출제 설정을 씀 */
 const isNoteMode = () => mode === "note1" || mode === "note2" || mode === "note3";
+/** 코드 패널(#panelChord)을 쓰는 단계인지 — 코드 ①·② */
+const isChordPanel = () => mode === "chord1" || mode === "chord2";
 /** 단음 ②(멜로디의 마지막 음)인지 */
 const melodic = () => mode === "note2";
 /** 단음 ③(멜로디 받아쓰기 — 리듬 악보, 메트로놈)인지 */
@@ -95,15 +97,16 @@ function renderLevels() {
   levelArrows();
   // 패널: 만든 단계만 내용, 나머지는 "준비 중"
   $("panelNote").hidden = !isNoteMode();
-  $("earKeyRow").hidden = lv.track !== "note";   // 맨 윗줄의 조 표시는 단음 단계만
+  $("earKeyRow").hidden = lv.track !== "note" && mode !== "chord2";   // 맨 윗줄의 조 표시는 단음 단계·코드 ②만
   $("earSoon").hidden = lv.ready;
-  $("panelChord").hidden = mode !== "chord1";
+  $("panelChord").hidden = !isChordPanel();
   $("sheetNote").hidden = lv.track !== "note" || !lv.ready;
   $("sheetChord").hidden = mode !== "chord1";
-  document.querySelector(".ear-layout").classList.toggle("no-sheet", $("sheetNote").hidden && $("sheetChord").hidden);
-  setChord1Active(mode === "chord1");
+  $("sheetChord2").hidden = mode !== "chord2";
+  document.querySelector(".ear-layout").classList.toggle("no-sheet", $("sheetNote").hidden && $("sheetChord").hidden && $("sheetChord2").hidden);
+  setChordLevel(isChordPanel() ? mode : null);
   // 폰 세로 안내(알약·가로 권유)는 보이는 패널의 건반 바로 위로 옮김 — 요소는 하나라 기억(닫음·봄)도 하나
-  const kb = mode === "chord1" ? $("earCKeyboard") : $("keyboard");
+  const kb = isChordPanel() ? $("earCKeyboard") : $("keyboard");
   kb.before($("earScrollTip"), $("earRotateTip"));
 }
 
@@ -222,7 +225,7 @@ function renderSettings() {
   $("earBpm").value = S.bpm;
   for (const w of ["Both", "Pitch", "Rhythm"]) $("earWrite" + w).checked = S.write === w.toLowerCase();
   for (const c of ["High", "Mid", "Low", "Random"]) $("earChance" + c).checked = S.chance === c.toLowerCase();
-  $("earKeyName").textContent = keyLabel();
+  if (isNoteMode()) $("earKeyName").textContent = keyLabel();   // 코드 ②는 자기 조를 씀 (ear/chord1.js)
   setSignature(signature(key()));
 }
 /** 조를 바꿈 → 저장, 화면, 시작한 뒤라면 스케일부터 다시 들려주고 새 문제 */
@@ -233,7 +236,7 @@ function keyChanged() {
 }
 $("earRoot").onchange = e => { S.root = e.target.value; keyChanged(); };
 $("earMode").onclick = () => { S.minor = !S.minor; S.root = sameRoot(S.root, S.minor); keyChanged(); };
-$("earOtherKey").onclick = () => { S.root = otherKey(key()).root; keyChanged(); };
+$("earOtherKey").onclick = () => { if (mode === "chord2") { chord2OtherKey(); return; } S.root = otherKey(key()).root; keyChanged(); };
 // 조 밖의 음은 다음 문제부터 (지금 문제는 그대로)
 $("earChrom").onchange = e => { S.chromatic = e.target.checked; saveS(); };
 // 문제마다 기준음 재생도 다음 문제부터
@@ -1058,7 +1061,7 @@ function renderMidi() {
 
 setModeInUrl(mode);   // 주소에 mode가 없거나 모르는 값이면 지금 단계(기억한 단계, 없으면 note1)로 고쳐 둠 (코드 초견과 같은 방식)
 // 코드 ① 화면 (ear/chord1.js) — 악기·로그인 창·스크롤은 이 페이지 것을 함께 씀
-initChord1({ inst: () => inst, authOpen, cardTopIntoView, revealNextButton: () => revealNextButton($("btnCNext")) });
+initChord1({ inst: () => inst, authOpen, cardTopIntoView, revealNextButton: () => revealNextButton($("btnCNext")), setInstLocked: setSounding });
 renderInst(); renderSettings(); renderLevels(); resetNote(); renderMidi(); renderDurs();
 onLangChange(() => { renderInst(); renderLevels(); renderNoteButtons(); renderMidi(); chord1Lang(); });
 // 웹 글꼴을 다 받은 뒤 안내 문구 칸 폭을 다시 잼 (받기 전에는 대체 글꼴 폭이라서)
@@ -1073,7 +1076,7 @@ $("earRotateTip").hidden = store.get("earRotateTip") === "closed";
 $("earRotateTipX").onclick = () => { $("earRotateTip").hidden = true; store.set("earRotateTip", "closed"); };
 {
   const tip = $("earScrollTip");
-  const heads = [...document.querySelectorAll("#sheetNote h2, #sheetChord h2")];   // 단음·코드 출제 설정 — 보이는 쪽에 닿으면 끝
+  const heads = [...document.querySelectorAll("#sheetNote h2, #sheetChord h2, #sheetChord2 h2")];   // 단음·코드 출제 설정 — 보이는 쪽에 닿으면 끝
   const head = heads[0];
   const done = () => { tip.hidden = true; store.set("earScrollTip", "seen"); seen.disconnect(); };
   const seen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) done(); }, { rootMargin: "0px 0px -35% 0px" });

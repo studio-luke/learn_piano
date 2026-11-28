@@ -27,7 +27,10 @@ const SHAPE = {
   "-1": { w: 7.5, lo: 1,   hi: 4 },     // ♭
   "2":  { w: 7.5, lo: 1.5, hi: 1.5 },   // 𝄪
   "-2": { w: 14.5, lo: 1,  hi: 4 },     // 𝄫 (플랫 두 개를 붙여서)
+  "n":  { w: 6,   lo: 3,   hi: 3 },     // ♮ (조표가 있는 악보 — 청음 코드 ②의 큰보표)
 };
+// 그릴 임시표: note.show가 있으면 그것(조표가 있는 악보에서 조표와 같으면 0, 제자리표는 "n"), 없으면 note.a
+const shownAcc = n => (n.show !== undefined ? n.show : n.a);
 
 // 줄·칸 번호: C4 = 28, D4 = 29 … (옥타브 × 7 + 글자). 오선은 E4(30)부터 F5(38)까지 짝수 번호가 줄
 const stepOf = n => n.oct * 7 + n.l;
@@ -52,12 +55,13 @@ export function layout(notes) {
   const cols = [];   // 열마다 [이미 차지한 [아래, 위] 범위들]
   const accs = [];
   for (const h of heads.slice().reverse()) {
-    if (!h.note.a) continue;
-    const sh = SHAPE[String(h.note.a)], lo = h.step - sh.lo, hi = h.step + sh.hi;
+    const acc = shownAcc(h.note);
+    if (!acc) continue;
+    const sh = SHAPE[String(acc)], lo = h.step - sh.lo, hi = h.step + sh.hi;
     let c = 0;
     while (cols[c] && cols[c].some(([a, b]) => lo < b && a < hi)) c++;
     (cols[c] = cols[c] || []).push([lo, hi]);
-    accs.push({ note: h.note, a: h.note.a, col: c, y: h.y });
+    accs.push({ note: h.note, a: acc, col: c, y: h.y });
   }
   // 열의 x: 음표 머리 왼쪽에서부터 왼쪽으로, 열 폭 = 그 열에서 가장 넓은 임시표
   const colW = cols.map((_, c) => Math.max(...accs.filter(x => x.col === c).map(x => SHAPE[String(x.a)].w)));

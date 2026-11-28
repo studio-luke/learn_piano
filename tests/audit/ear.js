@@ -3,13 +3,16 @@
 //   - 가로 스크롤 없음
 //   - 가로: 건반과 [다음 문제]가 한 화면에
 //   - 세로: [정답 확인]·[다음 문제] 줄은 화면 아래에 붙어 있으니(sticky) 건반이 그 줄에 가리지 않는지
-// 상태: ① · ② · ③ 1마디 · ③ 2마디(악보 두 줄 — 가장 긺), ③은 최소 16분 · 코드 ① 문제 화면 · 코드 ① 정답 확인 뒤(큰보표에 음표).
+// 상태: ① · ② · ③ 1마디 · ③ 2마디(악보 두 줄 — 가장 긺), ③은 최소 16분 · 코드 ① 문제 화면 · 코드 ① 정답 확인 뒤(큰보표에 음표) ·
+//       코드 ② 두 번 틀린 뒤 · 코드 ② 정답 확인 뒤.
 // 폰 세로 안내(알약·가로 권유)는 닫은 상태 — 처음 한 번만 나오는 안내라서. 기기 목록·실행 틀은 tests/audit/common.js
 import { runAudit, BASE } from "./common.js";
 
 const STATES = {
   note1: ["note1"], note2: ["note2"], "note3-1bar": ["note3", 1], "note3-2bar": ["note3", 2],
   chord1: ["chord1"], "chord1-revealed": ["chord1", 0, true],
+  // 코드 ②: 두 번 틀린 뒤(▶ 양옆 버튼이 가장 많음)와 정답 확인 뒤(조표가 있는 큰보표)
+  "chord2-wrong2": ["chord2", 0, false, 2], "chord2-revealed": ["chord2", 0, true, 2],
 };
 // 단계마다 건반·[다음 문제]·아래 버튼 줄
 const SEL = {
@@ -18,7 +21,7 @@ const SEL = {
 };
 
 async function setup(page, state) {
-  const [mode, bars, reveal] = STATES[state];
+  const [mode, bars, reveal, wrongs = 0] = STATES[state];
   await page.goto(`${BASE}/ko/trainer/ear/?mode=${mode}`);
   await page.evaluate(() => {
     localStorage.clear();
@@ -30,6 +33,16 @@ async function setup(page, state) {
   if (mode.startsWith("chord")) {
     await page.evaluate(() => document.getElementById("btnCStart").click());
     await page.waitForTimeout(400);
+    await page.evaluate(() => { const b = document.getElementById("btnCSkip"); if (!b.hidden) b.click(); });   // 코드 ②의 기준 소리 건너뛰기
+    // 코드 ②: C장조에 없는 Fm을 두 번 제출 → [▶ 펼쳐 듣기]·[▶ 스케일]·[▶ 다이아토닉]
+    for (let i = 0; i < wrongs; i++) {
+      await page.evaluate(() => {
+        for (let j = 0; j < 4; j++) document.getElementById("padBack").click();
+        for (const k of ["F", "m"]) document.querySelector(`#keypad [data-k="${k}"]`).click();
+        document.getElementById("btnCSubmit").click();
+      });
+      await page.waitForTimeout(100);
+    }
     if (reveal) { await page.evaluate(() => document.getElementById("btnCReveal").click()); await page.waitForTimeout(300); }
     return page.evaluate(() => !document.getElementById("btnCReplay").hidden);
   }
