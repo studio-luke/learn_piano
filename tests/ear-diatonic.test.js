@@ -1,0 +1,167 @@
+// 청음 연습 코드 ② 조 안의 코드 — ear/diatonic.js (출제·답 읽기·채점·기준 소리)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { chordsOf, pickDiatonic, readAnswer, judgeDiatonic, answerLabel, degsFor, shapeDiff, scalePairs, cadenceChords, ascendingChords } from "../src/assets/js/ear/diatonic.js";
+
+const C = { root: "C", minor: false }, Cm = { root: "C", minor: true };
+const find = (key, romanName) => chordsOf(key).find(x => x.romanName === romanName);
+const msgKeys = r => (r.msgs || []).map(m => m.key);
+
+test("diatonic: table — major 7ths, minor 7ths with the chosen extras, 6th chords per degree", () => {
+  assert.deepEqual(chordsOf(C).filter(x => x.cat === "7").map(answerLabel),
+    ["CM7 (IM7)", "Dm7 (IIm7)", "Em7 (IIIm7)", "FM7 (IVM7)", "G7 (V7)", "Am7 (VIm7)", "Bm7(♭5) (VIIm7(♭5))"]);
+  assert.deepEqual(chordsOf(Cm).filter(x => x.cat === "7").map(x => x.romanName),
+    ["Im7", "IIm7(♭5)", "♭IIIM7", "IVm7", "IV7", "V7", "Vm7", "♭VIM7", "VIm7(♭5)", "♭VII7", "VIIdim7"]);
+  assert.deepEqual(chordsOf(C).filter(x => x.cat === "6").map(x => x.romanName), ["I6", "IIm6", "IV6"]);   // V6 없음
+  assert.deepEqual(chordsOf(Cm).filter(x => x.cat === "6").map(x => x.romanName), ["Im6", "♭III6", "IVm6", "IV6", "♭VI6"]);   // ♭VII6 없음
+  assert.deepEqual(degsFor(C, ["6"]), [1, 2, 4]);
+  assert.deepEqual(degsFor(Cm, ["6"]), [1, 3, 4, 6]);
+  // add9 (2026-11-28): 장조 I·IIm·IV·V·VIm, 단조 Im·♭III·IVm·♭VI
+  assert.deepEqual(chordsOf(C).filter(x => x.cat === "add9").map(x => x.romanName), ["I(add9)", "IIm(add9)", "IV(add9)", "V(add9)", "VIm(add9)"]);
+  assert.deepEqual(chordsOf(Cm).filter(x => x.cat === "add9").map(x => x.romanName), ["Im(add9)", "♭III(add9)", "IVm(add9)", "♭VI(add9)"]);
+  assert.deepEqual(degsFor(Cm, ["add9"]), [1, 3, 4, 6]);
+  // 철자는 조를 따르되 읽기 어려운 근음만 쉬운 이름 (2026-11-29): F♯장조 VII = Fm7(♭5)(E♯m7(♭5)도 정답), E♭단조 ♭VI = BM7
+  const Fs = { root: "F♯", minor: false }, vii = find(Fs, "VIIm7(♭5)");
+  assert.equal(vii.name, "Fm7(♭5)");
+  for (const a of ["Fm7(♭5)", "E♯m7(♭5)", "E#m7b5", "VIIm7(♭5)"]) assert.equal(judgeDiatonic(a, vii, Fs).correct, true, a);
+  assert.equal(find({ root: "E♭", minor: true }, "♭VIM7").name, "BM7");
+  assert.equal(find(Cm, "♭IIIM7").name, "E♭M7");   // 그 밖은 그대로
+});
+
+test("diatonic: pick — only chosen shapes and degree chips, never the same chip twice in a row; minor 6 chip gives ♭VI and VI", () => {
+  let x = 7; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
+  let prev = null; const seen = new Set();
+  for (let i = 0; i < 3000; i++) {
+    const q = pickDiatonic(Cm, { cats: ["7"], degs: [2, 6] }, prev, rnd);
+    assert.ok(q.cat === "7" && [2, 6].includes(q.deg));
+    if (prev) assert.notEqual(q.deg, prev.deg);
+    seen.add(q.romanName); prev = q;
+  }
+  assert.deepEqual([...seen].sort(), ["IIm7(♭5)", "VIm7(♭5)", "♭VIM7"].sort());
+  assert.equal(pickDiatonic(C, { cats: ["6"], degs: [3, 5] }), null);   // 6화음이 없는 칩만 → 낼 수 없음
+});
+
+test("diatonic: reading answers — roman or letter, accidental before the roman numeral", () => {
+  assert.deepEqual(readAnswer("♭VIIM7", Cm).chord.root, { l: 6, a: -1 });
+  assert.deepEqual(readAnswer("bIII", Cm).chord.root, { l: 2, a: -1 });
+  assert.equal(readAnswer("IVm7", C).chord.type, "m7");
+  assert.equal(readAnswer("VIIm7(♭5)", C).chord.type, "m7b5");
+  assert.equal(readAnswer("I", C).chord.type, "maj");
+  assert.equal(readAnswer("Dm7", C).roman, false);
+  assert.equal(readAnswer("dm7", C).error, "lowerRoot");
+  assert.equal(readAnswer("IIII", C).error, "unknown");
+});
+
+test("diatonic: judging — spelling must fit the key (dim7 any), roman and letter both", () => {
+  const q = find(Cm, "♭IIIM7");
+  for (const a of ["♭IIIM7", "bIIIM7", "E♭M7", "EbM7"]) assert.equal(judgeDiatonic(a, q, Cm).correct, true, a);
+  for (const a of ["#IIM7", "D#M7"]) {
+    const r = judgeDiatonic(a, q, Cm);
+    assert.equal(r.correct, false, a);
+    assert.equal(r.spelling, true, a);
+    assert.deepEqual(r.msgs[0], { key: "earC2Spell", vars: { name: "E♭M7", roman: "♭IIIM7" } });
+  }
+  const d = find(Cm, "VIIdim7");
+  for (const a of ["VIIdim7", "Bdim7", "C♭dim7", "♭Idim7"]) assert.equal(judgeDiatonic(a, d, Cm).correct, true, a);
+  // 근음이 다른 dim7은 오답이지만 다이아토닉이 아니라고 하지는 않음 (같은 소리)
+  assert.deepEqual(msgKeys(judgeDiatonic("Ddim7", d, Cm)), ["earCRootLower"]);
+});
+
+test("diatonic: wrong-answer messages — root right / higher / lower, shape, not diatonic", () => {
+  const q = find(C, "IIm7");   // Dm7
+  assert.deepEqual(msgKeys(judgeDiatonic("Dm", q, C)), ["earCRootOk7"]);
+  assert.deepEqual(msgKeys(judgeDiatonic("D7", q, C)), ["earCRootOkType", "earCNotDia"]);
+  assert.deepEqual(msgKeys(judgeDiatonic("Em7", q, C)), ["earCRootLower"]);
+  assert.deepEqual(msgKeys(judgeDiatonic("Cm7", q, C)), ["earCRootHigher", "earCNotDia"]);
+  assert.deepEqual(msgKeys(judgeDiatonic("Abm7", q, C)), ["earCRootDiff", "earCNotDia"]);   // 증4도
+  assert.deepEqual(msgKeys(judgeDiatonic("Dm6", find(C, "IIm"), C)), ["earCRootOk3"]);
+  // add9: (add9)·add9·add2 모두 정답, 9가 빠지면 "비화성음이 달라요"
+  const add = find(Cm, "♭III(add9)");
+  for (const x of ["♭III(add9)", "bIIIadd9", "♭IIIadd2", "E♭(add9)", "Ebadd2"]) assert.equal(judgeDiatonic(x, add, Cm).correct, true, x);
+  assert.deepEqual(msgKeys(judgeDiatonic("E♭", add, Cm)), ["earCRootOkAdd"]);
+  // 코드 ①에서도 쓰는 모양 비교
+  assert.equal(shapeDiff({ type: "m6", tens: [] }, { type: "m69", tens: [] }), "tension");
+  assert.equal(shapeDiff({ type: "dom7", tens: ["9"] }, { type: "dom7", tens: [] }), "tension");
+  assert.equal(shapeDiff({ type: "maj", tens: [] }, { type: "M7", tens: [] }), "7");
+  assert.equal(shapeDiff({ type: "M7", tens: [] }, { type: "6", tens: [] }), "6");
+  assert.equal(shapeDiff({ type: "min", tens: [] }, { type: "M7", tens: [] }), null);
+});
+
+test("diatonic: reference sounds — scale two octaves apart, cadence keeps the top voice close", () => {
+  assert.deepEqual(scalePairs(C)[0], [36, 60]);
+  assert.deepEqual(scalePairs({ root: "A", minor: true })[0], [33, 57]);
+  assert.deepEqual(scalePairs({ root: "A", minor: true }, 40)[0], [45, 57]);   // 합창·기타는 아래 줄만 한 옥타브 위
+  for (const key of [C, Cm, { root: "F♯", minor: false }, { root: "B♭", minor: true }]) {
+    const cad = cadenceChords(key);
+    assert.equal(cad.length, 5);
+    for (let i = 1; i < 5; i++) assert.ok(Math.abs(cad[i].upper.at(-1) - cad[i - 1].upper.at(-1)) <= 2, JSON.stringify(cad));
+    for (const c of cad) assert.ok(c.upper[0] - c.bass >= 3 && c.upper.at(-1) - c.upper[0] < 12);
+    assert.equal(ascendingChords(key).length, 8);
+  }
+});
+
+// ---------- 화성 범위 (2026-11-29, ear/nondiatonic.js) ----------
+import { nonDiatonic, rangeItems, pickInRange, resolveVoicing } from "../src/assets/js/ear/nondiatonic.js";
+
+test("range: chords per stage — secondary / SubV7(♯11) / SDM / dim (ascending first) / modal, spelled by degree", () => {
+  const L = nonDiatonic(C), names = st => L.filter(x => x.stage === st).map(x => `${x.name} (${x.romanName})`);
+  assert.deepEqual(names(1), ["A7 (V7/II)", "B7 (V7/III)", "C7 (V7/IV)", "D7 (V7/V)", "E7 (V7/VI)"]);
+  assert.ok(names(2).includes("D♭7(♯11) (SubV7/I)") && L.filter(x => x.stage === 2).every(x => x.tens.join() === "#11" && x.optTens));
+  for (const n of ["Fm7 (IVm7)", "FmM7 (IVmM7)", "A♭M7 (♭VIM7)", "B♭7sus4 (♭VII7sus4)", "D♭M7 (♭IIM7)", "CaugM7 (IaugM7)", "FaugM7 (IVaugM7)"]) assert.ok(names(3).includes(n), n);
+  assert.ok(names(4).includes("F♯dim7 (♯IVdim7)") && !names(4).includes("G♭dim7 (♭Vdim7)"), "어센딩이 먼저");
+  assert.ok(!names(5).some(n => /m7 \(♭IIIm7\)|♭VM7/.test(n)), "♭IIIm7 · ♭VM7은 없음");
+  // 목적 코드: V7/V → G7, Vdim7 → G7, Idim7 → 없음
+  const by = n => L.find(x => x.romanName === n);
+  assert.equal(by("V7/V").target.name, "G7");
+  assert.equal(by("Vdim7").target.name, "G7");
+  assert.equal(by("Idim7").target, null);
+  // 단조: mM7·augM7은 ImM7 · ♭IIIaugM7, SDM 칸은 그것뿐
+  assert.deepEqual(nonDiatonic(Cm).filter(x => x.stage === 3).map(x => x.romanName), ["ImM7", "♭IIIaugM7"]);
+  // 철자는 도수대로, 읽기 어려운 근음(F♭ C♭ E♯ B♯ · 겹변화표)만 쉬운 이름 (E♭장조 ♭IIM7 = EM7, D♭장조 ♭VIM7 = AM7, 그 밖은 그대로)
+  const Eb = { root: "E♭", minor: false }, n2 = nonDiatonic(Eb).find(x => x.romanName === "♭IIM7");
+  assert.equal(n2.name, "EM7");
+  for (const a of ["EM7", "F♭M7", "♭IIM7"]) assert.ok(judgeDiatonic(a, n2, Eb, rangeItems(Eb, 5)).correct, a);
+  assert.equal(nonDiatonic(Eb).find(x => x.romanName === "♭VIM7").name, "BM7");
+  assert.equal(nonDiatonic(Eb).find(x => x.romanName === "♭VII7").name, "D♭7");
+  assert.equal(nonDiatonic({ root: "D♭", minor: false }).find(x => x.romanName === "♭VIM7").name, "AM7");
+});
+
+test("range: answers — V7/V = II7 = D7, SubV7/I with or without ♯11, VIIdim7/V, out-of-range message", () => {
+  const L = nonDiatonic(C), by = n => L.find(x => x.romanName === n), extra = rangeItems(C, 5);
+  const ok = (a, q) => judgeDiatonic(a, q, C, extra).correct;
+  for (const a of ["V7/V", "II7", "D7"]) assert.ok(ok(a, by("V7/V")), a);
+  for (const a of ["SubV7/I", "subV7", "SubV7(♯11)/I", "D♭7", "D♭7(#11)", "♭II7"]) assert.ok(ok(a, by("SubV7/I")), a);
+  assert.deepEqual(msgKeys(judgeDiatonic("C♯7", by("SubV7/I"), C, extra)), ["earC2Spell"]);
+  for (const a of ["VIIdim7/V", "♯IVdim7", "G♭dim7"]) assert.ok(ok(a, by("♯IVdim7")), a);
+  assert.deepEqual(msgKeys(judgeDiatonic("A7", by("V7/V"), C, extra)), ["earCRootHigher"]);                 // A7은 범위 안(V7/II)
+  assert.deepEqual(msgKeys(judgeDiatonic("A7", by("V7/V"), C, rangeItems(C, 0))), ["earCRootHigher", "earCNotDia"]);
+  assert.deepEqual(readAnswer("V7/V", C).chord.root, { l: 1, a: 0 });
+  assert.equal(readAnswer("SubII7", C).error, "unknown");
+});
+
+test("range: picking — diatonic about 40%, every chosen stage appears, add9 only on diatonic, 7th chords as the base shape", () => {
+  let x = 11; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
+  const s = { range: 5, cats: ["7", "add9"], degs: [1, 2, 3, 4, 5, 6, 7] };
+  const count = {}; let prev = null;
+  for (let i = 0; i < 4000; i++) {
+    const q = pickInRange(C, s, prev, rnd);
+    assert.ok(q && q.cat === "7", JSON.stringify(q));
+    const k = q.stage ?? 0; count[k] = (count[k] || 0) + 1;
+    if (prev) assert.notEqual(q.deg, prev.deg);
+    prev = q;
+  }
+  assert.ok(count[0] > 1400 && count[0] < 1800, JSON.stringify(count));
+  for (const st of [1, 2, 3, 4, 5]) assert.ok(count[st] > 300, st + " " + JSON.stringify(count));
+  // 범위 0이면 예전과 같이 다이아토닉만(add9도)
+  const zero = Array.from({ length: 300 }, () => pickInRange(C, { range: 0, cats: ["add9"], degs: [1, 2, 4] }, null, rnd));
+  assert.ok(zero.every(q => q.cat === "add9" && q.stage == null));
+});
+
+test("range: resolution voicing — target bass near the question bass, close upper chord that moves little", () => {
+  const q = { bass: { midi: 38 }, upper: [54, 57, 60, 62].map(midi => ({ midi })) };   // D7: F♯3 A3 C4 D4
+  const v = resolveVoicing(q, { rootPc: 7, type: "dom7" });                          // → G7
+  assert.equal(v.bass, 43);
+  assert.equal(v.upper.length, 4);
+  assert.ok(v.upper.at(-1) - v.upper[0] < 12 && v.upper[0] >= 53);
+  assert.ok(v.upper.every((m, i) => Math.abs(m - q.upper[i].midi) <= 3), JSON.stringify(v));
+});

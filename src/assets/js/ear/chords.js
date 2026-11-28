@@ -417,7 +417,8 @@ export function makeChord(s, rnd = Math.random, prev = null) {
 }
 
 /**
- * 정해진 코드(종류·근음 철자) 하나를 코드 ①의 규칙으로 배치 — 코드 ② 조 안의 코드가 씀 (텐션·분수코드 없음, 자리바꿈은 s.inv)
+ * 정해진 코드(종류·근음 철자) 하나를 코드 ①의 규칙으로 배치 — 코드 ② 조 안의 코드가 씀 (분수코드 없음, 자리바꿈은 s.inv,
+ * 텐션은 s.fixTens로 정해 줄 때만 — SubV7의 ♯11, 2026-11-29)
  * @returns makeChord와 같은 모양 (못 만들면 null)
  */
 export function makeChordOf(s, type, root, rnd = Math.random) {
@@ -437,7 +438,7 @@ function voiceOne(s, type, rootPc, root, bassIn, rnd) {
   const bassMidi = bassIn(rootPc, rnd);
   // 유명한 모양 (6(9)·m6(9)는 늘, 나머지는 TEMPLATE_P 비율로)
   const shapes = shapesFor(type, s);
-  if (shapes.length && (type === "69" || type === "m69" || rnd() < TEMPLATE_P)) {
+  if (!s.fixTens?.length && shapes.length && (type === "69" || type === "m69" || rnd() < TEMPLATE_P)) {
     const { shape, tens } = pickShape(type, shapes, rnd);
     const all = E.tonesFor(type, root, tens).tones;
     const cands = placeShape(shape, rootPc, all, bassMidi);
@@ -446,7 +447,7 @@ function voiceOne(s, type, rootPc, root, bassIn, rnd) {
     const inRange = cands.filter(v => v.at(-1).midi <= UPPER_HIGH);
     return build(type, tens, root, rootPc, bassMidi, all, pick(inRange.length ? inRange : cands, rnd), shape.g);
   }
-  const tens = s.tens ? chooseTensions(type, s.tenMax === 1 ? 1 : 2, rnd) : [];
+  const tens = s.fixTens?.length ? s.fixTens : s.tens ? chooseTensions(type, s.tenMax === 1 ? 1 : 2, rnd) : [];
   // 7sus4(♭13)은 자리바꿈 허용에서 ♭7 · 4 · ♭13 모양으로만 (텐션은 ♭13 하나) — 꺼져 있으면 내지 않음 (2026-11-26)
   if (type === "7sus4" && tens.includes("b13") && (!s.inv || tens.length > 1)) return null;
   const all = E.tonesFor(type, root, tens).tones;

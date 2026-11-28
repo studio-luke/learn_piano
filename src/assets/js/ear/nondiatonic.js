@@ -1,0 +1,161 @@
+// ===== 청음 연습 — 코드 ② 화성 범위: 다이아토닉 밖의 코드 목록·고르기·해결 소리 (순수 함수 → tests/ear-diatonic.test.js) =====
+// 화성 범위(누적, 처음 다이아토닉) 0 다이아토닉 · 1 세컨더리 도미넌트 · 2 SubV7 · 3 SDM · 4 Diminished · 5 모달 인터체인지 (2026-11-29).
+// 칸 나눔은 코드 초견의 화성 진행 연습과 같고, 코드 목록도 코드 초견의 역할 목록(improv/grammar.js buildRoles)을 그대로 씀 —
+// 엔진 규칙이 바뀌면 두 연습이 함께 바뀌게. 코드 하나만 듣는 연습이라 Related II는 빼고(코드 ③에서), 드문 ♭IIIm7·♭VM7도 뺌.
+//   세컨더리: V7/II … (단조 V7/♭III …)  ·  SubV7: SubV7/I … — ♯11을 늘 붙임(화성 기능이 잘 들리게, 텐션 옵션과 상관없이)
+//   SDM(장조): IVm7(IVm6·IVmM7) · ♭VIM7 · ♭VII7 · ♭VII7sus4 · ♭IIM7 · IIm7(♭5)  ·  Diminished: 어센딩·디센딩·I°7·V°7
+//   모달: 장조 Im7 · ♭IIIM7 · Vm7 · ♭VI7 · ♭VIIM7 · ♭VIIm7 · ♯IVm7(♭5) · IV7 · VIm7(♭5) / 단조 IM7 · IIm7 · IVM7 · ♭IIM7 · ♭VIIm7
+//   mM7·augM7은 SDM 칸부터 이 자리에서만: 장조 IVmM7 · IaugM7 · IVaugM7, 단조 ImM7 · ♭IIIaugM7
+// 다이아토닉 밖 코드는 7화음이 기본이고, 3화음·6화음은 자연스러운 자리에만(IVm · ♭VI · ♭VI6 …). add9은 다이아토닉에서만.
+// 범위를 넓히면 다이아토닉 몫 DIA_SHARE, 나머지는 켠 칸들이 똑같이 나눔(단조의 SDM 칸은 mM7·augM7뿐이라 절반).
+import { buildRoles, keyNamed } from "../improv/grammar.js";
+import { Engine as E } from "../core/engine.js";
+import { chordName } from "./chords.js";
+import { chordsOf, poolOf, pickFrom, degreeRoot, accText, typeText, catOf, easyRoot, ROMAN } from "./diatonic.js";
+import { parseName, pcOf } from "./theory.js";
+
+export const STAGES = ["dia", "sec", "subv", "sdm", "dim", "modal"];
+const STAGE_OF = { sec: 1, subv: 2, sdm: 3, dim: 4, modal: 5 };
+const MAJOR = [0, 2, 4, 5, 7, 9, 11];
+const mod12 = n => ((n % 12) + 12) % 12;
+const DIA_SHARE = 0.4;
+const SKIP = new Set(["bIIIm7", "bVM7"]);
+// 3화음으로도 내는 자리 (3화음 칩을 골랐을 때) — 역할 id → 코드 종류
+const TRIAD = { iv: "min", bVI: "maj", bVIIM7: "maj", bII: "maj", im: "min", bIII: "maj", v: "min", PicI: "maj", IIm: "min", IVM: "maj" };
+// SDM 칸부터의 mM7·augM7: [도수, 변화표, 코드 종류]
+const LINE = { major: [[1, 0, "augM7"], [4, 0, "augM7"]], minor: [[1, 0, "mM7"], [3, -1, "augM7"]] };
+const LINE_W = 0.5;
+
+/** 조 { root, minor } → 코드 초견의 키 */
+const keyFor = key => keyNamed(key.root, key.minor);
+
+/** 근음 철자 → 장음계 기준 도수 이름 ("♭II", "♯IV") */
+function romanOf(key, root) {
+  const tonic = parseName(key.root);
+  const deg = (((root.l - tonic.l) % 7) + 7) % 7 + 1;
+  let acc = mod12(pcOf(root) - pcOf(tonic) - MAJOR[deg - 1]);
+  if (acc > 6) acc -= 12;
+  return { deg, acc, roman: accText(acc) + ROMAN[deg - 1] };
+}
+
+/** 목적 코드: 그 근음의 다이아토닉 7화음(같은 근음이 둘이면 비율이 큰 것 — 단조 V는 V7) */
+function targetOf(key, pc) {
+  const c = chordsOf(key).filter(x => x.cat === "7" && x.rootPc === pc).sort((a, b) => b.w - a.w)[0];
+  return c ? { root: c.root, rootPc: c.rootPc, type: c.type, name: c.name } : null;
+}
+
+/** 코드 초견 역할 id의 도수 ("bVII7" → 7, "#iv7b5" → 4, "PicI" → 1) */
+function degOfId(id) {
+  const m = id.replace(/^Pic/, "").match(/^[b#]?(vii|vi|iv|v|iii|ii|i)/i);
+  return ROMAN.indexOf(m[1].toUpperCase()) + 1;
+}
+
+const cache = new Map();
+/**
+ * 그 조의 다이아토닉 밖 코드 전부 (모든 칸·모양).
+ * 근음 철자는 도수를 따름(E♭장조 ♭IIM7 = F♭M7, SubV7/V = C♭7) — 코드 초견은 읽기 쉬운 이름으로 바꾸지만(F♭ → E) 이 연습은 다이아토닉처럼
+ * 조에 맞는 철자가 정답이라서. 읽기 어려운 근음(F♭ · C♭ · E♯ · B♯ · 겹변화표 — E♭장조 ♭IIM7 = F♭M7, D♭장조 ♭VIM7 = B𝄫M7)만
+ * 쉬운 이름(EM7 · AM7)으로 보여 주고, 도수대로 쓴 철자(altRoot — 도수 답 ♭IIM7이 읽히는 철자)도 정답 (2026-11-29 — 청음에 집중하게)
+ * @returns [{ stage(1~5), kind, deg, acc, cat, type, tens, optTens, w, root, altRoot, rootPc, roman, name, romanName, target }]
+ *   optTens: 텐션 옵션이 꺼져 있으면 텐션 없이 답해도 정답(SubV7의 ♯11)   target: 해결 듣기의 목적 코드(없으면 null — I°7)
+ */
+export function nonDiatonic(key) {
+  const k = `${key.root}${key.minor ? "m" : ""}`;
+  if (cache.has(k)) return cache.get(k);
+  const roles = buildRoles(keyFor(key), 4);
+  const tonic = parseName(key.root);
+  // 그 도수 자리 글자로 쓴 근음 (높이 pc)
+  const strict = (pc, deg) => { const l = (tonic.l + deg - 1) % 7; let a = mod12(pc - pcOf({ l, a: 0 })); if (a > 6) a -= 12; return { l, a }; };
+  const diaRoot = id => strict(roles.find(r => r.kind === "dia" && r.id === id).root.pc, degOfId(id));
+  const out = [];
+  const add = (stage, kind, root, type, w, extra = {}) => {
+    const { deg, acc, roman } = romanOf(key, root);
+    const tens = extra.tens || [];
+    const alt = easyRoot(root);
+    const shown = alt || root;
+    out.push({ stage, kind, deg, acc, cat: catOf(type), type, tens, optTens: !!extra.optTens, w, root: shown, altRoot: alt ? root : null, rootPc: pcOf(root),
+      roman, name: chordName({ type, tens, root: shown }), romanName: extra.romanName || roman + typeText(type), target: extra.target ?? null });
+  };
+  for (const r of roles) {
+    const stage = STAGE_OF[r.kind];
+    if (!stage || SKIP.has(r.id) || r.kind === "dim") continue;   // 디미니시드는 아래에서 따로
+    if (r.kind === "sec" || r.kind === "subv") {
+      const tid = r.kind === "sec" ? r.targetId : r.id.slice(5);
+      const tr = diaRoot(tid);
+      add(stage, r.kind, r.kind === "sec" ? degreeRoot(tr, 5, 0) : degreeRoot(tr, 2, -1), "dom7", 1, {
+        romanName: (r.kind === "sec" ? "V7/" : "SubV7/") + romanOf(key, tr).roman, target: targetOf(key, r.target),
+        ...(r.kind === "subv" ? { tens: ["#11"], optTens: true } : {}),
+      });
+      continue;
+    }
+    const root = strict(r.root.pc, degOfId(r.id));
+    for (const [type, w] of r.types) if (E.BY_ID[type]) add(stage, r.kind, root, type, w);
+    if (TRIAD[r.id]) add(stage, r.kind, root, TRIAD[r.id], 1);
+  }
+  // 디미니시드: 어센딩(목적 코드의 반음 아래)을 먼저, 같은 높이가 없을 때만 디센딩(반음 위) — 같은 소리라 하나만 두되,
+  // 더 흔한 어센딩의 해결을 들려주게 (코드 초견 목록은 디센딩이 먼저 들어가 F♯°7 → G 대신 G♭°7 → F가 됨). 단조 VII°7 자리는 다이아토닉이라 뺌.
+  // I°7은 목적 코드가 I과 같은 근음이라 해결 듣기 없음, V°7은 V7로
+  const used = new Set(roles.filter(r => r.id === "viio").map(r => r.root.pc));
+  const descs = roles.filter(r => r.dimKind === "desc").map(r => ({ pc: r.target, tr: diaRoot(r.id.slice(5)) }));
+  for (const d of descs) {
+    const up = degreeRoot(d.tr, 7, 0);
+    if (!used.has(pcOf(up))) { used.add(pcOf(up)); add(4, "dim", up, "dim7", 1, { target: targetOf(key, d.pc) }); }
+  }
+  for (const d of descs) {
+    const down = degreeRoot(d.tr, 2, -1);
+    if (!used.has(pcOf(down))) { used.add(pcOf(down)); add(4, "dim", down, "dim7", 1, { target: targetOf(key, d.pc) }); }
+  }
+  add(4, "dim", tonic, "dim7", 1);
+  add(4, "dim", degreeRoot(tonic, 5, 0), "dim7", 1, { target: targetOf(key, pcOf(degreeRoot(tonic, 5, 0))) });
+  for (const [deg, acc, type] of LINE[key.minor ? "minor" : "major"]) add(3, "line", degreeRoot(tonic, deg, acc), type, LINE_W);
+  cache.set(k, out);
+  return out;
+}
+
+/** 화성 범위 안의 다이아토닉 밖 코드 (모양·도수 칩으로 거르기 전) */
+export const rangeItems = (key, range) => nonDiatonic(key).filter(x => x.stage <= range);
+
+/**
+ * 문제 고르기. 범위가 다이아토닉이면 예전과 같음(pickDiatonic). 넓히면 칸(다이아토닉 · 세컨더리 …)을 먼저 고르고 그 안에서 —
+ * 고른 코드 모양·도수 칩 안에서, 바로 앞 문제와 같은 도수 칩은 연달아 내지 않음. add9은 다이아토닉 범위에서만
+ * @param s  { cats, degs, range }
+ */
+export function pickInRange(key, s, prev = null, rnd = Math.random) {
+  const range = s.range || 0;
+  const dia = poolOf(key, range ? { ...s, cats: s.cats.filter(c => c !== "add9") } : s);
+  if (!range) return pickFrom(dia, prev, rnd);
+  const fits = x => s.cats.includes(x.cat) && s.degs.includes(x.deg);
+  const buckets = [[dia, DIA_SHARE]];
+  const others = STAGES.slice(1, range + 1).map((_, i) => rangeItems(key, range).filter(x => x.stage === i + 1 && fits(x)))
+    .map((items, i) => [items, i + 1 === 3 && key.minor ? 0.5 : 1]).filter(([items]) => items.length);
+  const share = (1 - DIA_SHARE) / Math.max(1, others.reduce((a, [, w]) => a + w, 0));
+  buckets.push(...others.map(([items, w]) => [items, w * share]));
+  const live = buckets.filter(([items]) => items.length);
+  if (!live.length) return null;
+  let x = rnd() * live.reduce((a, [, w]) => a + w, 0);
+  for (const [items, w] of live) { x -= w; if (x < 0) return pickFrom(items, prev, rnd); }
+  return pickFrom(live.at(-1)[0], prev, rnd);
+}
+
+// ---------- 해결 듣기 (세컨더리·SubV7·디미니시드 — 문제 → 목적 코드) ----------
+/**
+ * 목적 코드의 배치: 베이스는 문제 베이스에서 가장 가까운 근음(C2~D♯3), 위 화음은 밀집 배치 4가지 중 문제 위 화음에서 덜 움직이는 것
+ * (맨 위 음 움직임은 2배로 셈) — 1-6-2-5-1의 보이스리딩과 같은 방식
+ * @param q       문제 배치 { bass: { midi }, upper: [{ midi }] }
+ * @param target  { rootPc, type }
+ * @returns { bass, upper: [MIDI] }
+ */
+export function resolveVoicing(q, target) {
+  const bassOpts = []; for (let m = 36; m <= 51; m++) if (mod12(m) === target.rootPc) bassOpts.push(m);
+  const bass = bassOpts.reduce((a, b) => (Math.abs(b - q.bass.midi) < Math.abs(a - q.bass.midi) ? b : a));
+  const pcs = E.BY_ID[target.type].tones.map(([s]) => mod12(target.rootPc + s));
+  const from = q.upper.map(n => n.midi);
+  const cost = v => from.reduce((a, m) => a + Math.min(...v.map(x => Math.abs(x - m))), 0) + Math.abs(v.at(-1) - from.at(-1));
+  let best = null;
+  for (let lo = Math.max(53, bass + 3); lo <= 72; lo++) {
+    if (!pcs.includes(mod12(lo))) continue;
+    const v = []; for (let m = lo; m < lo + 12; m++) if (pcs.includes(mod12(m))) v.push(m);
+    if (v.length === pcs.length && (!best || cost(v) < cost(best))) best = v;
+  }
+  return { bass, upper: best };
+}

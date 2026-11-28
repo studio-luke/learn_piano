@@ -32,8 +32,9 @@ const ROWS = [
   ["(", ")", ","],
 ];
 // 글자를 조각으로 나누는 규칙: 여러 글자 조각을 먼저(대소문자 무관), 나머지는 한 글자씩
-const TOKEN = /dim|aug|sus|add|maj|min|alt|11|13|[\s\S]/giu;
-const split = s => s.match(TOKEN) || [];
+// sub: 청음 코드 ②의 SubV7 (2026-11-29) — 조각 글자는 늘 "Sub"
+const TOKEN = /dim|aug|sus|add|sub|maj|min|alt|11|13|[\s\S]/giu;
+const split = s => (s.match(TOKEN) || []).map(t => (/^sub$/i.test(t) ? "Sub" : t));
 const LONG_PRESS_MS = 450;   // 터치로 꾹 누르는 시간
 const MOVE_PX = 8;           // 꾹 누르기 전에 이만큼 움직이면 누르기 취소
 const PASTE_MAX = 20;        // 붙여넣기는 앞의 20자까지
@@ -70,16 +71,21 @@ const ROWS_NO_ROOT = [ROWS[1], ROWS[2], ["♯", "♭", ...ROWS[3]]];
 // 로마 숫자처럼 보이게 세리프 글꼴로 그림(.tok.roman — Ⅰ 두 개를 이어 쓰면 글자마다 간격이 생겨 Ⅱ처럼 안 보여서).
 // 폰 화면에 맞게 세 줄로 — 다이아토닉 코드에 쓰지 않는 add·11·13은 뺌(키보드로는 칠 수 있음)
 const ROWS_ROMAN = [ROWS[0], ["I", "V", "M", "m", "dim", "aug", "sus", "add"], ["2", "4", "5", "6", "7", "9", "(", ")", ","]];
+// 화성 범위를 넓혔을 때(2026-11-29): V7/V · SubV7/I를 쓰도록 Sub · / 키를 더함
+const ROWS_ROMAN_EXT = [ROWS[0], ["I", "V", "M", "m", "dim", "aug", "sus", "add", "Sub"], ["2", "4", "5", "6", "7", "9", "(", ")", ",", "/"]];
+// 로마 숫자 자리: 맨 앞(Sub·변화표 뒤)이나 / 뒤(변화표 뒤)에 이어지는 I·V
+const ROMAN_AT = /(^(Sub)?|\/)[b#♭♯]?[IV]*$/;
 const KEY_LABEL = { I: "Ⅰ", V: "Ⅴ" };
 let roman = false;   // 도수 입력을 받는지 (소문자 i·v를 대문자로)
 
-/** 키패드 줄 그리기 — mode "full" | "noRoot"(코드 ①) | "roman"(코드 ②) */
+/** 키패드 줄 그리기 — mode "full" | "noRoot"(코드 ①) | "roman"(코드 ②) | "romanExt"(코드 ②, 화성 범위를 넓혔을 때) */
 export function setKeypadMode(mode) {
   const pad = $("keypad");
-  roman = mode === "roman";
+  roman = mode === "roman" || mode === "romanExt";
   pad.classList.toggle("no-root", mode === "noRoot");
   pad.classList.toggle("roman", roman);
-  pad.innerHTML = (mode === "noRoot" ? ROWS_NO_ROOT : roman ? ROWS_ROMAN : ROWS).map((row, i) =>
+  pad.classList.toggle("ext", mode === "romanExt");
+  pad.innerHTML = (mode === "noRoot" ? ROWS_NO_ROOT : mode === "romanExt" ? ROWS_ROMAN_EXT : roman ? ROWS_ROMAN : ROWS).map((row, i) =>
     `<div class="pad-row r${i}">${row.map(k => `<button class="pad-key${KEY_LABEL[k] ? " roman" : ""}" type="button" data-k="${k}">${KEY_LABEL[k] || k}</button>`).join("")}</div>`).join("");
   setPadEnabled(enabled);
 }
@@ -266,8 +272,8 @@ function render() {
   let html = "";
   tokens.forEach((t, i) => {
     if (i === caret && !hasSel()) html += `<span class="caret" aria-hidden="true"></span>`;
-    // 로마 숫자: 맨 앞(변화표 뒤)부터 이어지는 I·V
-    const rom = roman && /^[IV]$/.test(t) && /^[♭♯b#]?[IV]*$/.test(tokens.slice(0, i).join(""));
+    // 로마 숫자: 맨 앞(Sub·변화표 뒤)이나 / 뒤부터 이어지는 I·V
+    const rom = roman && /^[IV]$/.test(t) && ROMAN_AT.test(tokens.slice(0, i).join(""));
     html += `<span class="tok${/[♯♭]/.test(t) ? " acc" : ""}${rom ? " roman" : ""}${i >= s && i < e ? " picked" : ""}">${esc(t)}</span>`;
   });
   if (caret === tokens.length && !hasSel()) html += `<span class="caret" aria-hidden="true"></span>`;
@@ -291,11 +297,12 @@ function insert(k) {
   let left = tokens.slice(0, caret).join("");
   // 도수 입력: 맨 앞(변화표 뒤)이나 로마 숫자 뒤의 i·v는 대문자로 — 로마 숫자는 소문자로 쓰지 않게 (2026-11-28).
   // 맨 앞의 b·#이 로마 숫자 앞이면 변화표로 (근음 B와 헷갈리지 않는 자리라서)
-  if (roman && /^[iIvV]$/.test(k) && /^[b#♭♯]?[IV]*$/.test(left)) {
+  if (roman && /^[iIvV]$/.test(k) && ROMAN_AT.test(left)) {
     k = k.toUpperCase();
     if (/^[b#]/.test(left)) { tokens[0] = left[0] === "b" ? "♭" : "♯"; left = tokens.slice(0, caret).join(""); }
   }
-  if (left !== "") k = k === "b" ? "♭" : k === "#" ? "♯" : k;
+  // su + b는 Sub (키보드로 칠 때 — 그 밖의 맨 앞이 아닌 b·#은 ♭·♯)
+  if (left !== "" && !(k === "b" && /su$/i.test(left))) k = k === "b" ? "♭" : k === "#" ? "♯" : k;
   const newLeft = split(left + k);   // 앞 조각과 합쳐질 수 있음 (d-i-m → dim, 1-1 → 11)
   tokens = newLeft.concat(tokens.slice(caret));
   caret = newLeft.length;

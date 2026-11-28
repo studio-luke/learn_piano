@@ -11,6 +11,8 @@
 //   다음 문제부터는 "문제마다 기준 코드 재생"이 켜져 있으면 으뜸화음(IM7·Im7) → 문제. 이 기준 소리 동안은 입력을 잠그고 [생략하기]
 //   도수(IIm7) 또는 코드 이름(Dm7)으로 답, 정답 표시 "Dm7 (IIm7)". 키패드에 Ⅰ Ⅴ, 큰보표에 조표
 //   [▶ IM7](단조 [▶ Im7])은 늘, 한 번 틀리면 [▶ 스케일]·[▶ 1-6-2-5], 두 번 틀리면 [▶ 1-6-2-5]가 [▶ 다이아토닉]으로 바뀜
+//   화성 범위(2026-11-29, ear/nondiatonic.js): 세컨더리부터는 7화음 칩이 꼭 있어야 하고 add9은 흐리게. 목적 코드가 있는 문제는
+//   [▶ 1-6-2-5] 자리에 [▶ 해결 듣기](문제 → 목적 코드)
 // 오답 안내 세분화 (2026-11-28): 코드 ①은 3·6·7화음·텐션이 다를 때, 코드 ②는 근음(맞음·더 높음/낮음)·다이아토닉 여부도
 // 출제·채점은 ear/chords.js(배치)·ear/diatonic.js(코드 ②), 큰보표는 ear/grand.js, 건반은 ear/chord-keys.js
 import { $, esc, toast, chipHTML, chordHTML } from "../common/dom.js";
@@ -19,7 +21,8 @@ import { Engine as E } from "../core/engine.js";
 import { store } from "../common/storage.js";
 import * as Ins from "./instruments.js";
 import { makeChord, makeChordOf, judgeChord, voiceLike, chordName, rootText, GROUPS, DEFAULT_TYPES } from "./chords.js";
-import { pickDiatonic, judgeDiatonic, readAnswer, degsFor, poolOf, shapeDiff, scalePairs, ascendingChords, cadenceChords, CATS, DEFAULT_CATS } from "./diatonic.js";
+import { judgeDiatonic, readAnswer, degsFor, shapeDiff, scalePairs, ascendingChords, cadenceChords, CATS, DEFAULT_CATS } from "./diatonic.js";
+import { pickInRange, rangeItems, resolveVoicing } from "./nondiatonic.js";
 import { KEY_ROOTS, signature, otherKey, sameRoot } from "./theory.js";
 import { drawGrand } from "./grand.js";
 import { makeChordKeys } from "./chord-keys.js";
@@ -33,12 +36,13 @@ const ARP_STEP = 0.32;                         // 펼쳐 듣기: 음 사이 간�
 // 코드 ② 기준 소리의 박자(초): 스케일 음 간격(단음과 같음) · 다이아토닉 상행 코드 간격(2026-11-28 0.5초) ·
 // 1-6-2-5-1 코드 간격 · 묶음 사이 쉼 · 문제마다 으뜸화음 길이
 const SCALE_STEP = 0.42, ASC_STEP = 0.5, CAD_STEP = 0.9, PART_GAP = 0.45, TONIC_DUR = 1.2;
+const RES_STEP = 1.1, RES_LAST = 1.8;   // 해결 듣기: 문제 코드 길이 · 목적 코드 길이(초)
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"];
 
 let ctx = null;          // pages/ear.js가 넘겨주는 것 { inst(), authOpen(), cardTopIntoView(), revealNextButton(), setInstLocked() }
 let level = null;        // 지금 단계 "chord1" | "chord2" | null(다른 단계 — 단축키·MIDI 소리 끔)
 let S = null;            // 코드 ① 출제 설정 { types, inv, tens: 텐션 허용, tenMax: 1 = 최대 1개 · 2 = 제한 없음, slash: 분수코드 허용 }
-let S2 = null;           // 코드 ② 출제 설정 { root, minor, cats: ["3","6","7"] 중, degs: [1~7], inv, tonicEach: 문제마다 기준 코드 재생 }
+let S2 = null;           // 코드 ② 출제 설정 { root, minor, range: 화성 범위 0~5, cats: ["3","6","7","add9"] 중, degs: [1~7], inv, tonicEach: 문제마다 기준 코드 재생 }
 let keys = null;         // 건반
 // 문제 상태: q 문제(배치까지), item 코드 ②의 표 항목(도수·이름), phase "idle"(시작 전) | "ask"(푸는 중) | "done"(맞힘·정답 확인),
 // wrong 틀린 답 { chord }(마지막 것), tries 틀린 횟수(코드 ② 버튼), solved 맞혔는지, intro 기준 소리(필수 재생) 중 — 입력 잠금, introKey 그때의 안내 문구
@@ -56,10 +60,12 @@ function loadS() {
 }
 const saveS = () => store.setJSON(STORE, S);
 function loadS2() {
-  const s = Object.assign({ root: "C", minor: false, cats: DEFAULT_CATS.slice(), degs: [1, 2, 3, 4, 5, 6, 7], inv: false, tonicEach: true }, store.getJSON(STORE2) || {});
+  const s = Object.assign({ root: "C", minor: false, range: 0, cats: DEFAULT_CATS.slice(), degs: [1, 2, 3, 4, 5, 6, 7], inv: false, tonicEach: true }, store.getJSON(STORE2) || {});
+  s.range = Math.min(5, Math.max(0, Math.round(+s.range) || 0));
   if (!KEY_ROOTS[s.minor ? "minor" : "major"].includes(s.root)) s.root = "C";
   s.cats = s.cats.filter(c => CATS.includes(c)); if (!s.cats.length) s.cats = DEFAULT_CATS.slice();
   s.degs = s.degs.filter(d => d >= 1 && d <= 7); if (s.degs.length < 2) s.degs = [1, 2, 3, 4, 5, 6, 7];
+  if (s.range && !s.cats.includes("7")) s.range = 0;   // 세컨더리부터는 7화음이 꼭 있어야 함
   return s;
 }
 const saveS2 = () => store.setJSON(STORE2, S2);
@@ -115,6 +121,9 @@ function buildSettings2() {
   $("earC2Cats").addEventListener("change", e => {
     const box = e.target.closest("[data-c2cat]"); if (!box) return;
     const c = box.dataset.c2cat;
+    // 화성 범위가 세컨더리 이상: add9은 바뀌지 않고 안내(고른 상태는 기억), 7화음은 끌 수 없음 (2026-11-29)
+    if (S2.range && c === "add9") { box.checked = S2.cats.includes(c); toast(t("earC2Add9Only")); return; }
+    if (S2.range && c === "7" && !box.checked) { box.checked = true; toast(t("earC2Keep7")); return; }
     if (!box.checked && S2.cats.length === 1) { box.checked = true; toast(t("earC2NeedCat")); return; }
     S2.cats = box.checked ? CATS.filter(x => x === c || S2.cats.includes(x)) : S2.cats.filter(x => x !== c);
     saveS2(); renderSettings2();   // 다음 문제부터
@@ -127,6 +136,14 @@ function buildSettings2() {
     S2.degs = box.checked ? [...new Set([...S2.degs, d])].sort((a, b) => a - b) : S2.degs.filter(x => x !== d);
     saveS2(); renderSettings2();
   });
+  // 화성 범위: 세컨더리 이상은 7화음 칩이 있어야 함 — 없으면 그대로 두고 안내 + 7화음 칩에 테두리
+  const setRange = v => {
+    if (v && !S2.cats.includes("7")) { toast(t("earC2Need7")); flash7(); renderSettings2(); return; }
+    S2.range = v; saveS2(); renderSettings2();
+    if (two()) setKeypadMode(S2.range ? "romanExt" : "roman");
+  };
+  $("earC2Range").oninput = e => setRange(+e.target.value);
+  [...$("earC2RangeLabels").children].forEach((el, i) => { el.onclick = () => setRange(i); });
   $("earC2Root").onchange = e => { S2.root = e.target.value; keyChanged2(); };
   $("earC2Mode").onclick = () => { S2.minor = !S2.minor; S2.root = sameRoot(S2.root, S2.minor); keyChanged2(); };
   $("earC2Inv").onchange = e => { S2.inv = e.target.checked; saveS2(); };
@@ -136,7 +153,14 @@ function renderSettings2() {
   $("earC2Root").innerHTML = KEY_ROOTS[S2.minor ? "minor" : "major"].map(r => `<option value="${r}"${r === S2.root ? " selected" : ""}>${r}</option>`).join("");
   $("earC2Mode").textContent = S2.minor ? "minor" : "Major";
   $("earC2Mode").setAttribute("aria-pressed", String(S2.minor));
-  $("earC2Cats").querySelectorAll("[data-c2cat]").forEach(b => { b.checked = S2.cats.includes(b.dataset.c2cat); });
+  $("earC2Range").value = S2.range;
+  $("earC2Range").style.setProperty("--p", `calc(10px + (100% - 20px) * ${S2.range / 5})`);   // 손잡이 가운데까지 채움
+  [...$("earC2RangeLabels").children].forEach((el, i) => el.classList.toggle("on", i === S2.range));
+  $("earC2Cats").querySelectorAll("[data-c2cat]").forEach(b => {
+    b.checked = S2.cats.includes(b.dataset.c2cat);
+    b.closest(".chip").classList.toggle("off", !!S2.range && b.dataset.c2cat === "add9");
+    b.setAttribute("aria-disabled", String(!!S2.range && b.dataset.c2cat === "add9"));
+  });
   $("earC2Degs").querySelectorAll("[data-c2deg]").forEach(b => { b.checked = S2.degs.includes(+b.dataset.c2deg); });
   $("earC2Inv").checked = S2.inv;
   $("earC2TonicEach").checked = S2.tonicEach;
@@ -145,9 +169,17 @@ function renderSettings2() {
 }
 /** 고른 모양으로 낼 수 있는 도수가 고른 칩 중 둘보다 적으면 안내 (6화음·add9만 골랐을 때 — 6화음은 장조 I·II·IV, 단조 I·III·IV·VI) */
 function warn2() {
+  if (S2.range) return "";   // 7화음이 있어 모든 도수에서 나옴
   const can = degsFor(key2(), S2.cats);
   if (can.filter(d => S2.degs.includes(d)).length >= 2) return "";
   return t("earC2WarnCats", { list: can.map(d => ROMAN[d - 1]).join(" · ") });
+}
+/** 7화음 칩에 잠깐 테두리 (화성 범위를 넓히려는데 7화음이 없을 때) */
+function flash7() {
+  const chip = $("earC2Cats").querySelector('[data-c2cat="7"]').closest(".chip");
+  chip.classList.add("flash");
+  chip.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  setTimeout(() => chip.classList.remove("flash"), 1600);
 }
 /** 조를 바꿈 → 저장·화면, 시작한 뒤라면 기준 소리(스케일부터)를 다시 들려주고 새 문제 */
 function keyChanged2() {
@@ -198,6 +230,12 @@ const ascPart = at => chordsPart(ascendingChords(key2()), at, ASC_STEP, 0.9);
 const cadPart = at => chordsPart(cadenceChords(key2()), at, CAD_STEP, 1.6);
 /** 으뜸화음 (1-6-2-5-1의 마지막 코드와 같은 자리) */
 const tonicPart = at => { const c = cadenceChords(key2()).at(-1); return { notes: chordAt(c.bass, c.upper, at, TONIC_DUR), len: TONIC_DUR }; };
+/** 해결 듣기: 문제 코드 → 목적 코드 (위 화음은 가까운 자리로 — nondiatonic.js resolveVoicing) */
+function playResolve() {
+  if (!C.q || C.intro || !C.item?.target) return;
+  const to = resolveVoicing(C.q, C.item.target);
+  play([...chordAt(C.q.bass.midi, C.q.upper.map(n => n.midi), 0, RES_STEP + 0.05), ...chordAt(to.bass, to.upper, RES_STEP, RES_LAST)], RES_STEP + RES_LAST);
+}
 /** 버튼으로 듣는 기준 소리 — 잠그지 않음 (단음과 같음) */
 function playPart(make) { if (C.intro) return; const p = make(0); play(p.notes, p.len); }
 
@@ -237,9 +275,12 @@ function render() {
   $("btnC2Tonic").hidden = !two() || !started;
   $("btnC2Tonic").textContent = "▶ " + (S2.minor ? "Im7" : "IM7");
   $("btnC2Scale").hidden = !two() || !started || C.tries < 1;
-  $("btnC2Cad").hidden = !two() || !started || C.tries !== 1;
+  // 목적 코드가 있는 문제(세컨더리·SubV7·디미니시드)는 [▶ 1-6-2-5] 자리에 [▶ 해결 듣기]
+  const res = !!C.item?.target;
+  $("btnC2Cad").hidden = !two() || !started || C.tries !== 1 || res;
+  $("btnC2Res").hidden = !two() || !started || C.tries !== 1 || !res;
   $("btnC2Dia").hidden = !two() || !started || C.tries < 2;
-  for (const id of ["btnC2Tonic", "btnC2Scale", "btnC2Cad", "btnC2Dia", "btnCArp"]) $(id).disabled = C.intro;
+  for (const id of ["btnC2Tonic", "btnC2Scale", "btnC2Cad", "btnC2Res", "btnC2Dia", "btnCArp"]) $(id).disabled = C.intro;
   $("btnCSubmit").disabled = !asking;
   $("btnCReveal").disabled = !asking;
   $("btnCNext").disabled = !done;
@@ -269,9 +310,9 @@ function render() {
 function newQuestion(intro = false) {
   let q, item = null;
   if (two()) {
-    item = pickDiatonic(key2(), S2, C.item);
+    item = pickInRange(key2(), S2, C.item);
     if (!item) { toast(warn2() || t("earC2NeedDeg")); return false; }
-    q = makeChordOf({ inv: S2.inv, bassLow: Ins.lowest(ctx.inst()) }, item.type, item.root);
+    q = makeChordOf({ inv: S2.inv, bassLow: Ins.lowest(ctx.inst()), fixTens: item.tens }, item.type, item.root);
     q.name = item.name;
   } else q = makeChord({ ...S, bassLow: Ins.lowest(ctx.inst()) }, Math.random, C.q);   // 베이스는 고른 악기가 낼 수 있는 음까지
   Object.assign(C, { q, item, phase: "ask", wrong: null, tries: 0, solved: false, intro: false });
@@ -308,7 +349,7 @@ function skipIntro() {
 
 function submit() {
   if (C.phase !== "ask" || C.intro) return;
-  const r = two() ? judgeDiatonic(answerText(), C.item, key2()) : judgeChord(answerText(), C.q);
+  const r = two() ? judgeDiatonic(answerText(), C.item, key2(), rangeItems(key2(), S2.range)) : judgeChord(answerText(), C.q);
   if (r.error) {
     setFeedback("info", esc(t(ERR_KEY[r.error])));
     return;   // 시도로 치지 않음
@@ -408,6 +449,7 @@ export function initChord1(c) {
   $("btnC2Tonic").onclick = () => playPart(tonicPart);
   $("btnC2Scale").onclick = () => playPart(scalePart);
   $("btnC2Cad").onclick = () => playPart(cadPart);
+  $("btnC2Res").onclick = playResolve;
   $("btnC2Dia").onclick = () => playPart(ascPart);
   $("btnCMine").addEventListener("pointerdown", e => e.preventDefault());   // 눌러도 입력칸의 커서·선택이 그대로 (⌫와 같음)
   $("btnCMine").onclick = playMine;
@@ -432,7 +474,8 @@ export function setChordLevel(lv) {
   level = lv;
   stopSound();
   Object.assign(C, { q: null, item: null, phase: "idle", wrong: null, tries: 0, solved: false, intro: false });
-  if (lv) setKeypadMode(lv === "chord2" ? "roman" : "noRoot");   // 코드 ②는 근음 글자 + Ⅰ Ⅴ, 코드 ①은 근음 글자 없음
+  // 코드 ②는 근음 글자 + Ⅰ Ⅴ(화성 범위를 넓히면 Sub · /도), 코드 ①은 근음 글자 없음
+  if (lv) setKeypadMode(lv === "chord2" ? (S2.range ? "romanExt" : "roman") : "noRoot");
   clearAnswer();
   setFeedback("", "");
   render();
