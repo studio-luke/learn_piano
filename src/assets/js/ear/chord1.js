@@ -9,6 +9,7 @@
 // 코드 ② 흐름 (2026-11-28, 출제·채점은 ear/diatonic.js):
 //   [▶ 시작]·조 바꿈 → 스케일(두 옥타브 유니즌) → 다이아토닉 세븐코드 상행(I~VII~I, 0.5초씩) → 1-6-2-5-1(보이스리딩) → 문제.
 //   다음 문제부터는 "문제마다 기준 코드 재생"이 켜져 있으면 으뜸화음(IM7·Im7) → 문제. 이 기준 소리 동안은 입력을 잠그고 [생략하기]
+//   ([생략하기]는 지금 울리는 묶음만 건너뜀 — 스케일 중이면 다이아토닉 세븐코드부터, 2026-11-29)
 //   도수(IIm7) 또는 코드 이름(Dm7)으로 답, 정답 표시 "Dm7 (IIm7)". 키패드에 Ⅰ Ⅴ, 큰보표에 조표
 //   [▶ IM7](단조 [▶ Im7])은 늘, 한 번 틀리면 [▶ 스케일]·[▶ 1-6-2-5], 두 번 틀리면 [▶ 1-6-2-5]가 [▶ 다이아토닉]으로 바뀜
 //   화성 범위(2026-11-29, ear/nondiatonic.js): 세컨더리부터는 7화음 칩이 꼭 있어야 하고 add9은 흐리게. 목적 코드가 있는 문제는
@@ -46,7 +47,8 @@ let S2 = null;           // 코드 ② 출제 설정 { root, minor, range: 화�
 let keys = null;         // 건반
 // 문제 상태: q 문제(배치까지), item 코드 ②의 표 항목(도수·이름), phase "idle"(시작 전) | "ask"(푸는 중) | "done"(맞힘·정답 확인),
 // wrong 틀린 답 { chord }(마지막 것), tries 틀린 횟수(코드 ② 버튼), solved 맞혔는지, intro 기준 소리(필수 재생) 중 — 입력 잠금, introKey 그때의 안내 문구
-const C = { q: null, item: null, phase: "idle", wrong: null, tries: 0, solved: false, intro: false, introKey: "" };
+// introParts 남은 기준 소리 묶음 [[만드는 함수, 안내 키]] — [생략하기]는 지금 묶음(맨 앞)만 건너뜀 (2026-11-29)
+const C = { q: null, item: null, phase: "idle", wrong: null, tries: 0, solved: false, intro: false, introKey: "", introParts: [] };
 const active = () => level !== null;
 const two = () => level === "chord2";
 
@@ -319,29 +321,38 @@ function newQuestion(intro = false) {
   clearAnswer();
   setFeedback("", "");
   if (two() && (intro || S2.tonicEach)) {
-    // 기준 소리 → 문제 (그동안 잠금). 문제 소리가 시작되면 풀림
-    // 묶음마다 안내 문구를 바꿈: 스케일 → 다이아토닉 세븐코드 → 1-6-2-5-1 (2026-11-28), 다음 문제는 으뜸화음
-    let at = 0;
-    const parts = intro ? [[scalePart, "earPlayingScale"], [ascPart, "earC2PlayingAsc"], [cadPart, "earC2PlayingCad"]] : [[tonicPart, "earC2PlayingTonic"]];
-    const notes = [], marks = [];
-    parts.forEach(([make, msg], i) => { marks.push([at, msg]); const p = make(at); notes.push(...p.notes); at += p.len + (i < parts.length - 1 ? PART_GAP : 0); });
-    at += intro ? 0.7 : 0.5;
-    notes.push(...notesOf(q, at));
-    C.intro = true;
-    C.introKey = marks[0][1];
-    play(notes, at, () => { C.intro = false; render(); });
-    const my = seq;
-    for (const [t0, msg] of marks.slice(1)) timers.push(setTimeout(() => { if (my === seq) { C.introKey = msg; render(); } }, t0 * 1000));
-    render();
+    // 기준 소리 → 문제 (그동안 잠금). 묶음마다 안내 문구를 바꿈: 스케일 → 다이아토닉 세븐코드 → 1-6-2-5-1 (2026-11-28), 다음 문제는 으뜸화음
+    playIntro(intro ? [[scalePart, "earPlayingScale"], [ascPart, "earC2PlayingAsc"], [cadPart, "earC2PlayingCad"]] : [[tonicPart, "earC2PlayingTonic"]]);
     return true;
   }
   render();
   playQuestion();
   return true;
 }
-/** [생략하기]: 남은 기준 소리를 건너뛰고 바로 문제 */
+/**
+ * 기준 소리 묶음들을 이어서 → 문제 (그동안 잠금, 문제 소리가 시작되면 풀림).
+ * 묶음이 바뀔 때마다 C.introParts에서 앞 묶음을 빼서, [생략하기]가 지금 묶음만 건너뛰게
+ */
+function playIntro(parts) {
+  let at = 0;
+  const notes = [], marks = [];
+  parts.forEach(([make], i) => { marks.push(at); const p = make(at); notes.push(...p.notes); at += p.len + (i < parts.length - 1 ? PART_GAP : 0); });
+  at += parts.length > 1 ? 0.7 : 0.5;
+  notes.push(...notesOf(C.q, at));
+  Object.assign(C, { intro: true, introParts: parts.slice(), introKey: parts[0][1] });
+  play(notes, at, () => { C.intro = false; render(); });
+  const my = seq;
+  marks.slice(1).forEach((t0, i) => timers.push(setTimeout(() => {
+    if (my !== seq) return;
+    C.introParts = parts.slice(i + 1); C.introKey = parts[i + 1][1]; render();
+  }, t0 * 1000)));
+  render();
+}
+/** [생략하기]: 지금 울리는 기준 소리 묶음만 건너뛰고 다음 묶음부터 (2026-11-29), 마지막 묶음이면 바로 문제 */
 function skipIntro() {
   if (!C.intro) return;
+  const rest = C.introParts.slice(1);
+  if (rest.length) { playIntro(rest); return; }
   C.intro = false;
   render();
   playQuestion();

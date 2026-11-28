@@ -320,6 +320,8 @@ let listenTok = 0;          // 새로 듣기를 시작하거나 멈추면 +1 →
 let timers = [];
 let refText = "";           // 필수 재생 중의 안내 문구 ("" = 필수 재생 아님, 잠기지 않음)
 let refSkip = false;        // 지금 [생략하기]를 보일지 (스케일·기준음 중에만 — 멜로디 중에는 없음)
+// 필수 재생 중인 묶음들과 지금 울리는 묶음 번호 — [생략하기]는 지금 묶음만 건너뜀 (스케일 중이면 기준음부터, 2026-11-29)
+let curParts = [], curRequired = false, refPart = -1;
 
 /** 스케일 음 목록(at초부터). { notes, end: 끝나는 시각 } */
 function scaleNotes(at) {
@@ -594,6 +596,7 @@ function stopListening() {
  */
 function listen(parts, required = false) {
   stopListening();
+  curParts = parts; curRequired = required;
   const tok = listenTok;
   const notes = [];
   const spans = [];   // 잠그는 동안 바뀌는 안내 [{ start, text, skip: [생략하기]를 보일지 }]
@@ -602,7 +605,7 @@ function listen(parts, required = false) {
   const marks = [];   // 단음 ②: 악보의 "?"가 나타날 때 [{ at, upto: 그때까지 보여 줄 자리 수 }]
   const slotPlays = [];   // 단음 ②: 악보에서 파랗게 칠할 자리와 시각 [{ at, off, slot }]
   const counts = [], tokPlays = [];   // 단음 ③: 카운트인 글자, 악보에서 칠할 토큰
-  for (const p of parts) {
+  for (const [pi, p] of parts.entries()) {
     const seg = p.kind === "scale" ? scaleNotes(at) : p.kind === "tonic" ? tonicNotes(at) : questionNotes(at);
     notes.push(...seg.notes);
     if (p.kind === "question") {
@@ -615,14 +618,14 @@ function listen(parts, required = false) {
       slotPlays.push(...seg.slots);
     } else {
       dots.push(...seg.notes);
-      spans.push({ start: at, text: t(p.kind === "scale" ? "earPlayingScale" : "earPlayingTonic", { key: keyLabel() }), skip: true });
+      spans.push({ start: at, text: t(p.kind === "scale" ? "earPlayingScale" : "earPlayingTonic", { key: keyLabel() }), skip: true, part: pi });
     }
     at = seg.end + GAP;
   }
   const endAt = at - GAP;   // 마지막 소리가 끝나는 시각 (큰 ▶ → ■ 되돌리기, 악기 고르기 다시 켜기에 씀)
   setSounding(true);
   const locking = required && spans.length > 0;
-  if (locking) setRef(spans[0].text, spans[0].skip);   // 소리가 준비되기 전부터 잠금
+  if (locking) setRef(spans[0].text, spans[0].skip, spans[0].part);   // 소리가 준비되기 전부터 잠금
   Ins.play(inst, notes).then(() => {
     if (tok !== listenTok) return;
     if (N.replaying) timers.push(setTimeout(() => { if (tok === listenTok) setReplaying(false); }, endAt * 1000));
@@ -656,16 +659,17 @@ function listen(parts, required = false) {
     }
     if (!locking) return;
     spans.forEach((sp, i) => {
-      if (i) timers.push(setTimeout(() => tok === listenTok && setRef(sp.text, sp.skip), sp.start * 1000));
+      if (i) timers.push(setTimeout(() => tok === listenTok && setRef(sp.text, sp.skip, sp.part), sp.start * 1000));
     });
     timers.push(setTimeout(() => tok === listenTok && setRef(""), unlockAt * 1000));
   });
 }
 
-/** 잠금과 안내 문구 바꾸기 (text가 ""이면 풀림). skip = [생략하기]를 보일지 */
-function setRef(text, skip = false) {
+/** 잠금과 안내 문구 바꾸기 (text가 ""이면 풀림). skip = [생략하기]를 보일지, part = 지금 울리는 묶음 번호(curParts) */
+function setRef(text, skip = false, part = -1) {
   refText = text;
   refSkip = !!text && skip;
+  refPart = part;
   const locked = !!text;
   for (const id of ["keyboard", "earStaff"]) $(id).classList.toggle("locked", locked);
   document.querySelector(".ear-accs").classList.toggle("locked", locked);
@@ -674,8 +678,9 @@ function setRef(text, skip = false) {
   renderNoteButtons();
 }
 
-/** [생략하기]: 필수 재생의 남은 스케일·기준음을 건너뛰고 바로 문제 음 (단음 ②·③은 멜로디 처음부터 — 멜로디 동안은 다시 잠금) */
-$("btnSkip").onclick = () => { if (refSkip) listen([{ kind: "question" }], melodic() || dictation()); };
+/** [생략하기]: 지금 울리는 묶음(스케일 또는 기준음)만 건너뛰고 다음 묶음부터 (2026-11-29 — 전에는 남은 것을 모두 건너뜀).
+ *  문제 음까지 오면 단음 ②·③은 멜로디 처음부터 — 멜로디 동안은 다시 잠금 */
+$("btnSkip").onclick = () => { if (refSkip && refPart >= 0) listen(curParts.slice(refPart + 1), curRequired); };
 
 // 건반·오선지·MIDI로 고른 음 소리 — 앞에 고른 음은 짧게 사라짐 (겹쳐 들리지 않게, 2026-11-25 — ear/instruments.js pick)
 const playPicked = m => Ins.pick(inst, m);
