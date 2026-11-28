@@ -39,14 +39,15 @@ export const CORE_TOP = 72;                    // 텐션 문제의 핵심음은 
 const CLOSE_P = 0.65;                          // 밀집 배치(위 화음이 한 옥타브 안)를 고를 비율 — 놓을 수 있을 때
 
 // 출제할 수 있는 코드 종류 (출제 설정의 칩 묶음 — 사용자 결정 2026-11-25). id는 engine TYPES의 id
+// 묶음 이름·칩 순서는 코드 잡아보기·추론하기·랜덤 코드와 같게 (2026-11-28 통일 — 문구 키도 같은 g_triad · g_seventh · g_other)
 // add9·m(add9)는 2(9)를 3음 바로 아래에 붙여 배치 (add2처럼 — voicings·voiceOne)
 const ADD2 = new Set(["add9", "madd9"]);
 export const GROUPS = [
-  { key: "earCTriads", ids: ["maj", "min", "dim", "aug", "sus4", "sus2"] },
-  { key: "earCSevenths", ids: ["M7", "dom7", "m7", "m7b5", "dim7", "mM7", "7sus4", "aug7", "augM7"] },
-  // 기타화음 (2026-11-28 "6화음"에서 이름을 바꾸고 맨 앞에 (add9)·m(add9) — 처음 꺼짐, add2로 답해도 정답)
+  { key: "g_triad", ids: ["maj", "min", "dim", "aug", "sus4", "sus2"] },
+  { key: "g_seventh", ids: ["M7", "m7", "dom7", "7sus4", "aug7", "dim7", "m7b5", "mM7", "augM7"] },
+  // 기타 화음 (2026-11-28 "6화음"에서 이름을 바꾸고 맨 앞에 (add9)·m(add9) — 처음 꺼짐, add2로 답해도 정답)
   //   6(9)·m6(9)는 2026-11-26 추가 — 정해진 모양(SHAPES)으로만
-  { key: "earCOthers", ids: ["add9", "madd9", "6", "m6", "69", "m69"] },
+  { key: "g_other", ids: ["add9", "madd9", "6", "m6", "69", "m69"] },
 ];
 // 처음 켜짐: 3화음 모두 끔, aug 계열(aug7·augM7)을 뺀 7화음 전부 + 6화음 전부
 export const DEFAULT_TYPES = ["M7", "dom7", "m7", "m7b5", "dim7", "mM7", "7sus4", "6", "m6", "69", "m69"];
@@ -222,8 +223,8 @@ const mod12 = n => ((n % 12) + 12) % 12;
 const pick = (arr, rnd) => arr[Math.floor(rnd() * arr.length)];
 const ACC_TEXT = a => (a > 0 ? "♯" : "♭").repeat(Math.abs(a));
 
-/** 코드 종류의 표준 이름 (근음 뒤에 붙는 글자) — 메이저 3화음은 칩·안내에서 "M"으로 (근음만 쓰면 빈칸이라서) */
-export const typeText = (id, forChip = false) => (id === "maj" && forChip ? "M" : E.BY_ID[id].std[0]);
+/** 코드 종류의 표준 이름 (근음 뒤에 붙는 글자 — 메이저 3화음은 빈칸). 출제 설정 칩은 다른 페이지처럼 엔진 name(Major · minor …)을 씀 (2026-11-28) */
+export const typeText = id => E.BY_ID[id].std[0];
 /** 근음 글자 { l, a } → "B♭" */
 export const rootText = r => E.LET[r.l] + ACC_TEXT(r.a);
 

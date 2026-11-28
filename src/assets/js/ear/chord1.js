@@ -18,7 +18,7 @@ import { t } from "../i18n/index.js";
 import { Engine as E } from "../core/engine.js";
 import { store } from "../common/storage.js";
 import * as Ins from "./instruments.js";
-import { makeChord, makeChordOf, judgeChord, voiceLike, chordName, rootText, typeText, GROUPS, DEFAULT_TYPES } from "./chords.js";
+import { makeChord, makeChordOf, judgeChord, voiceLike, chordName, rootText, GROUPS, DEFAULT_TYPES } from "./chords.js";
 import { pickDiatonic, judgeDiatonic, readAnswer, degsFor, poolOf, shapeDiff, scalePairs, ascendingChords, cadenceChords, CATS, DEFAULT_CATS } from "./diatonic.js";
 import { KEY_ROOTS, signature, otherKey, sameRoot } from "./theory.js";
 import { drawGrand } from "./grand.js";
@@ -70,7 +70,7 @@ const keyLabel2 = () => `${S2.root} ${S2.minor ? "minor" : "Major"}`;
 function buildSettings() {
   $("earCTypes").innerHTML = GROUPS.map(g => `<div class="group"><div class="group-head"><h3 data-i18n="${g.key}">${esc(t(g.key))}</h3>`
     + `<button class="linkbtn" type="button" data-cgroup="${g.key}" data-i18n="groupAll">${esc(t("groupAll"))}</button></div><div class="chips">`
-    + g.ids.map(id => `<label class="chip"><input type="checkbox" data-ctype="${id}"><span>${chipHTML(typeText(id, true))}</span></label>`).join("")
+    + g.ids.map(id => `<label class="chip"><input type="checkbox" data-ctype="${id}"><span>${chipHTML(E.BY_ID[id].name)}</span></label>`).join("")
     + `</div></div>`).join("");
   $("earCTypes").addEventListener("change", e => {
     const box = e.target.closest("[data-ctype]"); if (!box) return;

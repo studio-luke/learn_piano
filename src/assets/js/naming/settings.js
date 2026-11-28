@@ -51,7 +51,7 @@ export function replaceSettings(remote) {
 }
 
 // 출제 설정 묶음 (화면에 이 순서대로). 텐션 코드 묶음은 없음
-const GROUPS = ["triad", "sus", "seventh", "sixth", "add"];
+const GROUPS = ["triad", "seventh", "other"];   // 2026-11-28 네 페이지 통일 (텐션 코드는 이 페이지에 없음)
 const allWhite = () => Engine.WHITE.every(i => S.bases[i]);
 
 let onChange = () => {};

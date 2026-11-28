@@ -37,7 +37,8 @@ export const DEFAULTS = {
 export const S = structuredClone(DEFAULTS);
 
 // 출제 설정 묶음 (화면에 이 순서대로). note: 묶음 아래 안내 문구가 있는지
-const GROUPS = [{ id: "triad" }, { id: "sus" }, { id: "seventh" }, { id: "sixth" }, { id: "add" }, { id: "tension", note: true }];
+// 칩 묶음 (2026-11-28 네 페이지 통일 — sus는 3화음에, 6화음·add는 기타 화음으로)
+const GROUPS = [{ id: "triad" }, { id: "seventh" }, { id: "other" }, { id: "tension", note: true }];
 
 /** 예전 설정 고치기: 옵션 A(흰 건반 베이스만)는 2026-11-05에 없어지고 옵션 B의 "흰 건반" 버튼이 됨 */
 export function migrate(o) {

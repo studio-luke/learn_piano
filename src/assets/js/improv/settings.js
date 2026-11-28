@@ -90,7 +90,7 @@ function sameRoot(name, minor) {
 const rootsInOrder = minor => [...KEY_NAMES[minor ? "minor" : "major"]].sort((a, b) => pcOfName(a) - pcOfName(b));
 
 // 출제 설정 묶음 (화면에 이 순서대로 — 랜덤 코드 연습과 같음)
-const GROUPS = ["triad", "sus", "seventh", "sixth", "add", "tension"];
+const GROUPS = ["triad", "seventh", "other", "tension"];
 const allWhite = () => Engine.WHITE.every(i => S.bases[i]);
 
 /** 출제 설정 카드 만들기 (한 번). 바뀐 설정은 이미 보이는 "다음 코드"가 아니라 그다음 코드부터 적용 — 페이지가 따로 할 일 없음 */

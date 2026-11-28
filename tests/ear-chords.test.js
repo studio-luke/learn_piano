@@ -322,7 +322,7 @@ test("ear chords: 7sus4(♭13) only as ♭7–4–♭13 with inversions; slash c
 
 test("ear chords: (add9)·m(add9) — 2 right under the 3rd, add2 accepted, in the Other chords group", async () => {
   const { makeChord, judgeChord, GROUPS } = await import("../src/assets/js/ear/chords.js");
-  assert.deepEqual(GROUPS.find(g => g.key === "earCOthers").ids.slice(0, 2), ["add9", "madd9"]);
+  assert.deepEqual(GROUPS.find(g => g.key === "g_other").ids.slice(0, 2), ["add9", "madd9"]);
   for (const type of ["add9", "madd9"]) for (const inv of [false, true]) {
     for (let i = 0; i < 300; i++) {
       const q = makeChord({ types: [type], inv, tens: false, slash: false });
