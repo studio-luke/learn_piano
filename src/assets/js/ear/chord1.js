@@ -13,7 +13,7 @@
 //   [▶ IM7](단조 [▶ Im7])은 늘, 한 번 틀리면 [▶ 스케일]·[▶ 1-6-2-5], 두 번 틀리면 [▶ 1-6-2-5]가 [▶ 다이아토닉]으로 바뀜
 // 오답 안내 세분화 (2026-11-28 사용자 요청): 코드 ①은 3·6·7화음·텐션이 다를 때, 코드 ②는 근음(맞음·더 높음/낮음)·다이아토닉 여부도
 // 출제·채점은 ear/chords.js(배치)·ear/diatonic.js(코드 ②), 큰보표는 ear/grand.js, 건반은 ear/chord-keys.js
-import { $, esc, toast, chipHTML } from "../common/dom.js";
+import { $, esc, toast, chipHTML, chordHTML } from "../common/dom.js";
 import { t } from "../i18n/index.js";
 import { Engine as E } from "../core/engine.js";
 import { store } from "../common/storage.js";
@@ -214,6 +214,8 @@ function playMine() {
 }
 
 // ---------- 화면 ----------
+/** 코드 이름 HTML: (add9)·m(add9)는 괄호 부분을 윗첨자로 (2026-11-28 사용자 요청 — 출제 설정 칩과 같은 모양), 그 밖은 글자 그대로 */
+const nameHTML = (name, type) => (type === "add9" || type === "madd9" ? chordHTML(name) : esc(name));
 function setFeedback(kind, html) {
   const fb = $("earCFeedback");
   fb.className = "feedback" + (kind ? " " + kind : "");
@@ -312,7 +314,7 @@ function submit() {
   const name = two() ? answerLabel(C.item) : C.q.name;
   if (r.correct) {
     C.phase = "done"; C.solved = true;
-    setFeedback("ok", t("earRight", { name: esc(name) }));
+    setFeedback("ok", t("earRight", { name: two() ? esc(name) : nameHTML(name, C.q.type) }));
     render();
     playQuestion();   // 맞히면 문제 소리를 한 번 더 (▶ 다시 듣기와 같은 소리, 2026-11-25 사용자 요청)
     ctx.revealNextButton();
@@ -327,7 +329,7 @@ function submit() {
     // 코드 ①: 3·6·7화음이 다르거나 텐션만 다르면 덧붙임 (근음은 문제에 보여 주므로 근음 안내는 없음)
     const d = shapeDiff(r.chord, C.q);
     const more = d === "tension" ? t("earCTen") : d ? t("earCShape" + d) : "";
-    setFeedback("no", esc(t("earCWrong", { name: chordName(r.chord) })) + (more ? " " + esc(more) : ""));
+    setFeedback("no", t("earCWrong", { name: nameHTML(chordName(r.chord), r.chord.type) }) + (more ? " " + esc(more) : ""));
   }
   render();
 }
@@ -335,7 +337,7 @@ function submit() {
 function reveal() {
   if (C.phase !== "ask" || C.intro) return;
   C.phase = "done";
-  setFeedback("info", t("earReveal", { name: esc(two() ? answerLabel(C.item) : C.q.name) }));
+  setFeedback("info", t("earReveal", { name: two() ? esc(answerLabel(C.item)) : nameHTML(C.q.name, C.q.type) }));
   render();
   playQuestion();   // 정답 확인도 문제 소리를 한 번 더
   ctx.revealNextButton();

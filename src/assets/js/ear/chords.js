@@ -39,10 +39,14 @@ export const CORE_TOP = 72;                    // 텐션 문제의 핵심음은 
 const CLOSE_P = 0.65;                          // 밀집 배치(위 화음이 한 옥타브 안)를 고를 비율 — 놓을 수 있을 때
 
 // 출제할 수 있는 코드 종류 (출제 설정의 칩 묶음 — 사용자 결정 2026-11-25). id는 engine TYPES의 id
+// add9·m(add9)는 2(9)를 3음 바로 아래에 붙여 배치 (add2처럼 — voicings·voiceOne)
+const ADD2 = new Set(["add9", "madd9"]);
 export const GROUPS = [
   { key: "earCTriads", ids: ["maj", "min", "dim", "aug", "sus4", "sus2"] },
   { key: "earCSevenths", ids: ["M7", "dom7", "m7", "m7b5", "dim7", "mM7", "7sus4", "aug7", "augM7"] },
-  { key: "earCSixths", ids: ["6", "m6", "69", "m69"] },   // 6(9)·m6(9)는 2026-11-26 추가 — 정해진 모양(SHAPES)으로만
+  // 기타화음 (2026-11-28 "6화음"에서 이름을 바꾸고 맨 앞에 (add9)·m(add9) — 처음 꺼짐, add2로 답해도 정답)
+  //   6(9)·m6(9)는 2026-11-26 추가 — 정해진 모양(SHAPES)으로만
+  { key: "earCOthers", ids: ["add9", "madd9", "6", "m6", "69", "m69"] },
 ];
 // 처음 켜짐: 3화음 모두 끔, aug 계열(aug7·augM7)을 뺀 7화음 전부 + 6화음 전부
 export const DEFAULT_TYPES = ["M7", "dom7", "m7", "m7b5", "dim7", "mM7", "7sus4", "6", "m6", "69", "m69"];
@@ -324,10 +328,16 @@ function voicings(tones, bass, { typeId, tension }) {
       const d = v[i].midi - v[i - 1].midi;
       if (d >= 10 || (d >= 8 && i > 1)) return false;
     }
+    // add9·m(add9): 2(9)는 3음 바로 아래에 붙여서(온음 — 단조는 반음) — add2처럼 (2026-11-28 사용자 결정)
+    if (ADD2.has(typeId)) {
+      const i = v.findIndex(n => degOf(n.tone) === 9);
+      if (i < 0 || v[i + 1]?.tone.deg !== 3 || v[i + 1].midi - v[i].midi > 2) return false;
+    }
     const low = v[0];
     // 맨 아래 텐션(aug의 ♯5 포함)은 베이스(E2보다 낮으면 한 옥타브 위 베이스)에서 한 옥타브 이상
     const ref = bass < REF_BASS ? bass + 12 : bass;
-    if (tensionLike(low.tone) && low.midi - ref < 12) return false;
+    // (add9)·m(add9)의 9(2)도 텐션처럼 셈 — 베이스 바로 위에 붙으면 뭉개져서
+    if ((tensionLike(low.tone) || (ADD2.has(typeId) && degOf(low.tone) === 9)) && low.midi - ref < 12) return false;
     if (tension) {
       const core = v.filter(n => isCore(n.tone, typeId));
       if (core.some(n => n.midi >= CORE_TOP)) return false;
@@ -444,6 +454,7 @@ function voiceOne(s, type, rootPc, root, bassIn, rnd) {
     // 자리바꿈 꺼짐: 기본형만 — 구성음 순서(1 3 5 7 텐션)대로 바로 위에 하나씩 쌓은 밀집 배치 (2026-11-25 사용자 요청).
     // 텐션이 있으면 근음은 베이스만 내고 3음부터 쌓음(5음은 남김), 위쪽 끝은 STACK_HIGH까지 — 3음이 어느 음이든 다 들어가게
     tones = dropSus5(tens.length ? all.filter(t => t.deg !== 1) : all, type, tens);
+    if (ADD2.has(type)) tones = [tones[0], tones[3], tones[1], tones[2]];   // add9·m(add9): 1 · 2 · 3 · 5 (2가 3음 바로 아래)
     st = rootPosition(tones, bassMidi, all[0], tens.length ? STACK_HIGH : UPPER_HIGH, rnd);
     if (!st) return null;
   } else {

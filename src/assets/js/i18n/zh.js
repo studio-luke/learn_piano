@@ -517,6 +517,7 @@ export default {
   earCTriads: "三和弦",
   earCSevenths: "七和弦",
   earCSixths: "六和弦",
+  earCOthers: "其他和弦",
   earCInv: "允许转位",
   earCInvSub: "上方和弦的排列顺序会变化（低音不变）",
   earCNeedType: "请至少选择一种和弦类型。",

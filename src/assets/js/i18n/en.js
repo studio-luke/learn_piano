@@ -517,6 +517,7 @@ export default {
   earCTriads: "Triads",
   earCSevenths: "Seventh chords",
   earCSixths: "Sixth chords",
+  earCOthers: "Other chords",
   earCInv: "Allow inversions",
   earCInvSub: "The upper voices are stacked in different orders (the bass stays the same)",
   earCNeedType: "Choose at least one chord type.",

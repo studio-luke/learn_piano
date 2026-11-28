@@ -140,7 +140,9 @@ test("ear chords: tensions follow the engine rules; with inversions the upper vo
       // 자리바꿈 꺼짐: 기본형 — 구성음 순서(1 3 5 7 텐션)대로 위로. 텐션이 있으면 근음은 베이스만(5음은 남김), G♯5까지 (2026-11-25 사용자 요청)
       const want = E.tonesFor(q.type, q.root, q.tens).tones.filter(t => (!q.tens.length || t.deg !== 1) && !(E.susB13(q) && t.deg === 5));
       assert.ok(q.upper.at(-1).midi <= (q.tens.length ? C.STACK_HIGH : C.UPPER_HIGH), q.name);
-      assert.deepStrictEqual(q.upper.map(n => mod12(n.midi)), want.map(t => t.pc), q.name);
+      // (add9)·m(add9)는 1 · 2 · 3 · 5 (2가 3음 바로 아래 — 2026-11-28)
+      const order = ["add9", "madd9"].includes(q.type) ? [want[0], want[3], want[1], want[2]] : want;
+      assert.deepStrictEqual(q.upper.map(n => mod12(n.midi)), order.map(t => t.pc), q.name);
       for (let k = 1; k < q.upper.length; k++) assert.ok(q.upper[k].midi - q.upper[k - 1].midi < 12, `${q.name}: stacked`);
     } else {
       // 베이스 바로 위: 코드 음이거나, 베이스(E2보다 낮으면 한 옥타브 위 베이스)에서 한 옥타브 이상 떨어진 텐션
@@ -316,4 +318,20 @@ test("ear chords: 7sus4(♭13) only as ♭7–4–♭13 with inversions; slash c
   do q = C.makeChord({ types: ["maj"], inv: false, slash: true }); while (!q.slash || mod12(q.bass.midi - q.rootPc) !== 10);
   assert.ok(C.judgeChord("", q).correct && C.judgeChord("7", q).correct);
   assert.strictEqual(C.judgeChord("M7", q).correct, false);
+});
+
+test("ear chords: (add9)·m(add9) — 2 right under the 3rd, add2 accepted, in the Other chords group", async () => {
+  const { makeChord, judgeChord, GROUPS } = await import("../src/assets/js/ear/chords.js");
+  assert.deepEqual(GROUPS.find(g => g.key === "earCOthers").ids.slice(0, 2), ["add9", "madd9"]);
+  for (const type of ["add9", "madd9"]) for (const inv of [false, true]) {
+    for (let i = 0; i < 300; i++) {
+      const q = makeChord({ types: [type], inv, tens: false, slash: false });
+      const k = q.upper.findIndex(n => n.deg === 9);
+      assert.ok(k >= 0 && q.upper[k + 1]?.deg === 3 && q.upper[k + 1].midi - q.upper[k].midi <= 2, q.upper.map(n => n.name).join(" "));
+      if (!inv) assert.deepEqual(q.upper.map(n => n.deg), [1, 9, 3, 5]);
+      const m = type === "madd9" ? "m" : "";
+      for (const a of [m + "add2", m + "add9", m + "(add9)", m + "(add2)"]) assert.equal(judgeChord(a, q).correct, true, a);
+      assert.equal(judgeChord(m, q).correct, false);
+    }
+  }
 });

@@ -518,6 +518,7 @@ export default {
   earCTriads: "3화음",
   earCSevenths: "7화음",
   earCSixths: "6화음",
+  earCOthers: "기타화음",
   earCInv: "자리바꿈 허용",
   earCInvSub: "위 화음의 쌓는 순서가 달라져요 (베이스는 그대로)",
   earCNeedType: "코드 종류를 하나 이상 골라 주세요.",

@@ -517,6 +517,7 @@ export default {
   earCTriads: "三和音",
   earCSevenths: "セブンスコード",
   earCSixths: "シックスコード",
+  earCOthers: "その他の和音",
   earCInv: "転回形を許可",
   earCInvSub: "上の和音の積み方が変わります（ベースはそのまま）",
   earCNeedType: "コードの種類を1つ以上選んでください。",
