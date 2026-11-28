@@ -4,8 +4,8 @@
 // 만드는 방법 (규칙 기반 확률):
 //   1) 조(키)를 고르고, 그 난이도에서 쓸 수 있는 코드를 "역할"(로마숫자)로 펼침 — 다이아토닉, (난이도 2) 세컨더리 도미넌트·II-minor,
 //      (3) 디미니시드·SubV7·서브도미넌트 마이너, (4) 모달 인터체인지
-//      난이도 (2026-11-12·13 사용자 결정): 0 다이아토닉만·분수코드 없음·V7sus4 없음 / 1 + V7sus4·분수코드 / 2 + 세컨더리·II-minor, add 코드 없음 /
-//      3 + dim7(단조 VII°7 포함)·SubV7과 그 Related II·Extended Dominant·서브도미넌트 마이너(장조)·유사 5도 / 4 + 모달 인터체인지·7alt /
+//      난이도 (2026-11-12·13 사용자 결정): 0 다이아토닉만·분수코드 없음·V7sus4 없음 / 1 + V7sus4·분수코드 / 2 + 세컨더리·II-minor·단조 IV7·VIm7(♭5)(2026-11-28), add 코드 없음 /
+//      3 + dim7(단조 VII°7 포함)·SubV7과 그 Related II·Extended Dominant·서브도미넌트 마이너(장조, ♭VII7sus4 포함)·유사 5도 / 4 + 모달 인터체인지·7alt /
 //      5 + 다른 키로 전조(keyPlan — 2026-11-14) / 6 조성 없이 — 화성학적 해석(B)과 음의 움직임(A)을 섞은 점수(attempt6 — 2026-11-14)
 //   2) 1마디 첫 코드부터 한 자리씩: 다음 후보마다 점수 = 기능 화성 점수 × 박 위치 × 그 밖의 규칙, 점수를 "온도"로 확률로 바꿔 하나 고름
 //   3) 코드 개연성(1~3)에 따라 대중적 패턴을 통째로 끼워 넣음
@@ -50,7 +50,12 @@ const DIA_MINOR = [
   ["V", 5, 0, [["dom7", 1]], "D"], ["Vsus", 5, 0, [["7sus4", 1]], "D"], ["v", 5, 0, [["m7", 0.9], ["min", 0.1]], "D"],
   ["bVI", 6, 0, [["M7", 0.85], ["6", 0.1], ["maj", 0.05]], "S"],
   ["bVII", 7, 0, [["dom7", 1]], "D"], ["viio", 7, 1, [["dim7", 1]], "D"],
+  // 가락단음계(도리안)의 IV7 · VIm7(♭5) — 난이도 2부터 다이아토닉 (2026-11-28 사용자 결정, 전에는 난이도 4의 모달 인터체인지).
+  //   IV7은 도미넌트 해결 규칙을 따르지 않는 서브도미넌트(Am – D7 도리안 반복), 텐션은 전처럼 리디안 도미넌트(9·♯11·13)
+  ["IV7", 4, 0, [["dom7", 1]], "S"], ["vi7b5", 6, 1, [["m7b5", 1]], "S"],
 ];
+/** 단조 다이아토닉 중 자연단음계 밖(도리안)의 코드 — 나오는 난이도와 코드스케일 */
+const DORIAN_DIA = { IV7: { level: 2, lyd: true, modalDom: true }, vi7b5: { level: 2 } };
 
 // 다이아토닉끼리의 기능 화성 점수 (행 = 지금, 열 = 다음 — docs §2, 2026-11-13 사용자 조정). Vsus는 V와 같은 줄·칸.
 // V(·단조 ♭VII) 줄은 도미넌트 규칙(transition)이 대신해서 쓰지 않음 — 반대 조 표로 빌린 코드 점수를 낼 때만 씀
@@ -62,16 +67,20 @@ const TABLE_MAJOR = {
   V: { I: 10, II: 1, III: 2, IV: 3, VI: 6 },
   VI: { I: 3, II: 8, III: 5, IV: 7, V: 3 },
 };
+// IV7 · VIm7(♭5) 줄·칸 (2026-11-28 사용자 결정): IV7은 iv의 3분의 1쯤, VIm7(♭5)는 ♭VI의 4분의 1쯤 나오게.
+//   VIm7(♭5)는 베이스가 반음씩 내려가는 Am – F♯m7(♭5) – FM7 – E7을 생각한 점수
 const TABLE_MINOR = {
-  i: { ii: 4, bIII: 5, iv: 7, V: 6, v: 3, bVI: 6, bVII: 3, viio: 2 },
-  ii: { i: 1, bIII: 4, iv: 3, V: 10, v: 1, bVI: 4, bVII: 3, viio: 2 },
-  bIII: { i: 1, ii: 3, iv: 5, V: 1, v: 3, bVI: 6, bVII: 2, viio: 1 },
-  iv: { i: 4, ii: 3, bIII: 3, V: 7, v: 3, bVI: 4, bVII: 6, viio: 3 },
+  i: { ii: 4, bIII: 5, iv: 7, V: 6, v: 3, bVI: 6, bVII: 3, viio: 2, IV7: 3, vi7b5: 3 },
+  ii: { i: 1, bIII: 4, iv: 3, V: 10, v: 1, bVI: 4, bVII: 3, viio: 2, IV7: 1 },
+  bIII: { i: 1, ii: 3, iv: 5, V: 1, v: 3, bVI: 6, bVII: 2, viio: 1, IV7: 1, vi7b5: 2 },
+  iv: { i: 4, ii: 3, bIII: 3, V: 7, v: 3, bVI: 4, bVII: 6, viio: 3, vi7b5: 2 },
   V: { i: 10, bIII: 1, iv: 1, bVI: 6, viio: 2 },
-  v: { i: 4, ii: 1, bIII: 2, iv: 5, bVI: 5, bVII: 3 },
-  bVI: { i: 3, ii: 5, bIII: 3, iv: 3, V: 6, v: 2, bVII: 5, viio: 2 },
+  v: { i: 4, ii: 1, bIII: 2, iv: 5, bVI: 5, bVII: 3, IV7: 2 },
+  bVI: { i: 3, ii: 5, bIII: 3, iv: 3, V: 6, v: 2, bVII: 5, viio: 2, IV7: 1 },
   bVII: { i: 3, ii: 1, bIII: 9, iv: 1, V: 1, bVI: 2 },
   viio: { i: 9, bIII: 1, V: 2, bVI: 1 },
+  IV7: { i: 6, V: 4, bVII: 3, iv: 2, bVI: 1, vi7b5: 2 },
+  vi7b5: { bVI: 6, V: 5, i: 3, iv: 2, bVII: 2 },
 };
 const DEG_ID = { major: [, "I", "II", "III", "IV", "V", "VI"], minor: [, "i", "ii", "bIII", "iv", "V", "bVI", "bVII"] };
 /** 도수(1~7)로 표 점수 — 빌린 코드를 반대 조 표로 잴 때 */
@@ -85,6 +94,8 @@ const SDM_MAJOR = [
   ["iv", 5, 4, [["m7", 0.6], ["m6", 0.3], ["mM7", 0.1]], "aeolian", 0.4],   // IV-M7은 이 4도 자리에서만 단독으로 (사용자 결정)
   ["bVI", 8, 6, [["M7", 0.9], ["6", 0.1]], "aeolian", 0.4],
   ["bVII7", 10, 7, [["dom7", 1]], "aeolian", 0.4, { modalDom: true }],
+  // ♭VII7sus4: ♭VII7과 같은 자리, I로 풀림, ♭VII7의 절반 (2026-11-28 사용자 결정). 다음 코드는 ♭VII7과 같고 + ♭VII7(sus4가 풀림)
+  ["bVII7sus4", 10, 7, [["7sus4", 1]], "aeolian", 0.2, { modalDom: true }],
   ["bII", 1, 2, [["M7", 1]], "phrygian", 0.4],
   ["ii7b5", 2, 2, [["m7b5", 1]], "aeolian", 0.4],
 ];
@@ -105,9 +116,8 @@ const MODAL_MINOR = [
   ["PicI", 0, 1, [["M7", 0.9], ["6", 0.1]], "ionian", 0.4],
   ["IIm", 2, 2, [["m7", 1]], "ionian", 0.4],
   ["IVM", 5, 4, [["M7", 1]], "ionian", 0.4],
-  ["IV7", 5, 4, [["dom7", 1]], "dorian", 0.4, { modalDom: true }],
   ["bII", 1, 2, [["M7", 1]], "phrygian", 0.4],
-  ["vi7b5", 9, 6, [["m7b5", 1]], "dorian", 0.4],
+  // IV7 · VIm7(♭5)는 2026-11-28부터 단조 다이아토닉(DIA_MINOR, 난이도 2부터)이라 여기서 뺌
   ["bVIIm7", 10, 7, [["m7", 1]], "phrygian", 0.5, { own: true }],   // ♭VII7의 절반
   ["bIIIm7", 3, 3, [["m7", 1]], "locrian", 0.12],
   ["bVM7", 6, 5, [["M7", 1]], "locrian", 0, { fixed: 0.3 }],
@@ -121,6 +131,7 @@ const ROWS = {
   iv: { I: 6, V: 4, bVII7: 4 },
   bVI: { bVII7: 5, V: 4, I: 3 },
   bVII7: { I: 8, bIII: 2, iv: 1, bVI: 1 },
+  bVII7sus4: { bVII7: 6, I: 8, bIII: 2, iv: 1, bVI: 1 },
   bII: { I: 6, V: 3 },
   ii7b5: { V: 10, "subv/I": 2 },
   IV7: { I: 6, bVII7: 3, iv: 2 },
@@ -129,7 +140,9 @@ const ROWS = {
   bIIIm7: { bVI7: 6, IV: 4, iv: 4, II: 4, ii7b5: 3, bII: 3, "V/V": 2.5, "subv/I": 2, I: 2, V: 1.5, VI: 0.5 },
   bVM7: { iv: 5, IV: 4, IV7: 2.5, I: 2, V: 2, "V/III": 1.5, bVI7: 1.2, "ii/subv/I": 1.2, bIIIm7: 1 },
 };
-const ALIAS_MINOR = { I: "i", II: "ii", ii7b5: "ii", IV: "IV7", bVI7: "bVI", bVII7: "bVII", im: "i", VI: null, "V/III": null, "subv/I": "subv/i", "ii/subv/I": "ii/subv/i" };
+// ♭VII7 다음 칸에는 ♭VII7sus4를 절반으로 (아래 줄) — 단조에는 ♭VII7sus4가 없음(null)
+for (const row of Object.values(ROWS)) if (row.bVII7 != null && row.bVII7sus4 == null) row.bVII7sus4 = row.bVII7 / 2;
+const ALIAS_MINOR = { bVII7sus4: null, I: "i", II: "ii", ii7b5: "ii", IV: "IV7", bVI7: "bVI", bVII7: "bVII", im: "i", VI: null, "V/III": null, "subv/I": "subv/i", "ii/subv/I": "ii/subv/i" };
 /** 단조용 ROWS (같은 다음 코드가 둘이면 높은 쪽) */
 const rowsFor = minor => {
   if (!minor) return ROWS;
@@ -156,8 +169,11 @@ export function buildRoles(key, level) {
   for (let [id, deg, alt, types, fn] of key.minor ? DIA_MINOR : DIA_MAJOR) {
     if (id === "Vsus" && level < 1) continue;   // V7sus4는 난이도 1부터
     if (id === "viio" && level < 3) continue;   // dim7은 난이도 3부터 (단조 VII°7도)
+    const dor = key.minor && DORIAN_DIA[id];
+    if (dor && level < dor.level) continue;      // 단조 IV7 · VIm7(♭5)는 난이도 2부터
     types = level >= 2 ? withoutAdd(types) : withoutLate(types);
-    roles.push({ id, root: spell(tonic, sc[deg - 1] + alt, deg), types, kind: "dia", fn, sus: id === "Vsus", weak: id === "v" });
+    roles.push({ id, root: spell(tonic, sc[deg - 1] + alt, deg), types, kind: "dia", fn, sus: id === "Vsus", weak: id === "v",
+      ...(dor ? { dorian: true, lyd: !!dor.lyd, modalDom: !!dor.modalDom } : {}) });
   }
   const byId = Object.fromEntries(roles.map(r => [r.id, r]));
   // 도미넌트가 해결할 곳 (다이아토닉 V → I, Vsus → I, ♭VII7 → ♭III, VII°7 → i)
@@ -215,12 +231,13 @@ export function buildRoles(key, level) {
   return withDeg(roles, key);
 }
 
-/** 역할마다 도수(1~7, 으뜸음에서 글자 거리)와 코드스케일(다이아토닉은 조의 음계) */
+/** 역할마다 도수(1~7, 으뜸음에서 글자 거리)와 코드스케일(다이아토닉은 조의 음계, 단조 IV7 · VIm7(♭5)는 도리안) */
 function withDeg(roles, key) {
   const scale = new Set((key.minor ? MINOR : MAJOR).map(x => (Engine.pcOf(key.l, key.a) + x) % 12));
+  const dorian = new Set(MODES.dorian.map(x => (Engine.pcOf(key.l, key.a) + x) % 12));
   for (const r of roles) {
     r.deg = ((r.root.l - key.l + 7) % 7) + 1;
-    if (r.kind === "dia") r.scale = scale;
+    if (r.kind === "dia") r.scale = r.dorian ? dorian : scale;
   }
   return roles;
 }
@@ -359,7 +376,7 @@ const PATTERNS = {
     { name: "sec-chain", seq: ["I", "V/VI", "VI", "V/V", "V"], level: 2 },
     // 난이도 3 (2026-11-13): 플라갈 마이너 · 백도어 · Extended · II – SubV – I
     { name: "plagal-minor", seq: ["IV", "iv", "I"], level: 3 },
-    { name: "backdoor", seq: [["iv", "m7"], "bVII7", "I"], level: 3 },
+    { name: "backdoor", seq: [["iv", "m7"], "bVII7", "I"], level: 3, alt: { seq: [["iv", "m7"], "bVII7sus4", "I"], w: 1 / 3 } },   // 가끔 ♭VII7sus4 (2026-11-28)
     { name: "extended", seq: ["V/VI", "V/II", "V/V", "V", "I"], level: 3 },
     { name: "2-subV-1", seq: ["II", "subv/I", "I"], level: 3 },
     // 난이도 4: 믹솔리디안 · 에올리안 종지
@@ -1011,7 +1028,8 @@ function attempt(o, slots, rnd, fits) {
       if (longest > 2 && rnd() >= DIA_DECAY ** (longest - 2)) continue;
     }
     used.push(p.name);
-    p.seq.forEach((it, j) => { out[start + j] = { pattern: p.name, item: Array.isArray(it) ? it : [it] }; });
+    const seq = p.alt && rnd() < p.alt.w ? p.alt.seq : p.seq;   // 같은 패턴의 다른 모양 (백도어의 ♭VII7sus4)
+    seq.forEach((it, j) => { out[start + j] = { pattern: p.name, item: Array.isArray(it) ? it : [it] }; });
   }
 
   // 같은 코드 반복 자리 (위 REPEAT_ODDS) — 패턴이 정하지 않은 자리 중에서

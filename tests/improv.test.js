@@ -291,6 +291,28 @@ test("improv grammar: level 3 adds SubV7 (+ related II) and subdominant minor in
   assert.ok(chordsOf(await progs({ level: 1 }, 600)).some(c => c.q.role === "v" && c.q.type === "m7"), "단조 Vm7");
 });
 
+test("improv grammar: minor IV7 · VIm7(♭5) are diatonic from level 2 (no longer modal); ♭VII7sus4 sits with ♭VII7 in major from level 3 (2026-11-28)", async () => {
+  const { buildRoles } = await import("../src/assets/js/improv/grammar.js");
+  const Am = { l: 5, a: 0, minor: true }, C = { l: 0, a: 0, minor: false };
+  const find = (key, level, id) => buildRoles(key, level).filter(r => r.id === id);
+  assert.strictEqual(find(Am, 1, "IV7").length + find(Am, 1, "vi7b5").length, 0, "난이도 1에는 없음");
+  for (const level of [2, 4]) {
+    const [d7] = find(Am, level, "IV7"), [f] = find(Am, level, "vi7b5");
+    assert.ok(find(Am, level, "IV7").length === 1 && d7.kind === "dia" && d7.root.name === "D" && d7.types[0][0] === "dom7" && d7.lyd, "난이도 " + level + " IV7");
+    assert.ok(find(Am, level, "vi7b5").length === 1 && f.kind === "dia" && f.root.name === "F♯" && f.types[0][0] === "m7b5", "난이도 " + level + " VIm7(♭5)");
+    assert.ok(d7.scale.has(6), "IV7 위는 도리안(F♯)");
+  }
+  assert.strictEqual(find(C, 2, "bVII7sus4").length, 0);
+  const [sus] = find(C, 3, "bVII7sus4");
+  assert.ok(sus && sus.kind === "sdm" && sus.root.name === "B♭" && sus.types[0][0] === "7sus4");
+  assert.strictEqual(find(Am, 4, "bVII7sus4").length, 0, "단조에는 없음");
+  // 실제 진행에 나오는지
+  const two = chordsOf(await progs({ level: 2 }, 600));
+  assert.ok(two.some(c => c.q.role === "IV7") && two.some(c => c.q.role === "vi7b5"), "단조 IV7 · VIm7(♭5)");
+  const three = chordsOf(await progs({ level: 3 }, 600));
+  assert.ok(three.some(c => c.q.role === "bVII7sus4" && c.q.type === "7sus4"), "♭VII7sus4");
+});
+
 test("improv grammar: level 5 modulates — bar 1 and bar 8 in the first key, one or two other keys in between, never to the relative key, by pivot / new V7·II / direct (2026-11-14)", async () => {
   const { generateGrammar, strong } = await import("../src/assets/js/improv/grammar.js");
   const { Engine } = await import("../src/assets/js/core/engine.js");
@@ -382,7 +404,8 @@ test("improv grammar: slash chords come from the bass line — passing, same cho
           assert.ok(q.tones.some(t => t.pc === q.bassPc), "베이스는 구성음 " + q.symbol);   // Am7(♭5)/E 같은 버그 (2026-11-13)
           if (/sus/.test(q.type)) assert.notStrictEqual(q.invKind, "3", q.symbol);
           if (q.invKind === "b7") assert.ok(nx.bassPc === q.bassPc || [1, 2].includes(iv(nx.bassPc, q.bassPc)), "7음 베이스는 아래로 " + q.symbol + " → " + nx.symbol);
-          if (q.invKind === "3" && ["dom7", "dom9", "dom13"].includes(q.type) && !["sdm", "modal"].includes(q.kind)) assert.strictEqual(iv(q.bassPc, nx.bassPc), 1, "이끔음 베이스는 반음 위로 " + q.symbol + " → " + nx.symbol);
+          // 단조 IV7(도리안, 2026-11-28부터 다이아토닉)은 모달 IV7처럼 이끔음이 아님
+          if (q.invKind === "3" && ["dom7", "dom9", "dom13"].includes(q.type) && !["sdm", "modal"].includes(q.kind) && q.role !== "IV7") assert.strictEqual(iv(q.bassPc, nx.bassPc), 1, "이끔음 베이스는 반음 위로 " + q.symbol + " → " + nx.symbol);
         }
         if (q.slash === "hybrid" && level === 1) assert.ok(/\//.test(q.symbol) && q.kind === "dia" && q.role === "Vsus", "난이도 1 하이브리드는 V7sus4 자리의 IV/V만 " + q.symbol);
       });

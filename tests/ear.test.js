@@ -295,10 +295,15 @@ test("ear level 3 harmony: progressions use only the allowed 7th-chord types, ch
     else assert.ok(p.some(c => c.chromatic), "조 밖 음을 허용하면 조 밖 코드가 하나 이상");
     assert.ok(p.every(c => c.type !== "mM7" || c.degree === 4), "mM7 only on the 4th degree");
   }
+  // 단조 도리안 코드(2026-11-28): "조 밖의 음 포함"을 꺼도 IV7 · VIm7(♭5)가 나오고, 장조 모달에 ♭VII7sus4
+  const names = (key, chromatic) => new Set(Array.from({ length: 600 }, () => makeProgression(key, 4, chromatic)).flat().map(c => c.name));
+  const am = names({ root: "A", minor: true }, false);
+  assert.ok(am.has("D7") && am.has("F♯m7(♭5)"), [...am].join(" "));
+  assert.ok(names({ root: "C", minor: false }, true).has("B♭7sus4"));
   for (const minor of [false, true]) for (const n of [1, 2]) for (let i = 0; i < 300; i++) {   // 코드가 적어도 (1마디 개연성 높음 = 코드 하나)
     const p = makeProgression({ root: minor ? "A" : "C", minor }, n, true);
     assert.ok(p.some(c => c.chromatic), p.map(c => c.name).join(" "));
-    if (minor && n === 1) assert.ok(["AM7", "A7", "Bm7", "B7", "B♭M7", "C7", "D7"].includes(p[0].name), p[0].name);   // 단조 코드 하나: 세컨더리·모달
+    if (minor && n === 1) assert.ok(["AM7", "A7", "Bm7", "B7", "B♭M7", "C7"].includes(p[0].name), p[0].name);   // 단조 코드 하나: 세컨더리·모달 (IV7은 2026-11-28부터 다이아토닉)
   }
 });
 

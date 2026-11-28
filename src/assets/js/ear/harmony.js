@@ -2,7 +2,7 @@
 // 말이 되는 멜로디를 위해 코드 진행을 먼저 정하고, 그 코드에 맞춰 음을 확률로 골라요. 규칙은 chordoven-spec.md "청음 연습" ③
 // "멜로디 개연성" (2026-11-24 사용자 결정) — 요약:
 //   1) 진행 (makeProgression): 머니코드 패턴(코드 초견 improv/grammar.js와 같은 목록, 1~6도만)에서 필요한 개수만큼 연속으로.
-//      "조 밖의 음 포함"이면 세컨더리 도미넌트·리딩톤 디미니시드·Related II–V를 앞 자리에 끼워 넣고, 모달 인터체인지로 바꿈
+//      단조 4도·6도는 가끔 도리안의 IV7 · VIm7(♭5) (다이아토닉으로 침). "조 밖의 음 포함"이면 세컨더리 도미넌트·리딩톤 디미니시드·Related II–V를 앞 자리에 끼워 넣고, 모달 인터체인지로 바꿈
 //   2) 코드 종류는 7화음만 (M7 · 7 · m7 · m7(♭5) · 7sus4 · mM7(4도에만) · °7)
 //   3) 멜로디 (melodyOverChords): 음마다 화성음 / 비화성음 / 어보이드 노트. 화성음 확률은 앞 음에 따라(비화성음 뒤 더 높게),
 //      비화성음 뒤는 순차 우선, 어보이드 노트는 강박에 안 오고 다음은 반드시 순차 화성음, 순차 > 도약, 같은 음 반복 드물게, 옥타브 이내
@@ -67,7 +67,11 @@ const DIATONIC = {
   minor: { 1: ["m7", [8]], 2: ["m7b5", [1]], 3: ["M7", [5]], 4: ["m7", []], 5: ["7", [5]], 6: ["M7", []] },
 };
 
-/** 조의 d도 다이아토닉 코드 (단조 5도는 V7 · 가끔 자연단음계 Vm7, 5도는 가끔 7sus4) */
+// 단조의 도리안(가락단음계) 코드 — 4도의 IV7, 6도의 VIm7(♭5)도 다이아토닉 (2026-11-28 사용자 결정, 청음 코드 ②·코드 초견과 같음).
+// "조 밖의 음 포함"을 꺼도 나옴(화성단음계의 V7처럼). 멜로디는 도리안 음계(Am에서는 F 대신 F♯)에서 고름
+const DORIAN_IV7 = 0.2, DORIAN_VI = 0.15;   // 4도·6도 자리 중 바꾸는 몫
+
+/** 조의 d도 다이아토닉 코드 (단조 5도는 V7 · 가끔 자연단음계 Vm7, 5도는 가끔 7sus4, 단조 4도·6도는 가끔 IV7 · VIm7(♭5)) */
 function diatonic(key, d, rnd) {
   const { scale } = keyNotes(key);
   const mode = key.minor ? "minor" : "major";
@@ -78,6 +82,8 @@ function diatonic(key, d, rnd) {
     if (key.minor && r < 0.3) { type = "m7"; avoid = [1, 8]; }        // v — 자연단음계 (사용자 결정)
     else if (r > 0.75) { type = "7sus4"; avoid = [4]; }              // V7sus4 — 3음이 어보이드
   }
+  if (key.minor && d === 4 && rnd() < DORIAN_IV7) return { ...chord(root, "7", [5]), src: modeScale(key, "dorian"), degree: d };   // IV7
+  if (key.minor && d === 6 && rnd() < DORIAN_VI) return { ...chord(above(scale[0], 9, 5), "m7b5", [1]), src: modeScale(key, "dorian"), degree: d };   // VIm7(♭5)
   return { ...chord(root, type, avoid), degree: d };
 }
 
@@ -126,7 +132,7 @@ function diatonicProgression(key, n, rnd) {
  *   - 세컨더리 도미넌트: x 앞 자리를 V7/x로 (x가 m7(♭5)·°7이 아니고, V7/x가 원래 다이아토닉 V7이 아닐 때)
  *   - 리딩톤 디미니시드: x 앞 자리를 x 근음 반음 아래의 °7로
  *   - Related II–V: x 앞 두 자리를 IIm7(x가 단조 코드면 IIm7(♭5)) – V7/x로
- *   - 모달 인터체인지(장조): IV → IVm7·IVmM7, VI → ♭VIM7, V → ♭VII7
+ *   - 모달 인터체인지(장조): IV → IVm7·IVmM7, VI → ♭VIM7, V → ♭VII7 · ♭VII7sus4
  * 한 번에 조 밖 코드가 하나도 안 생기기도 함 (확률) — makeProgression이 생길 때까지 다시 뽑음
  */
 function insertChromatic(key, prog, rnd) {
@@ -152,7 +158,8 @@ function insertChromatic(key, prog, rnd) {
     if (c.chromatic || rnd() >= 0.3) return;
     if (c.degree === 4) prog[i] = { ...borrowed(key, chord(c.root, rnd() < 0.5 ? "m7" : "mM7"), "minor"), degree: 4 };   // IVm7 · IVmM7
     else if (c.degree === 6) prog[i] = borrowed(key, chord(above(scale[0], 8, 5), "M7"), "minor");                       // ♭VIM7
-    else if (c.degree === 5) prog[i] = borrowed(key, chord(above(scale[0], 10, 6), "7", [5]), "minor");                  // ♭VII7
+    else if (c.degree === 5) prog[i] = borrowed(key, rnd() < 1 / 3 ? chord(above(scale[0], 10, 6), "7sus4", [4])            // ♭VII7sus4 (2026-11-28, ♭VII7의 절반)
+      : chord(above(scale[0], 10, 6), "7", [5]), "minor");                                                                // ♭VII7
   });
 }
 
@@ -163,7 +170,7 @@ const MINOR_SINGLE = {
   1: [[0, 0, "M7", [5], 1, "major"], [0, 0, "7", [5]]],                              // IM7(피카르디) · I7(V7/iv)
   2: [[2, 1, "m7", [], 1, "dorian"], [2, 1, "7", [5]], [1, 1, "M7", [], 1, "phrygian"]],   // IIm7(도리안) · II7(V7/V) · ♭IIM7(나폴리)
   3: [[3, 2, "7", [5]]],                                                              // III7(V7/VI)
-  4: [[5, 3, "7", [5], 1, "dorian"]],                                                 // IV7(도리안)
+  // 4도의 IV7(도리안)은 2026-11-28부터 다이아토닉이라 뺌 → 4도·6도 코드 하나는 진행을 다시 뽑음
 };
 // 장조 + 코드 하나: 모달 인터체인지만 나오던 것을 세컨더리 도미넌트·디미니시드(낮게)도 (2026-11-25 사용자 요청).
 // [반음, 글자, 종류, 어보이드, 비중(없으면 1), 빌려 온 음계(모달만 — MODES)] — 같은 도수 안에서 비중대로. 모달은 예전과 같은 코드
@@ -172,7 +179,7 @@ const MAJOR_SINGLE = {
   2: [[2, 1, "7", [5]]],                                                   // II7(V7/V)
   3: [[4, 2, "7", [5]]],                                                   // III7(V7/vi)
   4: [[5, 3, "m7", [], 1, "minor"], [5, 3, "mM7", [], 1, "minor"]],      // IVm7 · IVmM7 (모달)
-  5: [[10, 6, "7", [5], 1, "minor"], [11, 6, "dim7", [], 0.3]],           // ♭VII7(모달) · VII°7(V7(♭9) 대신)
+  5: [[10, 6, "7", [5], 1, "minor"], [10, 6, "7sus4", [4], 0.5, "minor"], [11, 6, "dim7", [], 0.3]],   // ♭VII7 · ♭VII7sus4(모달) · VII°7(V7(♭9) 대신)
   6: [[9, 5, "7", [5]], [8, 5, "M7", [], 1, "minor"]],                     // VI7(V7/ii) · ♭VIM7(모달)
 };
 function singleChord(key, tonic, prog, rnd) {
