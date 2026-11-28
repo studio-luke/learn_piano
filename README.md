@@ -10,7 +10,9 @@ HTML·CSS·JS(ES 모듈) 파일에 작은 빌드 스크립트 하나(`tools/buil
 ```bash
 npm run dev        # 사이트를 만들고 로컬 서버 → http://localhost:8766 (src/를 고치면 자동으로 다시 만듦 → 새로고침). 연습은 /ko/trainer/chords/
 npm run build      # 사이트 만들기만: src/ → dist/ (Cloudflare도 배포 때 이걸 실행)
-npm test           # 엔진 규칙·번역 키·설정 안전 검사 (설치할 것 없음, Node 18 이상)
+npm test           # 빠른 검사: 엔진 규칙·번역 키·설정 안전·DB (약 10초, 설치할 것 없음, Node 18 이상)
+npm run test:improv   # 코드 초견 검사만 (약 2분 — 표본을 많이 뽑아 비율을 확인)
+npm run test:all      # 전체 검사 (main에 합치기 전에)
 npm run audit -- ear   # 그 페이지만 폰 화면 레이아웃 검사 (chords · ear, 처음 한 번: npm i && npx playwright install chromium)
 ```
 
