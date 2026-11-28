@@ -258,8 +258,19 @@ function playMine() {
   if (!C.q || !C.wrong || C.intro) return;
   const r = two() ? readAnswer(answerText(), key2()) : judgeChord(answerText(), C.q);
   if (r.error) { toast(t(ERR_KEY[r.error]), 2000); return; }
-  const v = voiceLike(r.chord, C.q);
+  const v = voiceLike(r.chord, two() ? movedTo(C.q, r.chord.root) : C.q);
   playChord(v.bass, v.upper);
+}
+/**
+ * 코드 ②의 내 답 듣기: 근음도 직접 쓰므로, 문제 배치를 통째로 내 답의 근음까지 옮긴 뒤(가까운 쪽 — 반음 6개까지) 그 위에서 바꿔 끼움.
+ * 베이스가 내 답의 근음이 되고 위 화음 모양은 그대로 (2026-11-29 — 전에는 문제의 베이스를 그대로 울렸음).
+ * 고른 악기가 못 내는 낮은 베이스면 한 옥타브 위로
+ */
+function movedTo(q, root) {
+  let d = (((E.pcOf(root.l, root.a) - q.rootPc) % 12) + 12) % 12;
+  if (d > 6) d -= 12;
+  const bass = q.bass.midi + d < Ins.lowest(ctx.inst()) ? 12 : 0;
+  return { ...q, bass: { ...q.bass, midi: q.bass.midi + d + bass }, upper: q.upper.map(n => ({ ...n, midi: n.midi + d })) };
 }
 
 // ---------- 화면 ----------

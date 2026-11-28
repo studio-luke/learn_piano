@@ -126,17 +126,28 @@ function note(m, when = 0, dur = 1.8, vel = 0.5, held = false) {
   // 멈춰 있으면 다시 켬. iPhone(Safari·Chrome 모두 WebKit)은 "suspended" 말고 "interrupted"가 되기도 해서
   // running이 아니면 모두 다시 켬 (2026-11-08: 코드 추론하기의 [들어보기]가 iPhone에서 안 들렸음)
   if (ctx.state !== "running") ctx.resume();
-  const sm = using.reduce((a, s) => Math.abs(s - m) < Math.abs(a - m) ? s : a, using[0]);   // 가장 가까운 녹음
-  if (buffers.has(sm)) return play(m, sm, ctx.currentTime + when + 0.005, dur, vel, held);
-  // 아직 안 풀렸으면 기다렸다가 냄. 한꺼번에 부른 음들(화음·펼침)은 같은 순간에 풀려나므로
-  // 모두 똑같이 늦게 시작해서 음 사이 간격(when)은 그대로 유지됨. 기다리는 동안 stop이 불리면 내지 않음
-  const wait = { m, held };
-  pending.add(wait);
-  whenReady().then(() => {
-    if (!pending.delete(wait)) return;   // 기다리는 사이 멈춤
-    const t0 = ctx.currentTime + when + 0.005;
-    if (buffers.has(sm)) play(m, sm, t0, dur, vel, held); else synthNote(m, t0, dur, vel, held);
-  });
+  // 한꺼번에 부른 음들(화음·펼침·스케일 — 같은 순간에 이어서 부른 것)은 한 묶음으로 모아 같은 기준 시각에 냄.
+  // 묶음 안에 아직 안 풀린 녹음이 하나라도 있으면 묶음 전체가 함께 기다림 — 받아 둔 높은 음만 먼저 울리고 처음 받는 낮은 음이
+  // 늦게 울려 어긋나던 문제(2026-11-29, 청음 코드 ②의 두 옥타브 스케일). 기다리는 동안 stop이 불리면 내지 않음
+  const item = { m, when, dur, vel, held };
+  pending.add(item);
+  if (!batch) { batch = []; queueMicrotask(flushBatch); }
+  batch.push(item);
+}
+let batch = null;   // 지금 모으는 묶음 (이 순간에 부른 음들)
+const nearestSample = m => using.reduce((a, s) => Math.abs(s - m) < Math.abs(a - m) ? s : a, using[0]);   // 가장 가까운 녹음
+/** 모은 음들을 같은 기준 시각으로 냄 — 녹음이 다 풀려 있으면 바로, 아니면 풀릴 때까지(최대 WAIT_MAX) 기다렸다가 함께 */
+function flushBatch() {
+  const list = batch; batch = null;
+  const go = () => {
+    const t0 = ctx.currentTime + 0.005;
+    for (const it of list) {
+      if (!pending.delete(it)) continue;   // 기다리는 사이 멈춤
+      const sm = nearestSample(it.m);
+      if (buffers.has(sm)) play(it.m, sm, t0 + it.when, it.dur, it.vel, it.held); else synthNote(it.m, t0 + it.when, it.dur, it.vel, it.held);
+    }
+  };
+  if (list.every(it => buffers.has(nearestSample(it.m)))) go(); else whenReady().then(go);
 }
 
 // ---------- 울리고 있는 소리 멈추기 (2026-11-09) ----------
@@ -144,7 +155,7 @@ function note(m, when = 0, dur = 1.8, vel = 0.5, held = false) {
 // 음마다 "목소리"(voice: 그 음 전용 볼륨 노드 + 소리 노드들)를 기록해 두고, 멈출 때는 FADE초 동안 줄인 뒤 끔(뚝 끊기는 잡음 방지)
 const FADE = 0.08;
 const voices = new Set();    // 울리는 중이거나 곧 울릴 목소리 { m, g: 볼륨 노드, nodes: 소리 노드들, held: MIDI 건반으로 누른 소리인지 }
-const pending = new Set();   // 녹음이 풀리기를 기다리는 음 { m, held }
+const pending = new Set();   // 아직 내지 않은 음 — 같은 순간에 부른 묶음이 모이는 중이거나 녹음이 풀리기를 기다리는 중 { m, held, … }
 
 /** 목소리 기록. 마지막 소리 노드가 끝나면 기록에서 지움 */
 function addVoice(m, g, nodes, held) {
