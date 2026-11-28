@@ -9,9 +9,9 @@ const msgKeys = r => (r.msgs || []).map(m => m.key);
 
 test("diatonic: table — major 7ths, minor 7ths with the chosen extras, 6th chords per degree", () => {
   assert.deepEqual(chordsOf(C).filter(x => x.cat === "7").map(answerLabel),
-    ["CM7 (IM7)", "Dm7 (IIm7)", "Em7 (IIIm7)", "FM7 (IVM7)", "G7 (V7)", "Am7 (VIm7)", "Bm7(♭5) (VIIm7(♭5))"]);
+    ["CM7 (IM7)", "Dm7 (IIm7)", "Em7 (IIIm7)", "FM7 (IVM7)", "G7 (V7)", "Am7 (VIm7)", "Bm7(♭5) (VIIm7(♭5))", "G7sus4 (V7sus4)"]);
   assert.deepEqual(chordsOf(Cm).filter(x => x.cat === "7").map(x => x.romanName),
-    ["Im7", "IIm7(♭5)", "♭IIIM7", "IVm7", "IV7", "V7", "Vm7", "♭VIM7", "VIm7(♭5)", "♭VII7", "VIIdim7"]);
+    ["Im7", "IIm7(♭5)", "♭IIIM7", "IVm7", "IV7", "V7", "Vm7", "♭VIM7", "VIm7(♭5)", "♭VII7", "VIIdim7", "V7sus4"]);
   assert.deepEqual(chordsOf(C).filter(x => x.cat === "6").map(x => x.romanName), ["I6", "IIm6", "IV6"]);   // V6 없음
   assert.deepEqual(chordsOf(Cm).filter(x => x.cat === "6").map(x => x.romanName), ["Im6", "♭III6", "IVm6", "IV6", "♭VI6"]);   // ♭VII6 없음
   assert.deepEqual(degsFor(C, ["6"]), [1, 2, 4]);
@@ -165,4 +165,39 @@ test("range: resolution voicing — target bass near the question bass, close up
   assert.equal(v.upper.length, 4);
   assert.ok(v.upper.at(-1) - v.upper[0] < 12 && v.upper[0] >= 53);
   assert.ok(v.upper.every((m, i) => Math.abs(m - q.upper[i].midi) <= 3), JSON.stringify(v));
+});
+
+// ---------- 텐션 (2026-11-29) ----------
+import { allowedTens, withTens } from "../src/assets/js/ear/nondiatonic.js";
+import { makeChordOf } from "../src/assets/js/ear/chords.js";
+
+test("tensions: allowed per chord — key scale without avoid notes, dominants by target, SubV7 and modal dominants lydian", () => {
+  const ten = (key, list, name) => allowedTens(list.find(x => x.romanName === name), key).join("·");
+  const dc = chordsOf(C), dm = chordsOf(Cm);
+  assert.deepEqual(["IM7", "IIm7", "IIIm7", "IVM7", "V7", "VIm7", "VIIm7(♭5)", "V7sus4"].map(n => ten(C, dc, n)),
+    ["9·13", "9·11", "11", "9·#11·13", "9·13", "9·11", "11·b13", "9·13"]);
+  assert.deepEqual(["Im7", "IIm7(♭5)", "♭IIIM7", "IVm7", "IV7", "V7", "Vm7", "♭VIM7", "VIm7(♭5)", "♭VII7", "VIIdim7"].map(n => ten(Cm, dm, n)),
+    ["9·11", "11·b13", "9·13", "9·11", "9·13", "b9·#9·b13", "11", "9·#11·13", "11·b13", "9·13", ""]);
+  const L = nonDiatonic(C);
+  assert.deepEqual(["V7/V", "V7/II", "SubV7/I", "♭VII7", "IVm7", "♭IIM7", "IIm7(♭5)"].map(n => ten(C, L, n)),
+    ["9·13", "b9·#9·b13", "9·#11·13", "9·#11·13", "9·11", "9·#11·13", "11·b13"]);
+});
+
+test("tensions: voicing keeps to the allowed list and the must-have ♯11; names show the tensions in both forms", () => {
+  let x = 5; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
+  for (const inv of [false, true]) for (let i = 0; i < 300; i++) {
+    const q = makeChordOf({ inv, tens: true, tenMax: 2, allowTens: ["9", "13"] }, "dom7", { l: 4, a: 0 }, rnd);
+    assert.ok(q && q.tens.every(t => ["9", "13"].includes(t)), JSON.stringify(q?.tens));
+    const s = makeChordOf({ inv, tens: true, tenMax: 1, allowTens: ["9", "#11", "13"], mustTens: ["#11"] }, "dom7", { l: 1, a: -1 }, rnd);
+    assert.deepEqual(s.tens, ["#11"]);
+  }
+  const L = nonDiatonic(C), sub = L.find(x => x.romanName === "SubV7/I"), sec = L.find(x => x.romanName === "V7/II");
+  const a = withTens(sub, ["9", "#11"]);
+  assert.equal(`${a.name} (${a.romanName})`, "D♭7(9,♯11) (SubV7(9,♯11)/I)");
+  assert.equal(judgeDiatonic("D♭7", a, C, rangeItems(C, 5)).correct, false, "텐션 허용이면 ♯11까지 써야 정답");
+  assert.equal(judgeDiatonic("SubV7(9,#11)/I", a, C, rangeItems(C, 5)).correct, true);
+  assert.equal(withTens(sec, ["b9"]).romanName, "V7(♭9)/II");
+  const vii = withTens(find(C, "VIIm7(♭5)"), ["11"]);
+  assert.equal(`${vii.name} (${vii.romanName})`, "Bm7(♭5,11) (VIIm7(♭5,11))");
+  assert.equal(judgeDiatonic("Bm7(♭5)", vii, C).msgs[0].key, "earCRootOkTen");
 });

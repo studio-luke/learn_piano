@@ -309,7 +309,7 @@
 
       <!-- 코드 ②의 출제 설정 (기기에 저장 chordoven.ear.chord2.v1 — ear/chord1.js, 2026-11-28):
            조성 · 화성 범위(누적, 처음 다이아토닉 — 2026-11-29, ear/nondiatonic.js) · 코드 모양 [3화음 · 6화음 · 7화음 · add9](처음 6·7화음) ·
-           도수 I~VII(♯·♭ 없이, 두 개 이상) ─ 자리바꿈 허용 · 문제마다 기준 코드 재생 -->
+           도수 I~VII(♯·♭ 없이, 두 개 이상) ─ 자리바꿈 허용 · 문제마다 기준 코드 재생 · 텐션 허용(처음 꺼짐) -->
       <aside class="sheet" id="sheetChord2" aria-label="출제 설정" data-i18n-aria="settings" hidden>
         <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2></div>
         <div class="opt">
@@ -339,6 +339,16 @@
         <div class="opt">
           <label class="check"><input type="checkbox" id="earC2Inv"><span><span data-i18n="earCInv">자리바꿈 허용</span><small data-i18n="earCInvSub">위 화음의 쌓는 순서가 달라져요 (베이스는 그대로)</small></span></label>
           <label class="check"><input type="checkbox" id="earC2TonicEach"><span><span data-i18n="earC2TonicEach">문제마다 기준 코드 재생</span><small data-i18n="earC2TonicEachSub">문제 코드 앞에 으뜸화음을 먼저 들려줘요</small></span></label>
+        </div>
+        <!-- 텐션 (2026-11-29 — 코드 ①과 같은 모양·문구): 붙는 텐션은 조·코드스케일에 맞는 것만 (ear/nondiatonic.js allowedTens) -->
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="earC2Tens"><span><span data-i18n="optC">세븐코드에 텐션 추가 허용</span></span></label>
+          <div class="sub" id="earC2TenBox" hidden>
+            <div class="chips radios" role="radiogroup" aria-label="텐션 개수" data-i18n-aria="tensionCount">
+              <label class="chip"><input type="radio" name="earC2TenMax" id="earC2TenMax1" value="1" checked><span data-i18n="max1">최대 1개</span></label>
+              <label class="chip"><input type="radio" name="earC2TenMax" id="earC2TenMax2" value="2"><span data-i18n="earCTenAll">제한 없음</span></label>
+            </div>
+          </div>
         </div>
       </aside>
     </div>

@@ -11,7 +11,7 @@
 // 범위를 넓히면 다이아토닉 몫 DIA_SHARE, 나머지는 켠 칸들이 똑같이 나눔(단조의 SDM 칸은 mM7·augM7뿐이라 절반).
 import { buildRoles, keyNamed } from "../improv/grammar.js";
 import { Engine as E } from "../core/engine.js";
-import { chordName } from "./chords.js";
+import { chordName, rootText } from "./chords.js";
 import { chordsOf, poolOf, pickFrom, degreeRoot, accText, typeText, catOf, easyRoot, ROMAN } from "./diatonic.js";
 import { parseName, pcOf } from "./theory.js";
 
@@ -75,6 +75,7 @@ export function nonDiatonic(key) {
     const alt = easyRoot(root);
     const shown = alt || root;
     out.push({ stage, kind, deg, acc, cat: catOf(type), type, tens, optTens: !!extra.optTens, w, root: shown, altRoot: alt ? root : null, rootPc: pcOf(root),
+      tenRule: extra.tenRule || null, scale: extra.scale || null,
       // 정답 표시: 텐션 없이 답해도 되는 텐션(SubV7의 ♯11)은 빼고 — 텐션 허용을 켜지 않았으니 (2026-11-29)
       roman, name: chordName({ type, tens: extra.optTens ? [] : tens, root: shown }), romanName: extra.romanName || roman + typeText(type), target: extra.target ?? null });
   };
@@ -83,15 +84,17 @@ export function nonDiatonic(key) {
     if (!stage || SKIP.has(r.id) || r.kind === "dim") continue;   // 디미니시드는 아래에서 따로
     if (r.kind === "sec" || r.kind === "subv") {
       const tid = r.kind === "sec" ? r.targetId : r.id.slice(5);
-      const tr = diaRoot(tid);
+      const tr = diaRoot(tid), target = targetOf(key, r.target);
       add(stage, r.kind, r.kind === "sec" ? degreeRoot(tr, 5, 0) : degreeRoot(tr, 2, -1), "dom7", 1, {
-        romanName: (r.kind === "sec" ? "V7/" : "SubV7/") + romanOf(key, tr).roman, target: targetOf(key, r.target),
+        romanName: (r.kind === "sec" ? "V7/" : "SubV7/") + romanOf(key, tr).roman, target,
+        tenRule: r.kind === "subv" ? "lyd" : /^m/.test(target.type) ? "minorTarget" : "majorTarget",
         ...(r.kind === "subv" ? { tens: ["#11"], optTens: true } : {}),
       });
       continue;
     }
     const root = strict(r.root.pc, degOfId(r.id));
-    for (const [type, w] of r.types) if (E.BY_ID[type]) add(stage, r.kind, root, type, w);
+    const ten = { tenRule: r.modalDom ? "lyd" : null, scale: r.scale };   // 모달 도미넌트(♭VII7 · ♭VI7 · IV7)는 리디안 도미넌트
+    for (const [type, w] of r.types) if (E.BY_ID[type]) add(stage, r.kind, root, type, w, ten);
     if (TRIAD[r.id]) add(stage, r.kind, root, TRIAD[r.id], 1);
   }
   // 디미니시드: 어센딩(목적 코드의 반음 아래)을 먼저, 같은 높이가 없을 때만 디센딩(반음 위) — 같은 소리라 하나만 두되,
@@ -160,4 +163,51 @@ export function resolveVoicing(q, target) {
     if (v.length === pcs.length && (!best || cost(v) < cost(best))) best = v;
   }
   return { bass, upper: best };
+}
+
+// ---------- 텐션 (2026-11-29) ----------
+// 텐션 허용을 켜면 7화음에 붙는 텐션: 엔진 규칙(코드 종류마다 붙을 수 있는 것) 안에서
+//   다이아토닉: 조의 음계에 있는 음, 어보이드 노트(코드 음의 반음 위) 제외 — 도미넌트 7·7sus4는 음계에 있으면 됨(♭9도).
+//     단조는 자연단음계, V 자리(V7 · V7sus4)와 VII°7은 자연단음계 + 이끔음(♯9 = 자연단음계의 ♭7도), IV7 · VIm7(♭5)는 도리안 —
+//     장조 V7 9·13, 단조 V7 ♭9·♯9·♭13
+//   세컨더리: 장조 코드로 가면 9·13, 단조 코드로 가면 ♭9·♯9·♭13 · SubV7과 모달 도미넌트(♭VII7 · ♭VI7 · IV7): 9·♯11·13(리디안 도미넌트)
+//   SDM·모달의 그 밖의 코드: 코드 초견과 같은 코드스케일(빌려 온 선법)로 다이아토닉과 같은 규칙
+const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], harmonic: [0, 2, 3, 5, 7, 8, 10, 11], dorian: [0, 2, 3, 5, 7, 9, 10] };
+const DOMINANT = new Set(["dom7", "7sus4"]);
+/** 다이아토닉 코드의 음계 이름 */
+function diaScale(item, key) {
+  if (!key.minor) return "major";
+  if ((item.deg === 5 && DOMINANT.has(item.type)) || item.type === "dim7") return "harmonic";
+  if ((item.deg === 4 && item.type === "dom7") || (item.deg === 6 && item.acc === 0 && item.type === "m7b5")) return "dorian";
+  return "minor";
+}
+/**
+ * 그 문제(다이아토닉·화성 범위 항목)에 붙일 수 있는 텐션 id 목록 (없으면 [])
+ * @param item  chordsOf · nonDiatonic 항목    @param key  조
+ */
+export function allowedTens(item, key) {
+  const T = E.BY_ID[item.type], ten = T.ten || [];
+  if (!T.seventh || !ten.length) return [];
+  if (item.tenRule === "lyd") return ten.filter(t => ["9", "#11", "13"].includes(t));
+  if (item.tenRule === "minorTarget") return ten.filter(t => ["b9", "#9", "b13"].includes(t));
+  if (item.tenRule === "majorTarget") return ten.filter(t => ["9", "13"].includes(t));
+  const tonic = pcOf(parseName(key.root));
+  const scale = item.scale || new Set(SCALES[item.stage ? (key.minor ? "minor" : "major") : diaScale(item, key)].map(x => (tonic + x) % 12));
+  const chord = T.tones.map(([semi]) => (item.rootPc + semi) % 12);
+  return ten.filter(t => {
+    const pc = (item.rootPc + E.TEN[t][0]) % 12;
+    if (!scale.has(pc) && !chord.includes(pc)) return false;
+    return DOMINANT.has(item.type) || !chord.some(c => mod12(pc - c) === 1);   // 어보이드: 코드 음의 반음 위
+  });
+}
+
+/** 텐션을 붙인 문제 항목 — 이름 "Dm7(9) (IIm7(9))", 텐션까지 써야 정답 (세컨더리는 "V7(♭9)/II"처럼 / 앞에) */
+export function withTens(item, tens) {
+  if (!tens.length) return { ...item, tens: [], optTens: false };
+  // 근음 글자 뒤(종류 + 괄호)를 도수 이름에 그대로 — m7(♭5)에 11을 붙이면 "VIIm7(♭5,11)"
+  const full = chordName({ type: item.type, tens, root: item.root }), body = full.slice(rootText(item.root).length);
+  const slash = item.romanName.indexOf("/");
+  const romanName = slash < 0 ? item.roman + body
+    : item.romanName.slice(0, slash - E.BY_ID[item.type].std[0].length) + body + item.romanName.slice(slash);
+  return { ...item, tens, optTens: false, name: full, romanName };
 }

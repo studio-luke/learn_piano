@@ -69,23 +69,26 @@ export const caretAtEnd = () => caret === tokens.length && !hasSel();
 const ROWS_NO_ROOT = [ROWS[1], ROWS[2], ["♯", "♭", ...ROWS[3]]];
 // 도수(로마 숫자)도 쓰는 페이지(청음 연습 코드 ② — 2026-11-28): 둘째 줄 앞에 Ⅰ Ⅴ. 입력칸에는 영문 I·V로 들어가고
 // 로마 숫자처럼 보이게 세리프 글꼴로 그림(.tok.roman — Ⅰ 두 개를 이어 쓰면 글자마다 간격이 생겨 Ⅱ처럼 안 보여서).
-// 폰 화면에 맞게 세 줄로 — 다이아토닉 코드에 쓰지 않는 add·11·13은 뺌(키보드로는 칠 수 있음)
-const ROWS_ROMAN = [ROWS[0], ["I", "V", "M", "m", "dim", "aug", "sus", "add"], ["2", "4", "5", "6", "7", "9", "(", ")", ","]];
-// 화성 범위를 넓혔을 때(2026-11-29): V7/V · SubV7/I를 쓰도록 Sub · / 키를 더함
-const ROWS_ROMAN_EXT = [ROWS[0], ["I", "V", "M", "m", "dim", "aug", "sus", "add", "Sub"], ["2", "4", "5", "6", "7", "9", "(", ")", ",", "/"]];
+// 폰 화면에 맞게 세 줄로 — 11·13은 텐션 허용일 때만(키보드로는 늘 칠 수 있음)
+// 화성 범위를 넓혔을 때(2026-11-29): V7/V · SubV7/I를 쓰도록 Sub · / 키를, 텐션 허용을 켰을 때 11 · 13 키를 더함
+const romanRows = (ext, tens) => [ROWS[0], ["I", "V", "M", "m", "dim", "aug", "sus", "add", ...(ext ? ["Sub"] : [])],
+  ["2", "4", "5", "6", "7", "9", ...(tens ? ["11", "13"] : []), "(", ")", ",", ...(ext ? ["/"] : [])]];
 // 로마 숫자 자리: 맨 앞(Sub·변화표 뒤)이나 / 뒤(변화표 뒤)에 이어지는 I·V
 const ROMAN_AT = /(^(Sub)?|\/)[b#♭♯]?[IV]*$/;
 const KEY_LABEL = { I: "Ⅰ", V: "Ⅴ" };
 let roman = false;   // 도수 입력을 받는지 (소문자 i·v를 대문자로)
 
-/** 키패드 줄 그리기 — mode "full" | "noRoot"(코드 ①) | "roman"(코드 ②) | "romanExt"(코드 ②, 화성 범위를 넓혔을 때) */
-export function setKeypadMode(mode) {
+/**
+ * 키패드 줄 그리기 — mode "full" | "noRoot"(코드 ①) | "roman"(코드 ②) | "romanExt"(코드 ②, 화성 범위를 넓혔을 때)
+ * @param tens  코드 ②에서 텐션 허용을 켰는지 (11 · 13 키)
+ */
+export function setKeypadMode(mode, { tens = false } = {}) {
   const pad = $("keypad");
   roman = mode === "roman" || mode === "romanExt";
   pad.classList.toggle("no-root", mode === "noRoot");
   pad.classList.toggle("roman", roman);
   pad.classList.toggle("ext", mode === "romanExt");
-  pad.innerHTML = (mode === "noRoot" ? ROWS_NO_ROOT : mode === "romanExt" ? ROWS_ROMAN_EXT : roman ? ROWS_ROMAN : ROWS).map((row, i) =>
+  pad.innerHTML = (mode === "noRoot" ? ROWS_NO_ROOT : roman ? romanRows(mode === "romanExt", tens) : ROWS).map((row, i) =>
     `<div class="pad-row r${i}">${row.map(k => `<button class="pad-key${KEY_LABEL[k] ? " roman" : ""}" type="button" data-k="${k}">${KEY_LABEL[k] || k}</button>`).join("")}</div>`).join("");
   setPadEnabled(enabled);
 }

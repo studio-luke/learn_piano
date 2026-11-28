@@ -178,6 +178,9 @@ function shapesFor(typeId, s) {
   return list.map(shape => ({ shape, tens: shapeTens(typeId, shape) })).filter(({ shape, tens }) => {
     if (sixNine) return s.inv || shape.root;                 // 자리바꿈 꺼짐: 기본형(3·5·6·9)만
     if (!s.inv) return false;
+    // 청음 코드 ②: 모양의 텐션이 그 코드에 붙을 수 있는 텐션 안에 모두 들고, 꼭 붙일 텐션(SubV7의 ♯11)이 있을 때만 (2026-11-29)
+    if (s.allowTens && !tens.every(t => s.allowTens.includes(t))) return false;
+    if (s.mustTens && !s.mustTens.every(t => tens.includes(t))) return false;
     if (!tens.length) return true;                           // 텐션 없는 모양(m7(♭5) 밀집형)
     return s.tens && (s.tenMax !== 1 || tens.length <= 1);   // [최대 1개]면 텐션 1개짜리만, [제한 없음]이면 다 (3개짜리도)
   });
@@ -228,16 +231,21 @@ export const typeText = id => E.BY_ID[id].std[0];
 /** 근음 글자 { l, a } → "B♭" */
 export const rootText = r => E.LET[r.l] + ACC_TEXT(r.a);
 
-/** 한 문제의 텐션 고르기 (0~max개). 같은 도수끼리는 함께 쓰지 않음(♭9·♯9만 예외 — 엔진과 같은 규칙), 낮은 것부터 */
-export function chooseTensions(typeId, max, rnd = Math.random) {
+/**
+ * 한 문제의 텐션 고르기 (0~max개). 같은 도수끼리는 함께 쓰지 않음(♭9·♯9만 예외 — 엔진과 같은 규칙), 낮은 것부터
+ * @param allowed  이 텐션들 중에서만 (청음 코드 ② — 그 조·코드스케일에 맞는 텐션, 2026-11-29). 없으면 엔진 규칙 전부
+ * @param must     늘 붙일 텐션 (코드 ② SubV7의 ♯11) — 개수에 포함
+ */
+export function chooseTensions(typeId, max, rnd = Math.random, allowed = null, must = []) {
   const T = E.BY_ID[typeId];
-  const pool = (T.ten || []).filter(id => TEN_W[typeId]?.[id]);
+  const pool = (T.ten || []).filter(id => TEN_W[typeId]?.[id] && (!allowed || allowed.includes(id)) && !must.includes(id));
   max = Math.min(max, T.maxTen || 9);
-  if (!pool.length || max < 1) return [];
+  if ((!pool.length && !must.length) || max < 1) return [];
   const w = COUNT_W[Math.min(max, 2)];
   let x = rnd(), n = 0;
   while (n < w.length - 1 && x > w[n]) { x -= w[n]; n++; }
-  const out = [];
+  n = Math.max(n, must.length);
+  const out = [...must];
   while (out.length < n && pool.length) {
     const total = pool.reduce((a, id) => a + TEN_W[typeId][id], 0);
     let y = rnd() * total, i = 0;
@@ -418,14 +426,14 @@ export function makeChord(s, rnd = Math.random, prev = null) {
 
 /**
  * 정해진 코드(종류·근음 철자) 하나를 코드 ①의 규칙으로 배치 — 코드 ② 조 안의 코드가 씀 (분수코드 없음, 자리바꿈은 s.inv,
- * 텐션은 s.fixTens로 정해 줄 때만 — SubV7의 ♯11, 2026-11-29)
+ * 텐션: s.fixTens로 정해 주거나(텐션 허용이 꺼졌을 때 SubV7의 ♯11), s.tens면 s.allowTens 안에서 고름(s.mustTens는 늘) — 2026-11-29)
  * @returns makeChord와 같은 모양 (못 만들면 null)
  */
 export function makeChordOf(s, type, root, rnd = Math.random) {
   const low = Math.max(BASS_LOW, s.bassLow ?? BASS_LOW);
   const bassIn = (pc, rnd) => { const o = []; for (let m = low; m <= BASS_HIGH; m++) if (mod12(m) === pc) o.push(m); return pick(o, rnd); };
   const rootPc = E.pcOf(root.l, root.a);
-  const ss = { ...s, tens: false, slash: false };
+  const ss = { ...s, slash: false };
   for (let tries = 0; tries < 60; tries++) {
     const q = voiceOne(ss, type, rootPc, root, bassIn, rnd);
     if (q) return q;
@@ -447,7 +455,7 @@ function voiceOne(s, type, rootPc, root, bassIn, rnd) {
     const inRange = cands.filter(v => v.at(-1).midi <= UPPER_HIGH);
     return build(type, tens, root, rootPc, bassMidi, all, pick(inRange.length ? inRange : cands, rnd), shape.g);
   }
-  const tens = s.fixTens?.length ? s.fixTens : s.tens ? chooseTensions(type, s.tenMax === 1 ? 1 : 2, rnd) : [];
+  const tens = s.fixTens?.length ? s.fixTens : s.tens ? chooseTensions(type, s.tenMax === 1 ? 1 : 2, rnd, s.allowTens, s.mustTens) : [];
   // 7sus4(♭13)은 자리바꿈 허용에서 ♭7 · 4 · ♭13 모양으로만 (텐션은 ♭13 하나) — 꺼져 있으면 내지 않음 (2026-11-26)
   if (type === "7sus4" && tens.includes("b13") && (!s.inv || tens.length > 1)) return null;
   const all = E.tonesFor(type, root, tens).tones;

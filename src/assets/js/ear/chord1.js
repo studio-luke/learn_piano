@@ -23,7 +23,7 @@ import { store } from "../common/storage.js";
 import * as Ins from "./instruments.js";
 import { makeChord, makeChordOf, judgeChord, voiceLike, chordName, rootText, GROUPS, DEFAULT_TYPES } from "./chords.js";
 import { judgeDiatonic, readAnswer, degsFor, shapeDiff, scalePairs, ascendingChords, cadenceChords, CATS, DEFAULT_CATS } from "./diatonic.js";
-import { pickInRange, rangeItems, resolveVoicing } from "./nondiatonic.js";
+import { pickInRange, rangeItems, resolveVoicing, allowedTens, withTens } from "./nondiatonic.js";
 import { KEY_ROOTS, signature, otherKey, sameRoot } from "./theory.js";
 import { drawGrand } from "./grand.js";
 import { makeChordKeys } from "./chord-keys.js";
@@ -43,7 +43,8 @@ const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"];
 let ctx = null;          // pages/ear.js가 넘겨주는 것 { inst(), authOpen(), cardTopIntoView(), revealNextButton(), setInstLocked() }
 let level = null;        // 지금 단계 "chord1" | "chord2" | null(다른 단계 — 단축키·MIDI 소리 끔)
 let S = null;            // 코드 ① 출제 설정 { types, inv, tens: 텐션 허용, tenMax: 1 = 최대 1개 · 2 = 제한 없음, slash: 분수코드 허용 }
-let S2 = null;           // 코드 ② 출제 설정 { root, minor, range: 화성 범위 0~5, cats: ["3","6","7","add9"] 중, degs: [1~7], inv, tonicEach: 문제마다 기준 코드 재생 }
+let S2 = null;           // 코드 ② 출제 설정 { root, minor, range: 화성 범위 0~5, cats: ["3","6","7","add9"] 중, degs: [1~7], inv, tonicEach: 문제마다 기준 코드 재생,
+                         //   tens: 텐션 허용, tenMax: 1 = 최대 1개 · 2 = 제한 없음 }
 let keys = null;         // 건반
 // 문제 상태: q 문제(배치까지), item 코드 ②의 표 항목(도수·이름), phase "idle"(시작 전) | "ask"(푸는 중) | "done"(맞힘·정답 확인),
 // wrong 틀린 답 { chord }(마지막 것), tries 틀린 횟수(코드 ② 버튼), solved 맞혔는지, intro 기준 소리(필수 재생) 중 — 입력 잠금, introKey 그때의 안내 문구
@@ -62,7 +63,7 @@ function loadS() {
 }
 const saveS = () => store.setJSON(STORE, S);
 function loadS2() {
-  const s = Object.assign({ root: "C", minor: false, range: 0, cats: DEFAULT_CATS.slice(), degs: [1, 2, 3, 4, 5, 6, 7], inv: false, tonicEach: true }, store.getJSON(STORE2) || {});
+  const s = Object.assign({ root: "C", minor: false, range: 0, cats: DEFAULT_CATS.slice(), degs: [1, 2, 3, 4, 5, 6, 7], inv: false, tonicEach: true, tens: false, tenMax: 1 }, store.getJSON(STORE2) || {});
   s.range = Math.min(5, Math.max(0, Math.round(+s.range) || 0));
   if (!KEY_ROOTS[s.minor ? "minor" : "major"].includes(s.root)) s.root = "C";
   s.cats = s.cats.filter(c => CATS.includes(c)); if (!s.cats.length) s.cats = DEFAULT_CATS.slice();
@@ -142,7 +143,7 @@ function buildSettings2() {
   const setRange = v => {
     if (v && !S2.cats.includes("7")) { toast(t("earC2Need7")); flash7(); renderSettings2(); return; }
     S2.range = v; saveS2(); renderSettings2();
-    if (two()) setKeypadMode(S2.range ? "romanExt" : "roman");
+    if (two()) setPad2();
   };
   $("earC2Range").oninput = e => setRange(+e.target.value);
   [...$("earC2RangeLabels").children].forEach((el, i) => { el.onclick = () => setRange(i); });
@@ -150,6 +151,9 @@ function buildSettings2() {
   $("earC2Mode").onclick = () => { S2.minor = !S2.minor; S2.root = sameRoot(S2.root, S2.minor); keyChanged2(); };
   $("earC2Inv").onchange = e => { S2.inv = e.target.checked; saveS2(); };
   $("earC2TonicEach").onchange = e => { S2.tonicEach = e.target.checked; saveS2(); };
+  $("earC2Tens").onchange = e => { S2.tens = e.target.checked; saveS2(); renderSettings2(); if (two()) setPad2(); };
+  $("earC2TenMax1").onchange = () => { S2.tenMax = 1; saveS2(); };
+  $("earC2TenMax2").onchange = () => { S2.tenMax = 2; saveS2(); };
 }
 function renderSettings2() {
   $("earC2Root").innerHTML = KEY_ROOTS[S2.minor ? "minor" : "major"].map(r => `<option value="${r}"${r === S2.root ? " selected" : ""}>${r}</option>`).join("");
@@ -166,7 +170,10 @@ function renderSettings2() {
   $("earC2Degs").querySelectorAll("[data-c2deg]").forEach(b => { b.checked = S2.degs.includes(+b.dataset.c2deg); });
   $("earC2Inv").checked = S2.inv;
   $("earC2TonicEach").checked = S2.tonicEach;
-  $("earC2Warn").textContent = warn2();
+  $("earC2Tens").checked = S2.tens; $("earC2TenBox").hidden = !S2.tens;
+  $("earC2TenMax1").checked = S2.tenMax !== 2; $("earC2TenMax2").checked = S2.tenMax === 2;
+  // 텐션이 붙을 7화음을 고르지 않았으면 안내 (코드 ①·랜덤 코드 연습과 같은 문구)
+  $("earC2Warn").textContent = [warn2(), S2.tens && !S2.cats.includes("7") ? t("warnC") : ""].filter(Boolean).join(" ");
   if (two()) $("earKeyName").textContent = keyLabel2();
 }
 /** 고른 모양으로 낼 수 있는 도수가 고른 칩 중 둘보다 적으면 안내 (6화음·add9만 골랐을 때 — 6화음은 장조 I·II·IV, 단조 I·III·IV·VI) */
@@ -176,6 +183,8 @@ function warn2() {
   if (can.filter(d => S2.degs.includes(d)).length >= 2) return "";
   return t("earC2WarnCats", { list: can.map(d => ROMAN[d - 1]).join(" · ") });
 }
+/** 코드 ② 키패드: 화성 범위를 넓히면 Sub · /, 텐션 허용이면 11 · 13 */
+const setPad2 = () => setKeypadMode(S2.range ? "romanExt" : "roman", { tens: S2.tens });
 /** 7화음 칩에 잠깐 테두리 (화성 범위를 넓히려는데 7화음이 없을 때) */
 function flash7() {
   const chip = $("earC2Cats").querySelector('[data-c2cat="7"]').closest(".chip");
@@ -314,7 +323,11 @@ function newQuestion(intro = false) {
   if (two()) {
     item = pickInRange(key2(), S2, C.item);
     if (!item) { toast(warn2() || t("earC2NeedDeg")); return false; }
-    q = makeChordOf({ inv: S2.inv, bassLow: Ins.lowest(ctx.inst()), fixTens: item.tens }, item.type, item.root);
+    // 텐션: 허용을 켜면 그 코드에 붙을 수 있는 것 중에서(SubV7의 ♯11은 늘) — 답도 그 텐션까지. 꺼져 있으면 SubV7의 ♯11만 소리에(답은 없어도 됨)
+    const tens = S2.tens ? { tens: true, tenMax: S2.tenMax, allowTens: allowedTens(item, key2()), mustTens: item.tens } : { fixTens: item.tens };
+    q = makeChordOf({ inv: S2.inv, bassLow: Ins.lowest(ctx.inst()), ...tens }, item.type, item.root)
+      || makeChordOf({ inv: S2.inv, bassLow: Ins.lowest(ctx.inst()), fixTens: item.tens }, item.type, item.root);   // 텐션 배치를 못 찾으면 텐션 없이
+    if (S2.tens) item = withTens(item, q.tens);
     q.name = item.name;
   } else q = makeChord({ ...S, bassLow: Ins.lowest(ctx.inst()) }, Math.random, C.q);   // 베이스는 고른 악기가 낼 수 있는 음까지
   Object.assign(C, { q, item, phase: "ask", wrong: null, tries: 0, solved: false, intro: false });
@@ -486,7 +499,7 @@ export function setChordLevel(lv) {
   stopSound();
   Object.assign(C, { q: null, item: null, phase: "idle", wrong: null, tries: 0, solved: false, intro: false });
   // 코드 ②는 근음 글자 + Ⅰ Ⅴ(화성 범위를 넓히면 Sub · /도), 코드 ①은 근음 글자 없음
-  if (lv) setKeypadMode(lv === "chord2" ? (S2.range ? "romanExt" : "roman") : "noRoot");
+  if (lv === "chord2") setPad2(); else if (lv) setKeypadMode("noRoot");
   clearAnswer();
   setFeedback("", "");
   render();
