@@ -19,7 +19,7 @@ import { Engine as E } from "../core/engine.js";
 import { store } from "../common/storage.js";
 import * as Ins from "./instruments.js";
 import { makeChord, makeChordOf, judgeChord, voiceLike, chordName, rootText, typeText, GROUPS, DEFAULT_TYPES } from "./chords.js";
-import { pickDiatonic, judgeDiatonic, readAnswer, answerLabel, degsFor, poolOf, shapeDiff, scalePairs, ascendingChords, cadenceChords, CATS, DEFAULT_CATS } from "./diatonic.js";
+import { pickDiatonic, judgeDiatonic, readAnswer, degsFor, poolOf, shapeDiff, scalePairs, ascendingChords, cadenceChords, CATS, DEFAULT_CATS } from "./diatonic.js";
 import { KEY_ROOTS, signature, otherKey, sameRoot } from "./theory.js";
 import { drawGrand } from "./grand.js";
 import { makeChordKeys } from "./chord-keys.js";
@@ -107,8 +107,8 @@ function renderSettings() {
   $("earCWarn").textContent = S.tens && !S.types.some(id => E.BY_ID[id].ten?.length) ? t("warnC") : "";
 }
 
-/** 코드 ②의 출제 설정: 조성 · 코드 모양 [3화음 · 6화음 · 7화음] · 도수 칩 I~VII(♯·♭ 없이 — 2026-11-28 사용자 결정) · 자리바꿈 · 기준 코드 */
-const CAT_KEY = { "3": "earCTriads", "6": "earCSixths", "7": "earCSevenths" };
+/** 코드 ②의 출제 설정: 조성 · 코드 모양 [3화음 · 6화음 · 7화음 · add9] · 도수 칩 I~VII(♯·♭ 없이 — 2026-11-28 사용자 결정) · 자리바꿈 · 기준 코드 */
+const CAT_KEY = { "3": "earCTriads", "6": "earCSixths", "7": "earCSevenths", add9: "earC2Add9" };
 function buildSettings2() {
   $("earC2Cats").innerHTML = CATS.map(c => `<label class="chip"><input type="checkbox" data-c2cat="${c}"><span data-i18n="${CAT_KEY[c]}">${esc(t(CAT_KEY[c]))}</span></label>`).join("");
   $("earC2Degs").innerHTML = ROMAN.map((r, i) => `<label class="chip"><input type="checkbox" data-c2deg="${i + 1}"><span class="roman">${r}</span></label>`).join("");
@@ -143,11 +143,11 @@ function renderSettings2() {
   $("earC2Warn").textContent = warn2();
   if (two()) $("earKeyName").textContent = keyLabel2();
 }
-/** 고른 모양으로 낼 수 있는 도수가 고른 칩 중 둘보다 적으면 안내 (6화음만 골랐을 때 — 장조 I·II·IV, 단조 I·III·IV·VI) */
+/** 고른 모양으로 낼 수 있는 도수가 고른 칩 중 둘보다 적으면 안내 (6화음·add9만 골랐을 때 — 6화음은 장조 I·II·IV, 단조 I·III·IV·VI) */
 function warn2() {
   const can = degsFor(key2(), S2.cats);
   if (can.filter(d => S2.degs.includes(d)).length >= 2) return "";
-  return t("earC2Warn6", { list: can.map(d => ROMAN[d - 1]).join(" · ") });
+  return t("earC2WarnCats", { list: can.map(d => ROMAN[d - 1]).join(" · ") });
 }
 /** 조를 바꿈 → 저장·화면, 시작한 뒤라면 기준 소리(스케일부터)를 다시 들려주고 새 문제 */
 function keyChanged2() {
@@ -216,6 +216,8 @@ function playMine() {
 // ---------- 화면 ----------
 /** 코드 이름 HTML: (add9)·m(add9)는 괄호 부분을 윗첨자로 (2026-11-28 사용자 요청 — 출제 설정 칩과 같은 모양), 그 밖은 글자 그대로 */
 const nameHTML = (name, type) => (type === "add9" || type === "madd9" ? chordHTML(name) : esc(name));
+/** 코드 ②의 정답 글자 "C(add9) (I(add9))" — (add9)는 두 곳 모두 윗첨자 */
+const labelHTML = q => `${nameHTML(q.name, q.type)} (${nameHTML(q.romanName, q.type)})`;
 function setFeedback(kind, html) {
   const fb = $("earCFeedback");
   fb.className = "feedback" + (kind ? " " + kind : "");
@@ -311,10 +313,9 @@ function submit() {
     setFeedback("info", esc(t(ERR_KEY[r.error])));
     return;   // 시도로 치지 않음
   }
-  const name = two() ? answerLabel(C.item) : C.q.name;
   if (r.correct) {
     C.phase = "done"; C.solved = true;
-    setFeedback("ok", t("earRight", { name: two() ? esc(name) : nameHTML(name, C.q.type) }));
+    setFeedback("ok", t("earRight", { name: two() ? labelHTML(C.item) : nameHTML(C.q.name, C.q.type) }));
     render();
     playQuestion();   // 맞히면 문제 소리를 한 번 더 (▶ 다시 듣기와 같은 소리, 2026-11-25 사용자 요청)
     ctx.revealNextButton();
@@ -324,7 +325,7 @@ function submit() {
   C.tries++;
   if (two()) {
     // 코드 ②: 근음(맞음 + 무엇이 다른지 / 더 높음·낮음) · 다이아토닉이 아님 · 철자만 다름 — 이어 붙임
-    setFeedback("no", r.msgs.map(m => t(m.key, Object.fromEntries(Object.entries(m.vars || {}).map(([k, v]) => [k, esc(v)])))).join(" "));
+    setFeedback("no", r.msgs.map(m => t(m.key, Object.fromEntries(Object.entries(m.vars || {}).map(([k, v]) => [k, nameHTML(v, C.item.type)])))).join(" "));
   } else {
     // 코드 ①: 3·6·7화음이 다르거나 텐션만 다르면 덧붙임 (근음은 문제에 보여 주므로 근음 안내는 없음)
     const d = shapeDiff(r.chord, C.q);
@@ -337,7 +338,7 @@ function submit() {
 function reveal() {
   if (C.phase !== "ask" || C.intro) return;
   C.phase = "done";
-  setFeedback("info", t("earReveal", { name: two() ? esc(answerLabel(C.item)) : nameHTML(C.q.name, C.q.type) }));
+  setFeedback("info", t("earReveal", { name: two() ? labelHTML(C.item) : nameHTML(C.q.name, C.q.type) }));
   render();
   playQuestion();   // 정답 확인도 문제 소리를 한 번 더
   ctx.revealNextButton();
