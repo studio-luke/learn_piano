@@ -2,7 +2,8 @@
 // 화성 범위(누적, 처음 다이아토닉) 0 다이아토닉 · 1 세컨더리 도미넌트 · 2 SubV7 · 3 SDM · 4 Diminished · 5 모달 인터체인지 (2026-11-29).
 // 칸 나눔은 코드 초견의 화성 진행 연습과 같고, 코드 목록도 코드 초견의 역할 목록(improv/grammar.js buildRoles)을 그대로 씀 —
 // 엔진 규칙이 바뀌면 두 연습이 함께 바뀌게. 코드 하나만 듣는 연습이라 Related II는 빼고(코드 ③에서), 드문 ♭IIIm7·♭VM7도 뺌.
-//   세컨더리: V7/II … (단조 V7/♭III …)  ·  SubV7: SubV7/I … — ♯11을 늘 붙임(화성 기능이 잘 들리게, 텐션 옵션과 상관없이)
+//   세컨더리: V7/II … (단조 V7/♭III …)  ·  SubV7: SubV7/I … — ♯11을 늘 붙여 들려줌(화성 기능이 잘 들리게, 텐션 옵션과 상관없이).
+//     정답 표시에는 ♯11을 쓰지 않음("D♭7 (SubV7/I)") — 답은 D♭7 · D♭7(♯11) 둘 다 정답
 //   SDM(장조): IVm7(IVm6·IVmM7) · ♭VIM7 · ♭VII7 · ♭VII7sus4 · ♭IIM7 · IIm7(♭5)  ·  Diminished: 어센딩·디센딩·I°7·V°7
 //   모달: 장조 Im7 · ♭IIIM7 · Vm7 · ♭VI7 · ♭VIIM7 · ♭VIIm7 · ♯IVm7(♭5) · IV7 · VIm7(♭5) / 단조 IM7 · IIm7 · IVM7 · ♭IIM7 · ♭VIIm7
 //   mM7·augM7은 SDM 칸부터 이 자리에서만: 장조 IVmM7 · IaugM7 · IVaugM7, 단조 ImM7 · ♭IIIaugM7
@@ -74,7 +75,8 @@ export function nonDiatonic(key) {
     const alt = easyRoot(root);
     const shown = alt || root;
     out.push({ stage, kind, deg, acc, cat: catOf(type), type, tens, optTens: !!extra.optTens, w, root: shown, altRoot: alt ? root : null, rootPc: pcOf(root),
-      roman, name: chordName({ type, tens, root: shown }), romanName: extra.romanName || roman + typeText(type), target: extra.target ?? null });
+      // 정답 표시: 텐션 없이 답해도 되는 텐션(SubV7의 ♯11)은 빼고 — 텐션 허용을 켜지 않았으니 (2026-11-29)
+      roman, name: chordName({ type, tens: extra.optTens ? [] : tens, root: shown }), romanName: extra.romanName || roman + typeText(type), target: extra.target ?? null });
   };
   for (const r of roles) {
     const stage = STAGE_OF[r.kind];

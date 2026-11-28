@@ -106,7 +106,8 @@ import { nonDiatonic, rangeItems, pickInRange, resolveVoicing } from "../src/ass
 test("range: chords per stage — secondary / SubV7(♯11) / SDM / dim (ascending first) / modal, spelled by degree", () => {
   const L = nonDiatonic(C), names = st => L.filter(x => x.stage === st).map(x => `${x.name} (${x.romanName})`);
   assert.deepEqual(names(1), ["A7 (V7/II)", "B7 (V7/III)", "C7 (V7/IV)", "D7 (V7/V)", "E7 (V7/VI)"]);
-  assert.ok(names(2).includes("D♭7(♯11) (SubV7/I)") && L.filter(x => x.stage === 2).every(x => x.tens.join() === "#11" && x.optTens));
+  // ♯11은 들려주기만 하고 정답 표시에는 쓰지 않음 (텐션 허용이 꺼져 있을 때)
+  assert.ok(names(2).includes("D♭7 (SubV7/I)") && L.filter(x => x.stage === 2).every(x => x.tens.join() === "#11" && x.optTens));
   for (const n of ["Fm7 (IVm7)", "FmM7 (IVmM7)", "A♭M7 (♭VIM7)", "B♭7sus4 (♭VII7sus4)", "D♭M7 (♭IIM7)", "CaugM7 (IaugM7)", "FaugM7 (IVaugM7)"]) assert.ok(names(3).includes(n), n);
   assert.ok(names(4).includes("F♯dim7 (♯IVdim7)") && !names(4).includes("G♭dim7 (♭Vdim7)"), "어센딩이 먼저");
   assert.ok(!names(5).some(n => /m7 \(♭IIIm7\)|♭VM7/.test(n)), "♭IIIm7 · ♭VM7은 없음");
