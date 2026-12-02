@@ -297,6 +297,8 @@
               <label class="chip"><input type="radio" name="earCTenMax" id="earCTenMax1" value="1" checked><span data-i18n="max1">최대 1개</span></label>
               <label class="chip"><input type="radio" name="earCTenMax" id="earCTenMax2" value="2"><span data-i18n="earCTenAll">제한 없음</span></label>
             </div>
+            <!-- 텐션을 입력하지 않아도 정답 (2026-12-02, 처음 켜짐 — 텐션까지 쓰는 건 더 어렵게 연습하고 싶을 때) -->
+            <label class="check"><input type="checkbox" id="earCTenOmit" checked><span><span data-i18n="earCTenOmit">텐션을 입력하지 않아도 정답 인정</span></span></label>
           </div>
         </div>
         <p class="warnbox" id="earCWarn"></p>
@@ -348,6 +350,15 @@
               <label class="chip"><input type="radio" name="earC2TenMax" id="earC2TenMax1" value="1" checked><span data-i18n="max1">최대 1개</span></label>
               <label class="chip"><input type="radio" name="earC2TenMax" id="earC2TenMax2" value="2"><span data-i18n="earCTenAll">제한 없음</span></label>
             </div>
+            <label class="check"><input type="checkbox" id="earC2TenOmit" checked><span><span data-i18n="earCTenOmit">텐션을 입력하지 않아도 정답 인정</span></span></label>
+          </div>
+        </div>
+        <!-- 분수코드 (2026-12-02, 처음 꺼짐): 전위형 + 조 안에서 흔한 하이브리드 — 규칙은 ear/nondiatonic.js "분수코드".
+             켜면 "기본형으로 답해도 정답"(처음 켜짐 — 하이브리드는 기능 이름으로, 기능 이름이 없는 것은 분수코드로만) -->
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="earC2SlashOpt"><span><span data-i18n="improvSlash">분수코드 허용</span></span></label>
+          <div class="sub" id="earC2SlashBox" hidden>
+            <label class="check"><input type="checkbox" id="earC2SlashRoot" checked><span><span data-i18n="earC2SlashRoot">분수코드를 기본형으로 답해도 정답 인정</span><small data-i18n="earC2SlashRootSub">C/E를 C로 답해도 정답으로 인정돼요. (단, 일부 하이브리드 코드 제외)</small></span></label>
           </div>
         </div>
       </aside>

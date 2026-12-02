@@ -211,3 +211,68 @@ export function withTens(item, tens) {
     : item.romanName.slice(0, slash - E.BY_ID[item.type].std[0].length) + body + item.romanName.slice(slash);
   return { ...item, tens, optTens: false, name: full, romanName };
 }
+
+// ---------- 분수코드 (2026-12-02) ----------
+// 출제 설정 "분수코드 허용"이면 문제의 일부를 분수코드로 — 전위형 90 : 하이브리드 10 (코드 ①과 같은 비율), 텐션은 붙이지 않음.
+//   전위형: 코드 ①과 같은 자리(3화음 3·5음, M7 3·5음, m7·7 3·5·7음, 6·m6·add9 3음 …). 다이아토닉 코드는 베이스가 조의 음
+//     (단조는 자연·화성·가락단음계의 음)일 때만 — C장조 G/F O, C/B♭ X. 다이아토닉 밖은 세컨더리 도미넌트의 3·5·7음(D7/F♯ · D7/A · D7/C)과
+//     SDM IVm · IVm6의 3음(Fm/A♭ · Fm6/A♭)만. m7(♭5) · dim7 · sus · aug · SubV7 · 모달은 기본형만
+//   하이브리드: 조 안에서 흔한 것만 — 장조 IV/V · IVM7/V · IIm7/V · V/I, SDM부터 II/I, Dim부터 VII°7/I / 단조 IVm7/V · ♭VII/I.
+//     기능 이름(func)이 있으면 기본형으로 답할 때 그 이름이 정답(FM7/G = G7sus4(9,13), D/C = D7), 없으면(G/C · B°7/C) 분수코드로만
+const INV = {
+  maj: [[4, 3], [7, 5], [10, 7]], min: [[3, 3], [7, 5], [10, 7]], M7: [[4, 3], [7, 5]], m7: [[3, 3], [7, 5], [10, 7]],
+  dom7: [[4, 3], [7, 5], [10, 7]], "6": [[4, 3]], m6: [[3, 3]], add9: [[4, 3], [7, 5]], madd9: [[3, 3], [7, 5]],
+};
+const MINOR_BASS = [0, 2, 3, 5, 7, 8, 9, 10, 11];   // 단조에서 베이스로 쓰는 음: 자연·화성·가락단음계
+// [위 코드 도수·변화표·종류], [베이스 도수·변화표], [기능 도수·변화표·종류·텐션] | null, 나오는 화성 범위, 기능의 도수 이름(따로 쓸 때)
+const HYBRIDS = {
+  major: [
+    [[4, 0, "maj"], [5, 0], [5, 0, "7sus4", ["9"]], 0],          // F/G = G7sus4(9)
+    [[4, 0, "M7"], [5, 0], [5, 0, "7sus4", ["9", "13"]], 0],     // FM7/G = G7sus4(9,13)
+    [[2, 0, "m7"], [5, 0], [5, 0, "7sus4", ["9"]], 0],           // Dm7/G = G7sus4(9)
+    [[5, 0, "maj"], [1, 0], null, 0],                             // G/C
+    [[2, 0, "maj"], [1, 0], [2, 0, "dom7", []], 3, "V7/V"],       // D/C = D7 (리디안)
+    [[7, 0, "dim7"], [1, 0], null, 4],                            // B°7/C (= D°7/C)
+  ],
+  minor: [
+    [[4, 0, "m7"], [5, 0], [5, 0, "7sus4", ["b9", "b13"]], 0],   // Dm7/E = E7sus4(♭9,♭13)
+    [[7, -1, "maj"], [1, 0], [1, 0, "7sus4", ["9"]], 0],         // G/A = A7sus4(9)
+  ],
+};
+
+/** 분수코드 항목 공통: 이름 "C/E", 도수 이름은 위 코드(기능) 그대로 — 도수 표기에는 자리바꿈을 적지 않음 */
+const slashName = (type, root, bass) => chordName({ type, tens: [], root }) + "/" + rootText(bass);
+
+/** 문제 항목의 전위형 하나 (그 항목에 맞는 베이스가 없으면 null) */
+export function inversionOf(item, key, rnd = Math.random) {
+  const tonic = pcOf(parseName(key.root));
+  const scale = new Set((key.minor ? MINOR_BASS : MAJOR).map(x => (tonic + x) % 12));
+  let opts = INV[item.type] || [];
+  if (item.stage) {
+    if (item.kind === "sec") opts = INV.dom7;
+    else if ((item.kind === "sdm") && item.deg === 4 && (item.type === "min" || item.type === "m6")) opts = [[3, 3]];
+    else return null;
+  } else opts = opts.filter(([semi]) => scale.has((item.rootPc + semi) % 12));
+  if (!opts.length) return null;
+  const [semi, deg] = opts[Math.floor(rnd() * opts.length)];
+  const t = E.spellTone(item.root, semi, deg), bass = easyRoot(t) || { l: t.l, a: t.a };
+  return { ...item, tens: [], optTens: false, name: slashName(item.type, item.root, bass),
+    slash: { bass, bassPc: pcOf(bass), deg, hybrid: false, func: null } };
+}
+
+/** 화성 범위 안의 하이브리드 항목들 (도수 칩은 기능의 근음 — 기능이 없으면 베이스의 도수) */
+export function hybridItems(key, range) {
+  const tonic = parseName(key.root);
+  return HYBRIDS[key.minor ? "minor" : "major"].filter(h => h[3] <= range).map(([[ud, ua, type], [bd, ba], f, , fRoman]) => {
+    const root = degreeRoot(tonic, ud, ua), bass = degreeRoot(tonic, bd, ba);
+    let func = null;
+    if (f) {
+      const fr = degreeRoot(tonic, f[0], f[1]), name = chordName({ type: f[2], tens: f[3], root: fr });
+      func = { type: f[2], tens: f[3], root: fr, rootPc: pcOf(fr), name,
+        romanName: fRoman || romanOf(key, fr).roman + name.slice(rootText(fr).length) };
+    }
+    return { stage: 0, kind: "hybrid", deg: f ? f[0] : bd, acc: 0, cat: "7", type, tens: [], root, rootPc: pcOf(root), altRoot: null,
+      name: slashName(type, root, bass), romanName: func ? func.romanName : null, target: null,
+      slash: { bass, bassPc: pcOf(bass), deg: null, hybrid: true, func } };
+  });
+}

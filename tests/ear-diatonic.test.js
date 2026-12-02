@@ -201,3 +201,84 @@ test("tensions: voicing keeps to the allowed list and the must-have ♯11; names
   assert.equal(`${vii.name} (${vii.romanName})`, "Bm7(♭5,11) (VIIm7(♭5,11))");
   assert.equal(judgeDiatonic("Bm7(♭5)", vii, C).msgs[0].key, "earCRootOkTen");
 });
+
+// ---------- 분수코드 · 텐션 생략 · 7alt (2026-12-02) ----------
+import { inversionOf, hybridItems } from "../src/assets/js/ear/nondiatonic.js";
+import { altOk, altPlayTens } from "../src/assets/js/ear/diatonic.js";
+import { judgeChord } from "../src/assets/js/ear/chords.js";
+
+test("slash: reading — chord name + / + note is a slash chord; roman + / + note/number/roman is an inversion (except V · VII · Sub secondaries)", () => {
+  assert.deepEqual(readAnswer("C/E", C).chord.bass, { l: 2, a: 0 });
+  assert.deepEqual(readAnswer("D7/F#", C).chord.bass, { l: 3, a: 1 });
+  for (const a of ["I/E", "I/3", "I/III", "V7/V/F♯", "IVm/A♭"]) assert.equal(readAnswer(a, C).error, "romanSlash", a);
+  for (const a of ["V7/V", "VIIdim7/V", "SubV7/I"]) assert.equal(readAnswer(a, C).error, undefined, a);
+  for (const a of ["C/3", "C/H", "XYZ/E", "I/H"]) assert.equal(readAnswer(a, C).error, "unknown", a);
+  assert.equal(readAnswer("G7alt", C).chord.alt, true);
+});
+
+test("slash: inversions per chord — diatonic bass in the key, secondary 3·5·7, SDM IVm 3rd; hybrids with or without a function name", () => {
+  const basses = (item, key) => { const s = new Set(); for (let i = 0; i < 200; i++) { const x = inversionOf(item, key); if (x) s.add(x.name); } return [...s].sort(); };
+  assert.deepEqual(basses(find(C, "I"), C), ["C/E", "C/G"]);              // C/B♭ 없음 (B♭은 조 밖)
+  assert.deepEqual(basses(find(C, "V"), C), ["G/B", "G/D", "G/F"].sort());
+  const L = nonDiatonic(C);
+  assert.deepEqual(basses(L.find(x => x.romanName === "V7/V"), C), ["D7/A", "D7/C", "D7/F♯"]);
+  assert.deepEqual(basses(L.find(x => x.romanName === "IVm6"), C), ["Fm6/A♭"]);
+  assert.deepEqual(basses(L.find(x => x.romanName === "SubV7/I"), C), []);
+  assert.equal(inversionOf(L.find(x => x.romanName === "V7/V"), C).romanName, "V7/V");   // 도수 이름에는 베이스를 쓰지 않음
+  assert.deepEqual(hybridItems(C, 0).map(h => h.name), ["F/G", "FM7/G", "Dm7/G", "G/C"]);
+  assert.deepEqual(hybridItems(C, 5).map(h => h.name), ["F/G", "FM7/G", "Dm7/G", "G/C", "D/C", "Bdim7/C"]);
+  assert.deepEqual(hybridItems(Cm, 5).map(h => `${h.name} (${h.romanName})`), ["Fm7/G (V7sus4(♭9,♭13))", "B♭/C (I7sus4(9))"]);
+});
+
+test("slash: judging — bass and notes, root position by option, hybrids by function, name-only hybrids, messages", () => {
+  const L = nonDiatonic(C), extra = rangeItems(C, 5);
+  const inv = { ...find(C, "IM7"), name: "CM7/E", slash: { bass: { l: 2, a: 0 }, bassPc: 4, deg: 3, hybrid: false, func: null } };
+  const j = (a, q, opt = {}) => judgeDiatonic(a, q, C, extra, opt);
+  assert.equal(j("CM7/E", inv).correct, true);
+  assert.equal(j("Em(♭6)/E", inv).correct, false);
+  assert.deepEqual(msgKeys(j("CM7/G", inv)), ["earC2SlashBass"]);
+  assert.equal(j("CM7", inv, { slashRoot: true }).correct, true);
+  assert.deepEqual(msgKeys(j("CM7", inv, { slashRoot: false })), ["earC2SlashMissing"]);
+  assert.equal(j("IM7", inv, { slashRoot: false }).correct, true, "도수는 늘 기능만");
+  assert.deepEqual(msgKeys(j("CM7/E", find(C, "IM7"))), ["earC2NotSlash"]);
+  // 같은 소리 · 같은 베이스면 다른 이름도 정답 (Fm6/A♭ = Dm7(♭5)/A♭)
+  const fm6 = inversionOf(L.find(x => x.romanName === "IVm6"), C);
+  assert.equal(j("Dm7(b5)/Ab", fm6).correct, true);
+  // 하이브리드: 기본형은 기능 이름으로, 기능 이름이 없으면 분수코드로만
+  const [fg, fm7g, , gc] = hybridItems(C, 5), dc = hybridItems(C, 5)[4];
+  assert.equal(j("FM7/G", fm7g).correct, true);
+  assert.equal(j("G7sus4(9,13)", fm7g, { slashRoot: true }).correct, true);
+  assert.equal(j("FM7", fm7g, { slashRoot: true }).correct, false);
+  assert.equal(j("V7sus4(9,13)", fm7g).correct, true);
+  assert.equal(j("G7sus4", fm7g, { slashRoot: true, tenOmit: true }).correct, true);
+  assert.equal(j("D7", dc, { slashRoot: true }).correct, true);
+  assert.equal(j("G/C", gc).correct, true);
+  assert.deepEqual(msgKeys(j("G", gc, { slashRoot: true })), ["earC2SlashMissing"]);
+  assert.equal(j("V", gc).error, "nameOnly");
+  assert.equal(j("F/G", fg).correct, true);
+});
+
+test("tension omission and 7alt — chord ② and chord ①", () => {
+  const extra = rangeItems(C, 5);
+  const g = withTens(find(C, "V7"), ["9", "13"]);
+  assert.equal(judgeDiatonic("G7", g, C, extra).correct, false);
+  assert.equal(judgeDiatonic("G7", g, C, extra, { tenOmit: true }).correct, true);
+  assert.equal(judgeDiatonic("G7(9)", g, C, extra, { tenOmit: true }).correct, true);
+  assert.equal(judgeDiatonic("G7(b9)", g, C, extra, { tenOmit: true }).correct, false, "쓴 텐션이 틀리면 오답");
+  const e7 = withTens(find(Cm, "V7"), ["b9", "b13"]);
+  assert.equal(judgeDiatonic("G7alt", e7, Cm, []).correct, true);
+  assert.equal(judgeDiatonic("G7alt", g, C, extra).correct, false);
+  assert.deepEqual(msgKeys(judgeDiatonic("G7alt", g, C, extra)), ["earCRootOkTen"]);
+  assert.equal(altOk(["#11"]), false);
+  assert.equal(altOk(["b9", "#11"]), true);
+  assert.deepEqual(altPlayTens([]), ["b9", "b13"]);
+  assert.deepEqual(altPlayTens(["9", "13"]), ["b9", "b13"]);
+  assert.deepEqual(altPlayTens(["b9", "#9", "#11"]), ["b9", "#9", "#11"]);
+  // 코드 ①
+  const q = makeChordOf({ inv: false, fixTens: ["b9", "b13"] }, "dom7", { l: 4, a: 0 });
+  assert.equal(judgeChord("7alt", q).correct, true);
+  assert.equal(judgeChord("7", q).correct, false);
+  assert.equal(judgeChord("7", q, { tenOmit: true }).correct, true);
+  assert.equal(judgeChord("7(b9)", q, { tenOmit: true }).correct, true);
+  assert.equal(judgeChord("7(9)", q, { tenOmit: true }).correct, false);
+});

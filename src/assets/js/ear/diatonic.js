@@ -110,31 +110,72 @@ export function pickFrom(pool, prev = null, rnd = Math.random) {
  * 답 읽기 — 코드 이름(Dm7) 또는 도수(IIm7, ♭VIIM7 — 변화표는 로마 숫자 앞).
  * 화성 범위의 이름도 (2026-11-29): "V7/V"(/ 뒤 도수의 장음계에서 앞 도수 — VIIdim7/V도), "SubV7/I"(/ 뒤 도수의 반음 위 7 — /가 없으면 I).
  * 같은 코드를 부르는 다른 이름(V7/IV = I7, SubV7/I = ♭II7)은 근음 철자가 같으면 모두 같은 답
- * @returns { chord: { type, tens, root }, roman: 도수로 썼는지 } | { error: "noParen" | "unknown" | "lowerRoot" }
+ * 분수코드 (2026-12-02): 코드 이름 + "/" + 음이름(C/E, D7/F♯). 도수 표기에서는 자리바꿈을 적지 않음(버클리식 — 기능만) —
+ *   도수 + "/" + 음이름·숫자·도수(I/E, I/3, I/III, V7/V/F♯)는 "romanSlash" 안내. 단 V·VII·Sub로 시작하는 도수 + "/" + 도수는 세컨더리 표기
+ * 7alt(키보드로만 — 키패드에는 없음, 2026-12-02)도 읽음: { type: "dom7", tens: [], alt: true }
+ * @returns { chord: { type, tens, root, alt?, bass? }, roman: 도수로 썼는지 } | { error: "noParen" | "unknown" | "lowerRoot" | "romanSlash" }
  */
 const ROMAN_RE = /^([♯♭#b]?)(VII|VI|V|IV|III|II|I)(.*)$/;
+const ROMAN_ONLY = /^([♯♭#b]?)(VII|VI|V|IV|III|II|I)$/;
+const NOTE_RE = /^([A-G])((?:[♯#]{1,2})|(?:[♭b]{1,2}))?$/;
 const accOf = c => (c === "♯" || c === "#" ? 1 : c ? -1 : 0);
+const romanStart = h => /^(sub)?[♯♭#b]?[IV]/i.test(h) && !/^[A-G]/.test(h);
 export function readAnswer(text, key) {
   const s = String(text || "").replace(/\s+/g, "");
   if (!s) return { error: "unknown" };
-  // "/ 도수"가 붙었으면 그 도수가 기준(으뜸음 대신), "Sub"로 시작하면 기준의 반음 위
-  let head = s, base = parseName(key.root);
-  const slash = s.match(/^(.*)\/([♯♭#b]?)(VII|VI|V|IV|III|II|I)$/);
-  if (slash) { head = slash[1]; base = degreeRoot(base, ROMAN.indexOf(slash[3]) + 1, accOf(slash[2])); }
-  const sub = /^sub/i.test(head);
-  if (sub) head = head.slice(3);
-  const m = head.match(ROMAN_RE);
-  if (sub && (!m || m[1] || m[2] !== "V")) return { error: "unknown" };
-  if (slash && !m) return { error: "unknown" };
-  if (m) {
-    const root = sub ? degreeRoot(base, 2, -1) : degreeRoot(base, ROMAN.indexOf(m[2]) + 1, accOf(m[1]));
-    const p = parse(letterText(root) + m[3]);
-    if (p.error || p.alt) return { error: p.error === "noParen" ? "noParen" : "unknown" };
-    return { chord: { type: p.type, tens: p.tens, root }, roman: true };
+  const cut = s.lastIndexOf("/");
+  if (cut > 0) {
+    const head = s.slice(0, cut), tail = s.slice(cut + 1);
+    const rTail = tail.match(ROMAN_ONLY), nTail = tail.match(NOTE_RE), numTail = /^\d+$/.test(tail);
+    if (romanStart(head)) {
+      // V·VII·Sub + "/ 도수"는 세컨더리 (V7/V · VIIdim7/V · SubV7/I), 그 밖의 "/"는 자리바꿈을 적은 것
+      const h = head.replace(/^sub/i, ""), m = h.match(ROMAN_RE);
+      const secondary = rTail && m && !head.includes("/") && (/^sub/i.test(head) || (!m[1] && (m[2] === "V" || m[2] === "VII")));
+      if (secondary) return readRoman(head, degreeRoot(parseName(key.root), ROMAN.indexOf(rTail[2]) + 1, accOf(rTail[1])));
+      if (rTail || nTail || numTail) return readAnswer(head, key).error ? { error: "unknown" } : { error: "romanSlash" };
+      return { error: "unknown" };
+    }
+    if (!nTail) return { error: "unknown" };
+    const r = readLetter(head);
+    if (r.error) return r;
+    const bass = { l: "CDEFGAB".indexOf(nTail[1]), a: [...(nTail[2] || "")].reduce((a, ch) => a + (ch === "♯" || ch === "#" ? 1 : -1), 0) };
+    return { chord: { ...r.chord, bass }, roman: false };
   }
-  const p = parse(s);
-  if (p.error || p.alt) return { error: p.error === "noParen" ? "noParen" : p.error === "lowerRoot" ? "lowerRoot" : "unknown" };
-  return { chord: { type: p.type, tens: p.tens, root: p.root }, roman: false };
+  return romanStart(s) ? readRoman(s, parseName(key.root)) : readLetter(s);
+}
+/** 도수 한 개 (기준 base — 으뜸음 또는 세컨더리의 목표). "Sub"로 시작하면 기준의 반음 위 7 */
+function readRoman(text, base) {
+  const sub = /^sub/i.test(text);
+  const m = (sub ? text.slice(3) : text).match(ROMAN_RE);
+  if (!m || (sub && (m[1] || m[2] !== "V"))) return { error: "unknown" };
+  const root = sub ? degreeRoot(base, 2, -1) : degreeRoot(base, ROMAN.indexOf(m[2]) + 1, accOf(m[1]));
+  const p = parse(letterText(root) + m[3]);
+  if (p.error) return { error: p.error === "noParen" ? "noParen" : "unknown" };
+  return { chord: { type: p.type, tens: p.tens, root, ...(p.alt ? { alt: true } : {}) }, roman: true };
+}
+/** 코드 이름 한 개 (Dm7, C7alt) */
+function readLetter(text) {
+  const p = parse(text);
+  if (p.error) return { error: p.error === "noParen" ? "noParen" : p.error === "lowerRoot" ? "lowerRoot" : "unknown" };
+  return { chord: { type: p.type, tens: p.tens, root: p.root, ...(p.alt ? { alt: true } : {}) }, roman: false };
+}
+
+// ---------- 텐션 생략 · 7alt (코드 ①·② 같이 씀 — 2026-12-02) ----------
+/** 텐션 목록의 부분집합 전부 (텐션을 입력하지 않아도 정답 — 쓴 텐션이 모두 맞으면 빠진 것은 괜찮음) */
+export const subsetsOf = tens => tens.reduce((acc, t) => acc.concat(acc.map(x => [...x, t])), [[]]);
+/** 7alt로 답해도 되는 문제인지: 텐션에 ♭9 · ♯9 · ♭13 중 하나 이상(♯11은 같이 있어도 됨)이고 9 · 13이 없음 — C7(♯11)만은 리디안 도미넌트라 아님 */
+export const altOk = tens => tens.some(t => ["b9", "#9", "b13"].includes(t)) && !tens.some(t => ["9", "13"].includes(t));
+/**
+ * 7alt로 답했을 때 내 답 듣기에 넣을 텐션 — 문제의 텐션에서: 없으면 ♭9 · ♭13, ♭9나 9 → ♭9, ♯9 → ♯9, ♯11 → ♯11, 13이나 ♭13 → ♭13
+ */
+export function altPlayTens(tens) {
+  if (!tens.length) return ["b9", "b13"];
+  const out = new Set();
+  if (tens.includes("b9") || tens.includes("9")) out.add("b9");
+  if (tens.includes("#9")) out.add("#9");
+  if (tens.includes("#11")) out.add("#11");
+  if (tens.includes("13") || tens.includes("b13")) out.add("b13");
+  return E.TEN_ORDER.filter(t => out.has(t));
 }
 
 /** 코드의 소리(피치클래스)가 문제 코드(텐션 포함)와 같은지 — 코드 ①의 judgeChord와 같은 기준(필수음 모두 + 그 밖의 음 없음) */
@@ -163,6 +204,7 @@ const baseOf = c => (BASE[c.type] ? { type: BASE[c.type][0], tens: [...BASE[c.ty
  * @param ans  { type, tens }   @param q  { type, tens }
  */
 export function shapeDiff(ans, q) {
+  if (ans.alt) return q.type === "dom7" ? "tension" : null;   // 7alt로 답했는데 alt가 아님 → 텐션이 다름
   if (ADD_BASE[q.type] === ans.type && !(ans.tens || []).length) return "Add";
   const a = baseOf(ans), b = baseOf(q);
   if (a.type === b.type) return [...a.tens].sort().join() !== [...b.tens].sort().join() ? "tension" : null;
@@ -172,20 +214,57 @@ export function shapeDiff(ans, q) {
 
 /**
  * 코드 ② 채점.
- * @param input  입력칸 글자    @param q  문제(chordsOf·nonDiatonic 항목 — type, tens, root, rootPc, optTens)    @param key  조
+ * @param input  입력칸 글자    @param q  문제(chordsOf·nonDiatonic 항목 — type, tens, root, rootPc, optTens, slash?)    @param key  조
  * @param extra  화성 범위의 다이아토닉 밖 코드들(nondiatonic.js rangeItems) — "범위에 없는 코드" 안내에 씀
+ * @param opt    { slashRoot: 분수코드를 기본형으로 답해도 정답, tenOmit: 텐션을 입력하지 않아도 정답 }
  * @returns { correct, chord?, error?, spelling?: 소리는 맞고 철자만 다름,
  *            msgs?: 오답 안내 키들 [{ key, vars? }] — 순서대로 이어 붙임 }
+ * 분수코드 문제 (2026-12-02, q.slash = { bassPc, hybrid, func }):
+ *   베이스까지 쓴 답은 베이스 + 구성음이 같으면 정답(Fm6/A♭ = Dm7(♭5)/A♭), 위 코드만 맞으면 "이 코드는 분수코드예요. 베이스가 달라요."
+ *   기본형 답: 도수는 늘 기능만 봄(전위 없이), 코드 이름은 slashRoot일 때만 — 하이브리드는 위 코드가 아니라 기능(func)으로
+ *   (FM7/G = G7sus4(9,13), D/C = D7). 기능 이름이 없는 하이브리드(G/C · B°7/C)는 코드 이름 + 베이스로만, 도수로 답하면 "nameOnly"
+ *   기본형으로 답해 인정되지 않으면 "이 코드는 분수코드예요. 베이스를 표현해주세요." · 기본형 문제에 분수코드로 답하면 "이 코드는 분수코드가 아니에요."
  */
-export function judgeDiatonic(input, q, key, extra = []) {
+export function judgeDiatonic(input, q, key, extra = [], opt = {}) {
   const r = readAnswer(input, key);
   if (r.error) return { correct: false, error: r.error };
-  const c = r.chord, cPc = pcOf(c.root);
+  const c = r.chord, sl = q.slash;
+  const bass = c.bass && pcOf(c.bass) !== pcOf(c.root) ? c.bass : null;   // C/C는 C와 같음
+  const upper = { ...c }; delete upper.bass;
+  if (!sl) return bass ? { correct: false, chord: c, msgs: [{ key: "earC2NotSlash" }] } : judgeUpper(upper, q, key, extra, opt);
+  if (sl.hybrid && !sl.func && r.roman) return { correct: false, error: "nameOnly" };
+  if (bass) {
+    if (pcOf(bass) === sl.bassPc && sameWithBass(upper, sl.bassPc, q)) {
+      const sameRoot = pcOf(upper.root) === q.rootPc;
+      if (!sameRoot || q.type === "dim7" || spelled(upper.root, q)) return { correct: true, chord: c };
+      return { correct: false, chord: c, spelling: true, msgs: [{ key: "earC2Spell", vars: { name: q.name, roman: q.romanName || q.name } }] };
+    }
+    const up = judgeUpper(upper, q, key, extra, opt);
+    if (up.correct || up.spelling) return { correct: false, chord: c, msgs: [{ key: "earC2SlashBass" }] };
+    return { ...up, chord: c };
+  }
+  const target = sl.hybrid ? sl.func : q;
+  if (target && (r.roman || opt.slashRoot)) return judgeUpper(upper, target, key, extra, opt);
+  const up = judgeUpper(upper, target || q, key, extra, opt);
+  return up.correct || up.spelling ? { correct: false, chord: c, msgs: [{ key: "earC2SlashMissing" }] } : up;
+}
+const spelled = (root, q) => [q.root, q.altRoot].some(x => x && root.l === x.l && root.a === x.a);
+/** 베이스까지 쓴 답의 소리: 답의 필수음 + 베이스가 문제 음(위 코드 + 베이스) 안에 모두 있고, 문제 음이 모두 답에 들어 있음 */
+function sameWithBass(chord, bassPc, q) {
+  const parts = E.tonesFor(chord.type, chord.root, chord.tens || []);
+  const qs = new Set([...E.tonesFor(q.type, q.root, q.tens || []).tones.map(t => t.pc), bassPc]);
+  return [...parts.required].every(pc => qs.has(pc)) && [...qs].every(pc => pc === bassPc || parts.required.has(pc) || parts.optional.has(pc));
+}
+/** 위 코드(기본형) 채점 — 소리(텐션 생략·7alt 포함)·철자·오답 안내 */
+function judgeUpper(c, q, key, extra, opt) {
+  const cPc = pcOf(c.root);
+  const tens = q.tens || [];
   // optTens: 붙여 들려준 텐션을 빼고 답해도 정답 (SubV7의 ♯11 — 텐션 옵션이 꺼져 있을 때)
-  const sound = cPc === q.rootPc && (sameSound(c, q) || (q.optTens && sameSound(c, { ...q, tens: [] })));
+  // tenOmit: 쓴 텐션이 모두 맞으면 빠진 텐션은 괜찮음 (2026-12-02) · 7alt: 문제가 alt 조건을 만족하면 정답
+  const sound = cPc === q.rootPc && (c.alt ? q.type === "dom7" && altOk(tens)
+    : sameSound(c, q) || (q.optTens && sameSound(c, { ...q, tens: [] })) || (opt.tenOmit && subsetsOf(tens).some(sub => sameSound(c, { ...q, tens: sub }))));
   if (sound) {
-    const same = r => r && c.root.l === r.l && c.root.a === r.a;
-    if (q.type === "dim7" || same(q.root) || same(q.altRoot)) return { correct: true, chord: c };
+    if (q.type === "dim7" || spelled(c.root, q)) return { correct: true, chord: c };
     return { correct: false, chord: c, spelling: true, msgs: [{ key: "earC2Spell", vars: { name: q.name, roman: q.romanName } }] };
   }
   const msgs = [];
@@ -197,7 +276,7 @@ export function judgeDiatonic(input, q, key, extra = []) {
     const up = mod12(q.rootPc - cPc);
     msgs.push({ key: up === 6 ? "earCRootDiff" : up < 6 ? "earCRootHigher" : "earCRootLower" });
   }
-  if (!isDiatonic(c, key, extra)) msgs.push({ key: "earCNotDia" });
+  if (!isDiatonic(c.alt ? { ...c, alt: false } : c, key, extra)) msgs.push({ key: "earCNotDia" });
   return { correct: false, chord: c, msgs };
 }
 

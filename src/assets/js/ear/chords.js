@@ -27,6 +27,7 @@
 import { Engine as E } from "../core/engine.js";
 import { parse } from "../core/naming.js";
 import { INVERSIONS, HYBRIDS } from "../improv/slash.js";
+import { altOk, subsetsOf } from "./diatonic.js";
 
 export const BASS_LOW = 36, BASS_HIGH = 51;    // 베이스(근음): C2 ~ D♯3 — C~D♯은 옥타브 자리 둘(반반). 악기마다 instruments.js low부터
                                                // (기타·합창은 E2부터). 2026-11-25: E2 → E1 → 너무 낮으면 크게 울려 위 화음이 묻혀서 C2
@@ -519,27 +520,48 @@ function build(type, tens, root, rootPc, bassMidi, all, st, shape) {
 function makeSlash(s, types, rnd, bassIn) {
   const sl = pickSlash(types, rnd);
   if (!sl) return null;
-  const rootPc = Math.floor(rnd() * 12);
-  const root = spellRoot(rootPc, sl.type);
+  const root = spellRoot(Math.floor(rnd() * 12), sl.type);
   const [semi, deg] = sl.iv;
   const bt = E.spellTone(root, semi, deg);
   if (Math.abs(bt.a) > 2) return null;
+  return slashVoicing(s, sl.type, root, bt, sl.hybrid ? null : deg, sl.hybrid, rnd, bassIn);
+}
+
+/**
+ * 정해진 분수코드 하나(위 코드 종류·근음 + 베이스 철자) — 청음 코드 ②가 씀 (2026-12-02). 배치 규칙은 코드 ①의 분수코드와 같음
+ * @param bassRoot  베이스 철자 { l, a }    @param deg  베이스가 위 코드의 몇 도인지(3·5·7 — 하이브리드는 null)
+ * @returns makeSlash와 같은 모양 (못 만들면 null)
+ */
+export function makeSlashOf(s, type, root, bassRoot, deg, hybrid, rnd = Math.random) {
+  const low = Math.max(BASS_LOW, s.bassLow ?? BASS_LOW);
+  const bassIn = (pc, rnd) => { const o = []; for (let m = low; m <= BASS_HIGH; m++) if (mod12(m) === pc) o.push(m); return pick(o, rnd); };
+  const bt = { l: bassRoot.l, a: bassRoot.a, pc: E.pcOf(bassRoot.l, bassRoot.a), name: rootText(bassRoot) };
+  for (let tries = 0; tries < 60; tries++) {
+    const q = slashVoicing(s, type, root, bt, deg, hybrid, rnd, bassIn);
+    if (q) return q;
+  }
+  return null;
+}
+
+/** 분수코드 배치 한 번 — 베이스 음 + 위 코드 전부(근음 포함) */
+function slashVoicing(s, type, root, bt, deg, hybrid, rnd, bassIn) {
+  const rootPc = E.pcOf(root.l, root.a);
   const bassMidi = bassIn(bt.pc, rnd);
-  const bassTone = { ...bt, deg: sl.hybrid ? null : deg, role: "bass" };
-  const all = E.tonesFor(sl.type, root, []).tones;
+  const bassTone = { ...bt, deg, role: "bass" };
+  const all = E.tonesFor(type, root, []).tones;
   // 하이브리드의 위 코드는 자리바꿈 허용이어도 늘 기본형 (2026-11-26)
   // 위 코드의 근음은 E4 아래 — 위에 있으면 다른 코드처럼 들림(B♭m7/D♭이 D♭6처럼, 2026-11-26)
-  const st = s.inv && !sl.hybrid ? ruledVoicing(all, bassMidi, bassTone, sl.type, false, rnd, SLASH_ROOT_BELOW)
+  const st = s.inv && !hybrid ? ruledVoicing(all, bassMidi, bassTone, type, false, rnd, SLASH_ROOT_BELOW)
     : rootPosition(all, bassMidi, bassTone, UPPER_HIGH, rnd, SLASH_ROOT_BELOW);
   if (!st) return null;
   const upper = st.map(({ midi, tone }) => noteOf(midi, tone));
   const bass = noteOf(bassMidi, bassTone);
   return {
-    type: sl.type, tens: [], root, rootPc, shape: null,
+    type, tens: [], root, rootPc, shape: null,
     bass, upper,
-    slash: { name: bass.name, hybrid: sl.hybrid },
+    slash: { name: bass.name, hybrid },
     pcs: new Set(all.map(t => t.pc)),
-    name: chordName({ type: sl.type, tens: [], root }) + "/" + bass.name,
+    name: chordName({ type, tens: [], root }) + "/" + bass.name,
   };
 }
 
@@ -547,10 +569,12 @@ function makeSlash(s, types, rnd, bassIn) {
  * 답 판정.
  * @param input  사용자가 쓴 글자 (근음 뒤 부분 — "m7♭5", 빈칸이면 메이저 3화음)
  * @param q      makeChord가 만든 문제
- * @returns { correct, chord?: { type, tens, root } (읽은 코드 — 내 답 듣기에 씀), error?: "noParen" | "unknown" | "root" }
+ * @param opt    { tenOmit: 텐션을 입력하지 않아도 정답 — 쓴 텐션이 모두 맞으면 빠진 것은 괜찮음 (2026-12-02) }
+ * @returns { correct, chord?: { type, tens, root, alt? } (읽은 코드 — 내 답 듣기에 씀), error?: "noParen" | "unknown" | "root" }
  *   root: 근음 글자까지 써서 근음이 둘이 된 경우(Cm7 → "C" + "Cm7")
+ *   7alt(키보드로만, 2026-12-02): 문제가 alt 조건(diatonic.js altOk)을 만족하면 정답
  */
-export function judgeChord(input, q) {
+export function judgeChord(input, q, opt = {}) {
   const text = String(input || "").replace(/\s+/g, "");
   if (/^[A-G]/.test(text)) return { correct: false, error: "root" };
   const p = parse(rootText(q.root) + text);
@@ -558,8 +582,12 @@ export function judgeChord(input, q) {
   const parts = E.tonesFor(p.type, p.root, p.tens);
   const fits = pcs => [...parts.required].every(pc => pcs.has(pc)) && [...pcs].every(pc => parts.required.has(pc) || parts.optional.has(pc));
   // 분수코드: 베이스 음까지 넣은 코드도 정답 — B♭/A♭ = B♭7/A♭, Dm/C = Dm7/C, D/C = D7/C (2026-11-26)
-  const correct = fits(q.pcs) || (!!q.slash && fits(new Set([...q.pcs, mod12(q.bass.midi)])));
-  return { correct, chord: { type: p.type, tens: p.tens, root: p.root } };
+  const chord = { type: p.type, tens: p.tens, root: p.root, ...(p.alt ? { alt: true } : {}) };
+  if (p.alt) return { correct: q.type === "dom7" && !q.slash && altOk(q.tens), chord };
+  // 텐션 생략: 문제의 텐션 중 일부만 남긴 소리와 같으면 정답 (위 화음에서 근음이 빠져도 베이스가 냄)
+  const correct = fits(q.pcs) || (!!q.slash && fits(new Set([...q.pcs, mod12(q.bass.midi)])))
+    || (!!opt.tenOmit && !q.slash && subsetsOf(q.tens).some(sub => fits(new Set([...q.pcs].filter(pc => !q.tens.some(t => !sub.includes(t) && mod12(q.rootPc + E.TEN[t][0]) === pc))))));
+  return { correct, chord };
 }
 
 // 도수 → 자리: 근음 1 · 3음 자리(2·3·4 — sus2·sus4는 3음 대신) · 5음 · 7음 자리(6·7 — 6화음의 6은 7음 대신) · 텐션은 그대로

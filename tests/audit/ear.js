@@ -14,7 +14,7 @@ const STATES = {
   // 코드 ②: 두 번 틀린 뒤(▶ 양옆 버튼이 가장 많음)와 정답 확인 뒤(조표가 있는 큰보표)
   "chord2-wrong2": ["chord2", 0, false, 2], "chord2-revealed": ["chord2", 0, true, 2],
   // 코드 ② 화성 범위 모달까지 + 텐션 허용(키패드에 Sub · / · 11 · 13 — 키가 가장 많음), 한 번 틀린 뒤
-  "chord2-range": ["chord2", 0, false, 1, { range: 5, tens: true, tenMax: 2 }],
+  "chord2-range": ["chord2", 0, false, 1, { range: 5, tens: true, tenMax: 2, slash: true }],
 };
 // 단계마다 건반·[다음 문제]·아래 버튼 줄
 const SEL = {

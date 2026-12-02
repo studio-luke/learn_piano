@@ -71,8 +71,9 @@ const ROWS_NO_ROOT = [ROWS[1], ROWS[2], ["♯", "♭", ...ROWS[3]]];
 // 로마 숫자처럼 보이게 세리프 글꼴로 그림(.tok.roman — Ⅰ 두 개를 이어 쓰면 글자마다 간격이 생겨 Ⅱ처럼 안 보여서).
 // 폰 화면에 맞게 세 줄로 — 11·13은 텐션 허용일 때만(키보드로는 늘 칠 수 있음)
 // 화성 범위를 넓혔을 때(2026-11-29): V7/V · SubV7/I를 쓰도록 Sub · / 키를, 텐션 허용을 켰을 때 11 · 13 키를 더함
-const romanRows = (ext, tens) => [ROWS[0], ["I", "V", "M", "m", "dim", "aug", "sus", "add", ...(ext ? ["Sub"] : [])],
-  ["2", "4", "5", "6", "7", "9", ...(tens ? ["11", "13"] : []), "(", ")", ",", ...(ext ? ["/"] : [])]];
+// 분수코드를 켜면(2026-12-02) / 키도 (C/E — 화성 범위를 넓혔을 때는 이미 있음)
+const romanRows = (ext, tens, slash) => [ROWS[0], ["I", "V", "M", "m", "dim", "aug", "sus", "add", ...(ext ? ["Sub"] : [])],
+  ["2", "4", "5", "6", "7", "9", ...(tens ? ["11", "13"] : []), "(", ")", ",", ...(ext || slash ? ["/"] : [])]];
 // 로마 숫자 자리: 맨 앞(Sub·변화표 뒤)이나 / 뒤(변화표 뒤)에 이어지는 I·V
 const ROMAN_AT = /(^(Sub)?|\/)[b#♭♯]?[IV]*$/;
 const KEY_LABEL = { I: "Ⅰ", V: "Ⅴ" };
@@ -80,15 +81,16 @@ let roman = false;   // 도수 입력을 받는지 (소문자 i·v를 대문자�
 
 /**
  * 키패드 줄 그리기 — mode "full" | "noRoot"(코드 ①) | "roman"(코드 ②) | "romanExt"(코드 ②, 화성 범위를 넓혔을 때)
- * @param tens  코드 ②에서 텐션 허용을 켰는지 (11 · 13 키)
+ * @param tens   코드 ②에서 텐션 허용을 켰는지 (11 · 13 키)
+ * @param slash  코드 ②에서 분수코드를 켰는지 (/ 키)
  */
-export function setKeypadMode(mode, { tens = false } = {}) {
+export function setKeypadMode(mode, { tens = false, slash = false } = {}) {
   const pad = $("keypad");
   roman = mode === "roman" || mode === "romanExt";
   pad.classList.toggle("no-root", mode === "noRoot");
   pad.classList.toggle("roman", roman);
   pad.classList.toggle("ext", mode === "romanExt");
-  pad.innerHTML = (mode === "noRoot" ? ROWS_NO_ROOT : roman ? romanRows(mode === "romanExt", tens) : ROWS).map((row, i) =>
+  pad.innerHTML = (mode === "noRoot" ? ROWS_NO_ROOT : roman ? romanRows(mode === "romanExt", tens, slash) : ROWS).map((row, i) =>
     `<div class="pad-row r${i}">${row.map(k => `<button class="pad-key${KEY_LABEL[k] ? " roman" : ""}" type="button" data-k="${k}">${KEY_LABEL[k] || k}</button>`).join("")}</div>`).join("");
   setPadEnabled(enabled);
 }
