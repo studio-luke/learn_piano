@@ -135,7 +135,7 @@ export function readAnswer(text, key) {
       // V·VII·Sub + "/ 도수"는 세컨더리 (V7/V · VIIdim7/V · SubV7/I), 그 밖의 "/"는 자리바꿈을 적은 것
       const h = head.replace(/^sub/i, ""), m = h.match(ROMAN_RE);
       const secondary = rTail && m && !head.includes("/") && (/^sub/i.test(head) || (!m[1] && (m[2] === "V" || m[2] === "VII")));
-      if (secondary) return readRoman(head, degreeRoot(parseName(key.root), ROMAN.indexOf(rTail[2]) + 1, accOf(rTail[1])));
+      if (secondary) return readRoman(head, degreeRoot(parseName(key.root), ROMAN.indexOf(rTail[2]) + 1, accOf(rTail[1])), true);
       if (rTail || nTail || numTail) { const e = readAnswer(head, key).error; return e ? { error: e === "romanAcc" ? e : "unknown" } : { error: "romanSlash" }; }
       return { error: "unknown" };
     }
@@ -147,8 +147,11 @@ export function readAnswer(text, key) {
   }
   return romanStart(s) ? readRoman(s, parseName(key.root)) : readLetter(s);
 }
-/** 도수 한 개 (기준 base — 으뜸음 또는 세컨더리의 목표). "Sub"로 시작하면 기준의 반음 위 7 */
-function readRoman(text, base) {
+/**
+ * 도수 한 개 (기준 base — 으뜸음 또는 세컨더리의 목표). "Sub"로 시작하면 기준의 반음 위 7.
+ * 세컨더리 표기(V7/V · SubV7/I · "SubV7"만 써도 I)면 chord.via = 해결되는 코드의 근음 — 오답 안내에 씀 (2026-12-03)
+ */
+function readRoman(text, base, secondary = false) {
   const sub = /^sub/i.test(text);
   const m = (sub ? text.slice(3) : text).match(ROMAN_RE);
   if (m && /^[♯♭#b]/.test(m[3])) return { error: "romanAcc" };
@@ -156,7 +159,7 @@ function readRoman(text, base) {
   const root = sub ? degreeRoot(base, 2, -1) : degreeRoot(base, ROMAN.indexOf(m[2]) + 1, accOf(m[1]));
   const p = parse(letterText(root) + m[3]);
   if (p.error) return { error: p.error === "noParen" ? "noParen" : "unknown" };
-  return { chord: { type: p.type, tens: p.tens, root, ...(p.alt ? { alt: true } : {}) }, roman: true };
+  return { chord: { type: p.type, tens: p.tens, root, ...(p.alt ? { alt: true } : {}), ...(secondary || sub ? { via: base } : {}) }, roman: true };
 }
 /** 코드 이름 한 개 (Dm7, C7alt) */
 function readLetter(text) {
@@ -290,9 +293,13 @@ function judgeUpper(c, q, key, extra, opt) {
     const d = shapeDiff(c, q);
     msgs.push({ key: d === "tension" ? "earCRootOkTen" : d ? "earCRootOk" + d : "earCRootOkType" });
   } else {
-    // 근음 방향: 가까운 쪽(반음 5개까지). 증4도면 "근음이 달라요"
-    const up = mod12(q.rootPc - cPc);
-    msgs.push({ key: up === 6 ? "earCRootDiff" : up < 6 ? "earCRootHigher" : "earCRootLower" });
+    // 근음 방향: 가까운 쪽(반음 5개까지). 증4도면 "근음이 달라요".
+    // 세컨더리 표기로 답했고(V7/III) 문제에도 해결되는 코드가 있는데 그 근음이 다르면, 해결되는 코드의 근음 방향으로 (2026-12-03 —
+    // V7/II 문제에 V7/III → "해결되는 코드의 근음이 더 낮아요." 코드 이름(E7)으로 답하면 지금처럼 근음 방향)
+    const via = c.via && q.target && pcOf(c.via) !== q.target.rootPc;
+    const up = via ? mod12(q.target.rootPc - pcOf(c.via)) : mod12(q.rootPc - cPc);
+    const pre = via ? "earC2Target" : "earCRoot";
+    msgs.push({ key: pre + (up === 6 ? "Diff" : up < 6 ? "Higher" : "Lower") });
   }
   if (!isDiatonic(c.alt ? { ...c, alt: false } : c, key, extra)) msgs.push({ key: "earCNotDia" });
   return { correct: false, chord: c, msgs };

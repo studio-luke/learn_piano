@@ -321,3 +321,15 @@ test("range message ignores the answer's tensions — C7(13) in C major with the
   assert.ok(msgKeys(judgeDiatonic("C7(13)", q, C, rangeItems(C, 0))).includes("earCNotDia"), "다이아토닉 범위에서는 C7이 없음");
   assert.ok(!msgKeys(judgeDiatonic("Dm7(11)", find(C, "IIm7"), C)).includes("earCNotDia"));
 });
+
+test("secondary answers with the wrong target say which way the resolution chord is (2026-12-03)", () => {
+  const L = nonDiatonic(C), extra = rangeItems(C, 5), by = n => L.find(x => x.romanName === n);
+  assert.deepEqual(msgKeys(judgeDiatonic("V7/III", by("V7/II"), C, extra)), ["earC2TargetLower"]);    // 해결: Dm(문제) vs Em(답)
+  assert.deepEqual(msgKeys(judgeDiatonic("V7/VI", by("V7/V"), C, extra)), ["earC2TargetLower"]);
+  assert.deepEqual(msgKeys(judgeDiatonic("V7/IV", by("V7/V"), C, extra)), ["earC2TargetHigher"]);
+  assert.deepEqual(msgKeys(judgeDiatonic("V7/III", by("V7/V"), C, extra)), ["earC2TargetHigher"]);   // D7(V7/V)에 V7/III: 해결 G(문제) vs E(답)
+  assert.deepEqual(msgKeys(judgeDiatonic("B7", by("V7/V"), C, extra)), ["earCRootHigher"]);            // 코드 이름(B7)은 지금처럼 근음 방향
+  assert.deepEqual(msgKeys(judgeDiatonic("E7", by("V7/II"), C, extra)), ["earCRootHigher"]);
+  assert.deepEqual(msgKeys(judgeDiatonic("SubV7/II", by("V7/II"), C, extra)), ["earCRootDiff"]);      // 해결 코드가 같으면 근음 방향(증4도)
+  assert.deepEqual(msgKeys(judgeDiatonic("V7/III", find(C, "IIm7"), C, extra)), ["earCRootHigher"]);  // 문제에 해결 코드가 없으면 근음 방향
+});
