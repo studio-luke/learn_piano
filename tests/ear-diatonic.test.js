@@ -304,3 +304,20 @@ test("roman: accidental after the numeral gets its own message — no valid answ
   for (const a of ["VIb", "VI♭", "IV#", "V♭9", "Vb9", "VII♭M7", "V7/IIb", "SubV7/IIb", "VIb/E"]) assert.equal(readAnswer(a, C).error, "romanAcc", a);
   for (const a of ["♭VI", "bVIM7", "IVm7b5", "VIIm7(♭5)", "V7/♭VI", "SubV7/I"]) assert.equal(readAnswer(a, Cm).error, undefined, a);
 });
+
+test("slash: when both the chord and the bass are wrong, both messages show (2026-12-03)", () => {
+  const f6 = { ...find(C, "IV6"), name: "F6/A", slash: { bass: { l: 5, a: 0 }, bassPc: 9, deg: 3, hybrid: false, func: null } };
+  assert.deepEqual(msgKeys(judgeDiatonic("Dm7/F", f6, C)), ["earCRootHigher", "earC2SlashBass"]);
+  assert.deepEqual(msgKeys(judgeDiatonic("F6/C", f6, C)), ["earC2SlashBass"]);                        // 위 코드는 맞음
+  assert.deepEqual(msgKeys(judgeDiatonic("Dm/A", f6, C)), ["earCRootHigher"]);                         // 베이스는 맞음
+  assert.deepEqual(msgKeys(judgeDiatonic("Dm7", f6, C, [], { slashRoot: false })), ["earCRootHigher", "earC2SlashMissing"]);
+  assert.deepEqual(msgKeys(judgeDiatonic("Dm7/F", find(C, "IIm7"), C)), ["earC2NotSlash"]);           // 위 코드는 맞음
+  assert.deepEqual(msgKeys(judgeDiatonic("Em7/G", find(C, "IIm7"), C)), ["earCRootLower", "earC2NotSlash"]);
+});
+
+test("range message ignores the answer's tensions — C7(13) in C major with the modal range is in range (2026-12-03)", () => {
+  const q = withTens(nonDiatonic(C).find(x => x.romanName === "V7/IV"), ["9"]);
+  for (const a of ["C7(13)", "C7(b9)", "C7(#11)", "C9"]) assert.ok(!msgKeys(judgeDiatonic(a, q, C, rangeItems(C, 5))).includes("earCNotDia"), a);
+  assert.ok(msgKeys(judgeDiatonic("C7(13)", q, C, rangeItems(C, 0))).includes("earCNotDia"), "다이아토닉 범위에서는 C7이 없음");
+  assert.ok(!msgKeys(judgeDiatonic("Dm7(11)", find(C, "IIm7"), C)).includes("earCNotDia"));
+});

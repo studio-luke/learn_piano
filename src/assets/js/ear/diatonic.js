@@ -240,8 +240,9 @@ export function judgeDiatonic(input, q, key, extra = [], opt = {}) {
     if (!bass) return judgeUpper(upper, q, key, extra, opt);
     // dim7 · aug처럼 자리를 바꿔도 같은 소리인 코드는 맞는 자리바꿈을 맞게 쓰면 정답 — 분수코드 옵션과 상관없이 (2026-12-02):
     // 베이스가 실제 베이스(근음)이고 구성음이 같으면 (B°7 문제에 D°7/B, C+ 문제에 E+/C)
-    if (SYMMETRIC.has(q.type) && pcOf(bass) === q.rootPc && sameWithBass(upper, q.rootPc, q)) return { correct: true, chord: c };
-    return { correct: false, chord: c, msgs: [{ key: "earC2NotSlash" }] };
+    // 구성음이 같으면(D°7/F의 D°7 = B°7) 위 코드는 맞은 것으로 보고 베이스 안내만
+    if (SYMMETRIC.has(q.type) && sameWithBass(upper, q.rootPc, q)) return pcOf(bass) === q.rootPc ? { correct: true, chord: c } : { correct: false, chord: c, msgs: [{ key: "earC2NotSlash" }] };
+    return withBassMsg(judgeUpper(upper, q, key, extra, opt), c, "earC2NotSlash");
   }
   if (sl.hybrid && !sl.func && r.roman) return { correct: false, error: "nameOnly" };
   if (bass) {
@@ -251,13 +252,18 @@ export function judgeDiatonic(input, q, key, extra = [], opt = {}) {
       return { correct: false, chord: c, spelling: true, msgs: [{ key: "earC2Spell", vars: { name: q.name, roman: q.romanName || q.name } }] };
     }
     const up = judgeUpper(upper, q, key, extra, opt);
-    if (up.correct || up.spelling) return { correct: false, chord: c, msgs: [{ key: "earC2SlashBass" }] };
-    return { ...up, chord: c };
+    return pcOf(bass) === sl.bassPc ? { ...up, correct: false, chord: c } : withBassMsg(up, c, "earC2SlashBass");
   }
   const target = sl.hybrid ? sl.func : q;
   if (target && (r.roman || opt.slashRoot)) return judgeUpper(upper, target, key, extra, opt);
-  const up = judgeUpper(upper, target || q, key, extra, opt);
-  return up.correct || up.spelling ? { correct: false, chord: c, msgs: [{ key: "earC2SlashMissing" }] } : up;
+  return withBassMsg(judgeUpper(upper, target || q, key, extra, opt), c, "earC2SlashMissing");
+}
+/**
+ * 베이스가 문제와 다를 때의 안내: 위 코드가 맞으면 베이스 안내만, 위 코드도 틀리면 위 코드 안내 뒤에 베이스 안내도 붙임
+ * (2026-12-03 — F6/A 문제에 Dm7/F로 답하면 "근음이 더 높아요."만 나왔음)
+ */
+function withBassMsg(up, c, key) {
+  return { correct: false, chord: c, msgs: [...(up.correct || up.spelling ? [] : up.msgs), { key }] };
 }
 const SYMMETRIC = new Set(["dim7", "aug"]);   // 어느 음을 근음으로 써도 같은 소리인 코드
 const spelled = (root, q) => [q.root, q.altRoot].some(x => x && root.l === x.l && root.a === x.a);
@@ -292,8 +298,13 @@ function judgeUpper(c, q, key, extra, opt) {
   return { correct: false, chord: c, msgs };
 }
 
-/** 답한 코드가 고른 화성 범위의 코드(다이아토닉 표 전체 + extra, 모양 상관없이)인지 — 소리로 (텐션을 붙여 들려준 코드는 텐션 없이도) */
+/**
+ * 답한 코드가 고른 화성 범위의 코드(다이아토닉 표 전체 + extra, 모양 상관없이)인지 — 소리로 (텐션을 붙여 들려준 코드는 텐션 없이도).
+ * 답의 텐션은 보지 않고 바탕 코드로 따짐 (2026-12-03 — C장조 모달 범위에서 C7(13)·C7(♭9)를 "범위에 없는 코드"라고 했음:
+ * 범위의 C7(V7/IV)에 텐션 음이 없어서 소리가 달랐음). 6(9)·m6(9)는 6·m6으로
+ */
 export function isDiatonic(chord, key, extra = []) {
+  chord = { ...baseOf(chord), root: chord.root, tens: [] };
   const pc = pcOf(chord.root);
   // dim7은 네 음이 모두 근음이 될 수 있어서 근음 없이 소리만 (B°7 = D°7 = F°7 = A♭°7)
   return [...chordsOf(key), ...extra].some(x => (x.rootPc === pc || (x.type === "dim7" && chord.type === "dim7"))
