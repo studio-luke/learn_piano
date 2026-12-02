@@ -517,6 +517,7 @@ export default {
   earC2SlashMissing: "이 코드는 분수코드예요. 베이스를 표현해주세요.",
   earC2NotSlash: "이 코드는 분수코드가 아니에요.",
   earC2RomanSlash: "도수 표기에서는 자리바꿈을 적지 않아요.",
+  earC2RomanAcc: "도수 표기에서 임시표는 도수 앞에 와야 돼요. (예: ♭VI)",
   earC2NameOnly: "이 코드는 코드 이름으로 답해 주세요.",
   earCMine: "내 답 듣기",
   earCWrong: "아니에요 ({name}). 다시 들어 보세요.",

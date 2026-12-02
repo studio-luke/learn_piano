@@ -516,6 +516,7 @@ export default {
   earC2SlashMissing: "这是分数和弦。请写出低音。",
   earC2NotSlash: "这不是分数和弦。",
   earC2RomanSlash: "级数记法不写转位。",
+  earC2RomanAcc: "级数记法中，变音记号要写在级数前面。(例: ♭VI)",
   earC2NameOnly: "这个和弦请用和弦名回答。",
   earCMine: "听我的答案",
   earCWrong: "不对（{name}）。再听一遍。",

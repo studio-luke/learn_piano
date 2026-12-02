@@ -113,10 +113,13 @@ export function pickFrom(pool, prev = null, rnd = Math.random) {
  * 분수코드 (2026-12-02): 코드 이름 + "/" + 음이름(C/E, D7/F♯). 도수 표기에서는 자리바꿈을 적지 않음(버클리식 — 기능만) —
  *   도수 + "/" + 음이름·숫자·도수(I/E, I/3, I/III, V7/V/F♯)는 "romanSlash" 안내. 단 V·VII·Sub로 시작하는 도수 + "/" + 도수는 세컨더리 표기
  * 7alt(키보드로만 — 키패드에는 없음, 2026-12-02)도 읽음: { type: "dom7", tens: [], alt: true }
- * @returns { chord: { type, tens, root, alt?, bass? }, roman: 도수로 썼는지 } | { error: "noParen" | "unknown" | "lowerRoot" | "romanSlash" }
+ * 도수 바로 뒤의 임시표(VIb · IV♯ · V♭9)는 "romanAcc" — 코드 종류 글자는 임시표로 시작하는 것이 없어서 올바른 답과 겹치지 않음
+ *   (전에는 VIb가 VI으로, V♭9가 V7(9)로 잘못 읽혔음, 2026-12-02)
+ * @returns { chord: { type, tens, root, alt?, bass? }, roman: 도수로 썼는지 } | { error: "noParen" | "unknown" | "lowerRoot" | "romanSlash" | "romanAcc" }
  */
 const ROMAN_RE = /^([♯♭#b]?)(VII|VI|V|IV|III|II|I)(.*)$/;
 const ROMAN_ONLY = /^([♯♭#b]?)(VII|VI|V|IV|III|II|I)$/;
+const ROMAN_ACC_AFTER = /^[♯♭#b]?(VII|VI|V|IV|III|II|I)[♯♭#b]/;   // 도수 뒤에 임시표 (VIb, V/IIb)
 const NOTE_RE = /^([A-G])((?:[♯#]{1,2})|(?:[♭b]{1,2}))?$/;
 const accOf = c => (c === "♯" || c === "#" ? 1 : c ? -1 : 0);
 const romanStart = h => /^(sub)?[♯♭#b]?[IV]/i.test(h) && !/^[A-G]/.test(h);
@@ -127,12 +130,13 @@ export function readAnswer(text, key) {
   if (cut > 0) {
     const head = s.slice(0, cut), tail = s.slice(cut + 1);
     const rTail = tail.match(ROMAN_ONLY), nTail = tail.match(NOTE_RE), numTail = /^\d+$/.test(tail);
+    if (ROMAN_ACC_AFTER.test(tail)) return { error: "romanAcc" };
     if (romanStart(head)) {
       // V·VII·Sub + "/ 도수"는 세컨더리 (V7/V · VIIdim7/V · SubV7/I), 그 밖의 "/"는 자리바꿈을 적은 것
       const h = head.replace(/^sub/i, ""), m = h.match(ROMAN_RE);
       const secondary = rTail && m && !head.includes("/") && (/^sub/i.test(head) || (!m[1] && (m[2] === "V" || m[2] === "VII")));
       if (secondary) return readRoman(head, degreeRoot(parseName(key.root), ROMAN.indexOf(rTail[2]) + 1, accOf(rTail[1])));
-      if (rTail || nTail || numTail) return readAnswer(head, key).error ? { error: "unknown" } : { error: "romanSlash" };
+      if (rTail || nTail || numTail) { const e = readAnswer(head, key).error; return e ? { error: e === "romanAcc" ? e : "unknown" } : { error: "romanSlash" }; }
       return { error: "unknown" };
     }
     if (!nTail) return { error: "unknown" };
@@ -147,6 +151,7 @@ export function readAnswer(text, key) {
 function readRoman(text, base) {
   const sub = /^sub/i.test(text);
   const m = (sub ? text.slice(3) : text).match(ROMAN_RE);
+  if (m && /^[♯♭#b]/.test(m[3])) return { error: "romanAcc" };
   if (!m || (sub && (m[1] || m[2] !== "V"))) return { error: "unknown" };
   const root = sub ? degreeRoot(base, 2, -1) : degreeRoot(base, ROMAN.indexOf(m[2]) + 1, accOf(m[1]));
   const p = parse(letterText(root) + m[3]);
@@ -231,7 +236,13 @@ export function judgeDiatonic(input, q, key, extra = [], opt = {}) {
   const c = r.chord, sl = q.slash;
   const bass = c.bass && pcOf(c.bass) !== pcOf(c.root) ? c.bass : null;   // C/C는 C와 같음
   const upper = { ...c }; delete upper.bass;
-  if (!sl) return bass ? { correct: false, chord: c, msgs: [{ key: "earC2NotSlash" }] } : judgeUpper(upper, q, key, extra, opt);
+  if (!sl) {
+    if (!bass) return judgeUpper(upper, q, key, extra, opt);
+    // dim7 · aug처럼 자리를 바꿔도 같은 소리인 코드는 맞는 자리바꿈을 맞게 쓰면 정답 — 분수코드 옵션과 상관없이 (2026-12-02):
+    // 베이스가 실제 베이스(근음)이고 구성음이 같으면 (B°7 문제에 D°7/B, C+ 문제에 E+/C)
+    if (SYMMETRIC.has(q.type) && pcOf(bass) === q.rootPc && sameWithBass(upper, q.rootPc, q)) return { correct: true, chord: c };
+    return { correct: false, chord: c, msgs: [{ key: "earC2NotSlash" }] };
+  }
   if (sl.hybrid && !sl.func && r.roman) return { correct: false, error: "nameOnly" };
   if (bass) {
     if (pcOf(bass) === sl.bassPc && sameWithBass(upper, sl.bassPc, q)) {
@@ -248,6 +259,7 @@ export function judgeDiatonic(input, q, key, extra = [], opt = {}) {
   const up = judgeUpper(upper, target || q, key, extra, opt);
   return up.correct || up.spelling ? { correct: false, chord: c, msgs: [{ key: "earC2SlashMissing" }] } : up;
 }
+const SYMMETRIC = new Set(["dim7", "aug"]);   // 어느 음을 근음으로 써도 같은 소리인 코드
 const spelled = (root, q) => [q.root, q.altRoot].some(x => x && root.l === x.l && root.a === x.a);
 /** 베이스까지 쓴 답의 소리: 답의 필수음 + 베이스가 문제 음(위 코드 + 베이스) 안에 모두 있고, 문제 음이 모두 답에 들어 있음 */
 function sameWithBass(chord, bassPc, q) {

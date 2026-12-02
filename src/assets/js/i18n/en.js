@@ -516,6 +516,7 @@ export default {
   earC2SlashMissing: "This is a slash chord. Please write the bass.",
   earC2NotSlash: "This isn't a slash chord.",
   earC2RomanSlash: "Roman numerals don't show inversions.",
+  earC2RomanAcc: "In Roman numerals, the accidental goes before the numeral. (e.g. ♭VI)",
   earC2NameOnly: "Please answer this one with a chord name.",
   earCMine: "Hear my answer",
   earCWrong: "Not quite ({name}). Listen again.",

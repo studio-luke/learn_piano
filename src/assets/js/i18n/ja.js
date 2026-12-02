@@ -516,6 +516,7 @@ export default {
   earC2SlashMissing: "このコードは分数コードです。ベースも書いてください。",
   earC2NotSlash: "このコードは分数コードではありません。",
   earC2RomanSlash: "度数表記では転回を書きません。",
+  earC2RomanAcc: "度数表記では臨時記号を度数の前に書きます。(例: ♭VI)",
   earC2NameOnly: "このコードはコードネームで答えてください。",
   earCMine: "自分の答えを聞く",
   earCWrong: "違います（{name}）。もう一度聞いてみましょう。",

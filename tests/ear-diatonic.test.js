@@ -282,3 +282,25 @@ test("tension omission and 7alt — chord ② and chord ①", () => {
   assert.equal(judgeChord("7(b9)", q, { tenOmit: true }).correct, true);
   assert.equal(judgeChord("7(9)", q, { tenOmit: true }).correct, false);
 });
+
+test("symmetric chords and SubV7 ♯11 voicing (2026-12-02)", () => {
+  // dim7 · aug: 맞는 자리바꿈을 맞게 쓰면 분수코드 옵션과 상관없이 정답
+  const d = find(Cm, "VIIdim7");   // Bdim7
+  for (const a of ["Ddim7/B", "Fdim7/B", "A♭dim7/B", "Bdim7"]) assert.equal(judgeDiatonic(a, d, Cm).correct, true, a);
+  assert.deepEqual(msgKeys(judgeDiatonic("Ddim7/F", d, Cm)), ["earC2NotSlash"]);
+  const aug = { ...find(C, "I"), type: "aug", name: "Caug" };
+  assert.equal(judgeDiatonic("Eaug/C", aug, C).correct, true);
+  assert.deepEqual(msgKeys(judgeDiatonic("C/E", find(C, "I"), C)), ["earC2NotSlash"]);
+  // 텐션 허용이 꺼진 SubV7: 5음이 ♯11의 반음 위(단2도·단9도)에 오지 않음 — 그럴 땐 5음을 뺌
+  let x = 9; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
+  for (const inv of [false, true]) for (let i = 0; i < 500; i++) {
+    const q = makeChordOf({ inv, fixTens: ["#11"] }, "dom7", { l: 1, a: -1 }, rnd);
+    const g = q.upper.filter(n => n.midi % 12 === 7), ab = q.upper.filter(n => n.midi % 12 === 8);
+    assert.ok(g.length && ab.every(a => g.every(n => !(a.midi > n.midi && (a.midi - n.midi) % 12 === 1))), JSON.stringify(q.upper.map(n => n.midi)));
+  }
+});
+
+test("roman: accidental after the numeral gets its own message — no valid answer has one there (2026-12-02)", () => {
+  for (const a of ["VIb", "VI♭", "IV#", "V♭9", "Vb9", "VII♭M7", "V7/IIb", "SubV7/IIb", "VIb/E"]) assert.equal(readAnswer(a, C).error, "romanAcc", a);
+  for (const a of ["♭VI", "bVIM7", "IVm7b5", "VIIm7(♭5)", "V7/♭VI", "SubV7/I"]) assert.equal(readAnswer(a, Cm).error, undefined, a);
+});

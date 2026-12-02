@@ -474,7 +474,21 @@ function voiceOne(s, type, rootPc, root, bassIn, rnd) {
     st = ruledVoicing(tones, bassMidi, all[0], type, tens.length > 0, rnd);
     if (!st) return null;
   }
+  if (s.fixTens?.includes("#11")) { st = apartFrom11(st); if (!st) return null; }
   return build(type, tens, root, rootPc, bassMidi, all, st, null);
+}
+
+/**
+ * 텐션 허용이 꺼진 코드 ②의 SubV7(♯11을 늘 붙임, 2026-12-02): 완전5음이 ♯11의 반음 위(단2도·단9도)에 붙으면 그 배치에서 5음을 뺌 —
+ * 5음이 ♯11 아래(장7도)에 있는 배치는 그대로 두고, 그런 배치가 더 나오게 하지는 않음. 5음을 빼서 이웃한 두 음이 7도(반음 10개) 이상
+ * 벌어지면 그 배치는 버림(null — 다시 뽑음)
+ */
+function apartFrom11(st) {
+  const sharp = st.filter(n => n.tone.ten === "#11");
+  const clash = n => n.tone.deg === 5 && !n.tone.ten && sharp.some(x => n.midi > x.midi && (n.midi - x.midi) % 12 === 1);
+  if (!st.some(clash)) return st;
+  const out = st.filter(n => !clash(n));
+  return out.length >= 3 && out.every((n, i) => !i || n.midi - out[i - 1].midi < 10) ? out : null;
 }
 
 /** 위 화음의 근음(있으면)이 모두 rootBelow 아래인지 — 분수코드에서 씀 */

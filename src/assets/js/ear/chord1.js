@@ -211,7 +211,7 @@ function keyChanged2() {
 
 // 읽을 수 없는 답의 안내 (judgeChord·readAnswer error → 문구 키) — 제출과 내 답 듣기가 같이 씀
 const ERR_KEY = { root: "earCRootTyped", noParen: "errNoParen", unknown: "errUnknown", lowerRoot: "errLowerRoot",
-  romanSlash: "earC2RomanSlash", nameOnly: "earC2NameOnly" };
+  romanSlash: "earC2RomanSlash", romanAcc: "earC2RomanAcc", nameOnly: "earC2NameOnly" };
 
 // ---------- 소리 ----------
 // 이어서 울리는 소리(코드 ②의 기준 소리)는 끝나는 시각에 할 일을 setTimeout으로 — 새 소리를 내면 앞의 것을 취소(seq 번호)
