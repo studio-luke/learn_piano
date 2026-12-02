@@ -579,6 +579,9 @@ function slashVoicing(s, type, root, bt, deg, hybrid, rnd, bassIn) {
   };
 }
 
+/** 코드 구성음(필수·생략 가능)과 실제로 울린 음이 맞는지: 필수음이 모두 있고, 그 밖의 음은 없음 */
+const fitsWith = (parts, pcs) => [...parts.required].every(pc => pcs.has(pc)) && [...pcs].every(pc => parts.required.has(pc) || parts.optional.has(pc));
+
 /**
  * 답 판정.
  * @param input  사용자가 쓴 글자 (근음 뒤 부분 — "m7♭5", 빈칸이면 메이저 3화음)
@@ -594,13 +597,14 @@ export function judgeChord(input, q, opt = {}) {
   const p = parse(rootText(q.root) + text);
   if (p.error) return { correct: false, error: p.error === "noParen" ? "noParen" : "unknown" };
   const parts = E.tonesFor(p.type, p.root, p.tens);
-  const fits = pcs => [...parts.required].every(pc => pcs.has(pc)) && [...pcs].every(pc => parts.required.has(pc) || parts.optional.has(pc));
+  const fits = pcs => fitsWith(parts, pcs);
   // 분수코드: 베이스 음까지 넣은 코드도 정답 — B♭/A♭ = B♭7/A♭, Dm/C = Dm7/C, D/C = D7/C (2026-11-26)
   const chord = { type: p.type, tens: p.tens, root: p.root, ...(p.alt ? { alt: true } : {}) };
   if (p.alt) return { correct: q.type === "dom7" && !q.slash && altOk(q.tens), chord };
-  // 텐션 생략: 문제의 텐션 중 일부만 남긴 소리와 같으면 정답 (위 화음에서 근음이 빠져도 베이스가 냄)
-  const correct = fits(q.pcs) || (!!q.slash && fits(new Set([...q.pcs, mod12(q.bass.midi)])))
-    || (!!opt.tenOmit && !q.slash && subsetsOf(q.tens).some(sub => fits(new Set([...q.pcs].filter(pc => !q.tens.some(t => !sub.includes(t) && mod12(q.rootPc + E.TEN[t][0]) === pc))))));
+  // 텐션 생략: 쓴 텐션이 모두 문제에 있으면, 빠진 텐션까지 써 넣은 답으로 채점 (2026-12-03 — 전에는 문제 소리에서 빠진 텐션 음만 지우고
+  // 비교해서, 텐션 2개라 위 화음에서 5음을 뺀 문제(G7(9,♭13) 등)는 텐션 없는 답 "7"이 5음을 필수로 요구해 오답이 됐음)
+  const omitOk = () => p.tens.every(t => q.tens.includes(t)) && fitsWith(E.tonesFor(p.type, p.root, [...new Set([...p.tens, ...q.tens])]), q.pcs);
+  const correct = fits(q.pcs) || (!!q.slash && fits(new Set([...q.pcs, mod12(q.bass.midi)]))) || (!!opt.tenOmit && !q.slash && omitOk());
   return { correct, chord };
 }
 

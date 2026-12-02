@@ -205,7 +205,8 @@ test("tensions: voicing keeps to the allowed list and the must-have ♯11; names
 // ---------- 분수코드 · 텐션 생략 · 7alt (2026-12-02) ----------
 import { inversionOf, hybridItems } from "../src/assets/js/ear/nondiatonic.js";
 import { altOk, altPlayTens } from "../src/assets/js/ear/diatonic.js";
-import { judgeChord } from "../src/assets/js/ear/chords.js";
+import { judgeChord, makeChord } from "../src/assets/js/ear/chords.js";
+import { Engine as E } from "../src/assets/js/core/engine.js";
 
 test("slash: reading — chord name + / + note is a slash chord; roman + / + note/number/roman is an inversion (except V · VII · Sub secondaries)", () => {
   assert.deepEqual(readAnswer("C/E", C).chord.bass, { l: 2, a: 0 });
@@ -332,4 +333,30 @@ test("secondary answers with the wrong target say which way the resolution chord
   assert.deepEqual(msgKeys(judgeDiatonic("E7", by("V7/II"), C, extra)), ["earCRootHigher"]);
   assert.deepEqual(msgKeys(judgeDiatonic("SubV7/II", by("V7/II"), C, extra)), ["earCRootDiff"]);      // 해결 코드가 같으면 근음 방향(증4도)
   assert.deepEqual(msgKeys(judgeDiatonic("V7/III", find(C, "IIm7"), C, extra)), ["earCRootHigher"]);  // 문제에 해결 코드가 없으면 근음 방향
+});
+
+test("no out-of-range message when the harmonic range is the widest (modal) (2026-12-03)", () => {
+  const q = nonDiatonic(C).find(x => x.romanName === "V7/V");
+  assert.deepEqual(msgKeys(judgeDiatonic("C♯m7", q, C, rangeItems(C, 5))), ["earCRootHigher", "earCNotDia"]);
+  assert.deepEqual(msgKeys(judgeDiatonic("C♯m7", q, C, rangeItems(C, 5), { fullRange: true })), ["earCRootHigher"]);
+});
+
+test("chord ①: answers without tensions are right on every voicing, even when the 5th was dropped for two tensions (2026-12-03)", () => {
+  let x = 21; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
+  const base = { dom7: "7", M7: "M7", m7: "m7", m7b5: "m7(b5)", "7sus4": "7sus4", mM7: "mM7" };
+  for (const inv of [false, true]) for (let i = 0; i < 600; i++) {
+    const q = makeChord({ types: Object.keys(base), inv, tens: true, tenMax: 2 }, rnd);
+    if (!q.tens.length || q.slash) continue;
+    assert.equal(judgeChord(base[q.type], q, { tenOmit: true }).correct, true, q.name);
+    assert.equal(judgeChord(base[q.type], q).correct, false, q.name);
+    // 일부만 맞게 쓰면 정답, 문제에 없는 텐션을 하나라도 쓰면 오답
+    const part = `${base[q.type].replace(/\(b5\)$/, "")}(${[...(q.type === "m7b5" ? ["b5"] : []), q.tens[0]].join(",")})`;
+    if (q.tens.length === 2) assert.equal(judgeChord(part, q, { tenOmit: true }).correct, true, part + " " + q.name);
+    const wrong = ["9", "b9", "#9", "11", "#11", "13", "b13"].find(t => !q.tens.includes(t) && (E.BY_ID[q.type].ten || []).includes(t) && !q.tens.some(o => E.TEN[o][1] === E.TEN[t][1]));
+    if (wrong) assert.equal(judgeChord(`${base[q.type].replace(/\(b5\)$/, "")}(${[...(q.type === "m7b5" ? ["b5"] : []), q.tens[0], wrong].join(",")})`, q, { tenOmit: true }).correct, false, wrong + " " + q.name);
+  }
+  // 코드 ②도 같은 규칙
+  const g = withTens(find(C, "V7"), ["9", "13"]);
+  for (const [a, ok] of [["G7(9)", true], ["G7(13)", true], ["G7(9,13)", true], ["G7(b9)", false], ["G7(9,b13)", false], ["G7(13,#11)", false]])
+    assert.equal(judgeDiatonic(a, g, C, [], { tenOmit: true }).correct, ok, a);
 });

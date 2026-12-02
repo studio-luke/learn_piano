@@ -3,7 +3,8 @@
 // 코드 ① 흐름 (2026-11-25, chordoven-spec.md "청음 연습" 코드 ①):
 //   [▶ 시작] → 코드(베이스 + 위 화음)를 한 번에 "짠" — 미리 들려주는 기준 소리 없음
 //   근음 글자는 문제에 보여 주고, 그 뒤에 코드 종류만 입력(코드 추론하기의 입력칸·키패드, 근음 글자 키 없음) → [제출]·Enter
-//   틀리면: 다시 쓸 수 있고 [▶ 펼쳐 듣기](아래부터 한 음씩)·[▶ 내 답 듣기](쓴 코드를 같은 베이스로) 버튼이 나옴
+//   틀리면: 다시 쓸 수 있고 [▶ 펼쳐 듣기](아래부터 한 음씩)·[▶ 내 답 듣기](쓴 코드를 같은 베이스로) 버튼이 나옴.
+//   틀릴 때마다 내 답을 바로 한 번 들려줌 (2026-12-03, 코드 ①·②)
 //   맞히거나 [정답 확인]: 코드 이름·건반의 구성음(베이스 제외)·큰보표. 틀린 답이 있었으면 [▶ 정답 듣기]·[▶ 내 답 듣기]로 비교
 //   큰 ▶·Space는 언제든 문제 다시 듣기. 건반은 눌러서 소리만 (답은 키패드)
 // 코드 ② 흐름 (2026-11-28, 출제·채점은 ear/diatonic.js):
@@ -414,7 +415,7 @@ function skipIntro() {
 
 function submit() {
   if (C.phase !== "ask" || C.intro) return;
-  const r = two() ? judgeDiatonic(answerText(), C.item, key2(), rangeItems(key2(), S2.range), { slashRoot: S2.slashRoot, tenOmit: S2.tens && S2.tenOmit }) : judgeChord(answerText(), C.q);
+  const r = two() ? judgeDiatonic(answerText(), C.item, key2(), rangeItems(key2(), S2.range), { slashRoot: S2.slashRoot, tenOmit: S2.tens && S2.tenOmit, fullRange: S2.range === 5 }) : judgeChord(answerText(), C.q);
   if (r.error) {
     setFeedback("info", esc(t(ERR_KEY[r.error])));
     return;   // 시도로 치지 않음
@@ -439,6 +440,7 @@ function submit() {
     setFeedback("no", t("earCWrong", { name: nameHTML(chordName(r.chord), r.chord.type) }) + (more ? " " + esc(more) : ""));
   }
   render();
+  playMine();   // 틀릴 때마다 내 답을 바로 들려줌 — [내 답 듣기]와 같은 소리 (2026-12-03)
 }
 
 function reveal() {

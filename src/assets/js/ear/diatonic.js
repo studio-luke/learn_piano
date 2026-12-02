@@ -224,7 +224,8 @@ export function shapeDiff(ans, q) {
  * 코드 ② 채점.
  * @param input  입력칸 글자    @param q  문제(chordsOf·nonDiatonic 항목 — type, tens, root, rootPc, optTens, slash?)    @param key  조
  * @param extra  화성 범위의 다이아토닉 밖 코드들(nondiatonic.js rangeItems) — "범위에 없는 코드" 안내에 씀
- * @param opt    { slashRoot: 분수코드를 기본형으로 답해도 정답, tenOmit: 텐션을 입력하지 않아도 정답 }
+ * @param opt    { slashRoot: 분수코드를 기본형으로 답해도 정답, tenOmit: 텐션을 입력하지 않아도 정답,
+ *                 fullRange: 화성 범위가 모달(가장 넓음) — 어떤 코드든 빌려 올 수 있어서 "범위에 없는 코드" 안내를 하지 않음 (2026-12-03) }
  * @returns { correct, chord?, error?, spelling?: 소리는 맞고 철자만 다름,
  *            msgs?: 오답 안내 키들 [{ key, vars? }] — 순서대로 이어 붙임 }
  * 분수코드 문제 (2026-12-02, q.slash = { bassPc, hybrid, func }):
@@ -301,7 +302,7 @@ function judgeUpper(c, q, key, extra, opt) {
     const pre = via ? "earC2Target" : "earCRoot";
     msgs.push({ key: pre + (up === 6 ? "Diff" : up < 6 ? "Higher" : "Lower") });
   }
-  if (!isDiatonic(c.alt ? { ...c, alt: false } : c, key, extra)) msgs.push({ key: "earCNotDia" });
+  if (!opt.fullRange && !isDiatonic(c.alt ? { ...c, alt: false } : c, key, extra)) msgs.push({ key: "earCNotDia" });
   return { correct: false, chord: c, msgs };
 }
 
