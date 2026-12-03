@@ -2,6 +2,7 @@
 // 2026-12-03 ear/harmony.js에서 나눔 (코드는 옮기기만 했고 출제 결과는 그대로). 쓰는 곳: harmony.js(멜로디), 규칙 요약은 harmony.js 머리 주석 1)·2)
 // 코드 모양: { root, type, tones: [{l,a}], pcs: Set, avoid: Set(pc), name } + 모달 코드는 src(빌려 온 음계), chromatic(조 밖 코드), degree(도수)
 import { keyNotes, pcOf } from "./theory.js";
+import { oneChord } from "./melody-chord.js";
 
 /** 가중치대로 하나 고르기 (harmony.js 멜로디도 씀) — 가중치 합이 0이면 null */
 export function weighted(items, ws, rnd) {
@@ -111,7 +112,7 @@ export const PER_BAR = { high: 1, mid: 2, low: 4 };
 export function makeProgression(key, n, chromatic = false, rnd = Math.random) {
   // 조 밖의 음을 허용하면 조 밖 코드가 하나 이상 들어간 진행만 (2026-11-25 — 개연성 높음·중간에서 코드가 적어
   // 조 밖 코드가 거의 안 나오던 문제). 맞을 때까지 진행부터 다시 뽑아서 끼워 넣기 종류의 비율은 그대로.
-  // 끝내 못 만들면(단조 + 코드 하나처럼 끼워 넣을 자리가 없을 때) 마지막 진행을 그대로
+  // 끝내 못 만들면 마지막 진행을 그대로 (코드 하나는 늘 조 밖 코드로 바뀌어서 한 번에 됨)
   let prog;
   for (let tries = 0; tries < 80; tries++) {
     prog = diatonicProgression(key, n, rnd);
@@ -140,7 +141,7 @@ function diatonicProgression(key, n, rnd) {
  */
 function insertChromatic(key, prog, rnd) {
   const { scale } = keyNotes(key);
-  if (prog.length === 1) return singleChord(key, scale[0], prog, rnd);
+  if (prog.length === 1) return singleChord(key, prog, rnd);
   for (let i = prog.length - 1; i >= 1; i--) {
     const x = prog[i];
     if (x.chromatic || prog[i - 1].chromatic || x.type === "m7b5" || x.type === "dim7") continue;
@@ -166,29 +167,9 @@ function insertChromatic(key, prog, rnd) {
   });
 }
 
-// 코드 하나(1마디 · 개연성 높음)는 끼워 넣을 앞 자리가 없어서, 그 코드를 같은 근음의 세컨더리 도미넌트나
-// 모달 인터체인지 코드로 바꿈 (2026-11-25). 도수별 후보 [반음(으뜸음부터), 글자, 종류, 어보이드] —
-// 5도(V7은 이미 화성단음계)·6도는 후보가 없어서 makeProgression이 진행을 다시 뽑음
-const MINOR_SINGLE = {
-  1: [[0, 0, "M7", [5], 1, "major"], [0, 0, "7", [5]]],                              // IM7(피카르디) · I7(V7/iv)
-  2: [[2, 1, "m7", [], 1, "dorian"], [2, 1, "7", [5]], [1, 1, "M7", [], 1, "phrygian"]],   // IIm7(도리안) · II7(V7/V) · ♭IIM7(나폴리)
-  3: [[3, 2, "7", [5]]],                                                              // III7(V7/VI)
-  // 4도의 IV7(도리안)은 2026-11-28부터 다이아토닉이라 뺌 → 4도·6도 코드 하나는 진행을 다시 뽑음
-};
-// 장조 + 코드 하나: 모달 인터체인지만 나오던 것을 세컨더리 도미넌트·디미니시드(낮게)도 (2026-11-25).
-// [반음, 글자, 종류, 어보이드, 비중(없으면 1), 빌려 온 음계(모달만 — MODES)] — 같은 도수 안에서 비중대로. 모달은 예전과 같은 코드
-const MAJOR_SINGLE = {
-  1: [[0, 0, "7", [5]], [0, 0, "dim7", [], 0.3]],                         // I7(V7/IV) · I°7(공통음 디미니시드)
-  2: [[2, 1, "7", [5]]],                                                   // II7(V7/V)
-  3: [[4, 2, "7", [5]]],                                                   // III7(V7/vi)
-  4: [[5, 3, "m7", [], 1, "minor"], [5, 3, "mM7", [], 1, "minor"]],      // IVm7 · IVmM7 (모달)
-  5: [[10, 6, "7", [5], 1, "minor"], [10, 6, "7sus4", [4], 0.5, "minor"], [11, 6, "dim7", [], 0.3]],   // ♭VII7 · ♭VII7sus4(모달) · VII°7(V7(♭9) 대신)
-  6: [[9, 5, "7", [5]], [8, 5, "M7", [], 1, "minor"]],                     // VI7(V7/ii) · ♭VIM7(모달)
-};
-function singleChord(key, tonic, prog, rnd) {
-  const c = prog[0], opts = (key.minor ? MINOR_SINGLE : MAJOR_SINGLE)[c.degree];
-  if (!opts) return;
-  const [semis, letters, type, avoid, , mode] = weighted(opts, opts.map(o => o[4] ?? 1), rnd);
-  const ch = chord(above(tonic, semis, letters), type, avoid);
-  prog[0] = { ...(mode ? borrowed(key, ch, mode) : { ...ch, chromatic: true }), degree: c.degree };
+// 코드 하나(1마디 · 개연성 높음)는 끼워 넣을 앞 자리가 없어서, 다이아토닉 밖 코드 하나로 바꿈 — 단음 ②와 같은 목록
+// (코드 ②의 화성 범위 '모달'까지 전부, melody-chord.js oneChord). 2026-12-04 — 예전에는 같은 근음의 세컨더리 도미넌트·
+// 모달 코드 몇 개(MAJOR_SINGLE · MINOR_SINGLE)만이었음
+function singleChord(key, prog, rnd) {
+  prog[0] = { ...oneChord(key, true, rnd), degree: prog[0].degree };
 }

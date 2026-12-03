@@ -49,7 +49,7 @@ export function keyChanged() {
 }
 $("earRoot").onchange = e => { S.root = e.target.value; keyChanged(); };
 $("earMode").onclick = () => { S.minor = !S.minor; S.root = sameRoot(S.root, S.minor); keyChanged(); };
-$("earOtherKey").onclick = () => { if (ctx.mode === "chord2") { chord2OtherKey(); return; } S.root = otherKey(key()).root; keyChanged(); };
+$("earOtherKey").onclick = () => { if (ctx.mode === "chord2" || ctx.mode === "chord3") { chord2OtherKey(); return; } S.root = otherKey(key()).root; keyChanged(); };
 // 조 밖의 음은 다음 문제부터 (지금 문제는 그대로)
 $("earChrom").onchange = e => { S.chromatic = e.target.checked; saveS(); };
 // 조성 없이 연습하기: 바꾸면 조를 바꿨을 때처럼 (시작한 뒤라면 새 문제)

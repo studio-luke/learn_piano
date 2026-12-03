@@ -38,7 +38,8 @@ export function reloadS() {
   for (const k of Object.keys(S)) delete S[k];
   Object.assign(S, s);
 }
-export const saveS = () => store.setJSON(`ear.${ctx.mode}.v1`, S);
+// 단음 단계일 때만 (2026-12-04 — 코드 단계에서도 불려 "ear.chord1.v1" 등에 단음 설정이 섞여 들어갔음)
+export const saveS = () => { if (isNoteMode()) store.setJSON(`ear.${ctx.mode}.v1`, S); };
 // 조성 없이 연습하기(단음 ③만): 조표 없는 자리(NO_KEY)를 씀 — 스케일·기준음은 들려주지 않음 (2026-12-03)
 export const atonal = () => ctx.mode === "note3" && !!S.atonal;
 export const key = () => (atonal() ? NO_KEY : { root: S.root, minor: S.minor });

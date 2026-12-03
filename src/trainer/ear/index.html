@@ -165,6 +165,8 @@
               <button class="btn ear-c2-help" id="btnC2Dia" type="button" hidden data-i18n="earC2Dia">▶ 다이아토닉</button>
             </div>
           </div>
+          <!-- 코드 ③ 빈칸 맞히기: 두 마디 악보 — 칸마다 코드 이름 + 도수, 빈칸은 "?" (ear/chord3.js renderSheet3, 2026-12-04) -->
+          <div class="ear-c3-sheet" id="earC3Sheet" role="group" aria-label="코드 진행" data-i18n-aria="earC3SheetAria" hidden></div>
           <div class="ear-c-staff" id="earCStaff" role="img" aria-label="큰보표 — 정답 화음" data-i18n-aria="earCStaffAria"></div>
           <!-- 맞음/틀림: 큰보표와 입력칸 사이 (2026-11-25 — 컴퓨터·폰 세로 같은 자리) -->
           <div class="feedback" id="earCFeedback" role="status" aria-live="polite"></div>
@@ -335,15 +337,34 @@
           <h3 data-i18n="earC2CatsH">코드 모양</h3>
           <div class="chips" id="earC2Cats"></div>
         </div>
-        <div class="opt">
+        <div class="opt" id="earC2DegsOpt">
           <h3 data-i18n="earC2DegsH">도수</h3>
           <div class="chips" id="earC2Degs"></div>
         </div>
         <p class="warnbox" id="earC2Warn"></p>
+        <!-- 코드 ③만 (2026-12-04): 맞힐 코드 개수(1 · 2개, 처음 1개) · BPM(처음 80, 40~160) · 메트로놈(처음 꺼짐) — ②와 같은 출제 설정을 함께 씀 -->
+        <div class="group" id="earC3Opts" style="gap: 16px" hidden>
+          <div class="opt">
+            <h3 data-i18n="earC3CountH">맞힐 코드 개수</h3>
+            <div class="chips radios" role="radiogroup" aria-label="맞힐 코드 개수" data-i18n-aria="earC3CountH">
+              <label class="chip"><input type="radio" name="earC3Count" id="earC3Count1" value="1"><span data-i18n="earCount1">1개</span></label>
+              <label class="chip"><input type="radio" name="earC3Count" id="earC3Count2" value="2"><span data-i18n="earCount2">2개</span></label>
+            </div>
+          </div>
+          <div class="opt">
+            <h3><label for="earC3Bpm">BPM</label></h3>
+            <div class="ear-bpm">
+              <button class="im-step" id="earC3BpmDown" type="button" aria-label="BPM −">−</button>
+              <input type="number" id="earC3Bpm" min="40" max="160" step="1" inputmode="numeric">
+              <button class="im-step" id="earC3BpmUp" type="button" aria-label="BPM +">+</button>
+            </div>
+            <label class="check"><input type="checkbox" id="earC3Metro"><span><span data-i18n="earC3Metro">메트로놈 켜기</span><small data-i18n="earC3MetroSub">코드 진행과 함께 박자를 들려줘요</small></span></label>
+          </div>
+        </div>
         <hr class="divider">
         <div class="opt">
           <label class="check"><input type="checkbox" id="earC2Inv"><span><span data-i18n="earCInv">자리바꿈 허용</span><small data-i18n="earCInvSub">위 화음의 쌓는 순서가 달라져요 (베이스는 그대로)</small></span></label>
-          <label class="check"><input type="checkbox" id="earC2TonicEach"><span><span data-i18n="earC2TonicEach">문제마다 기준 코드 재생</span><small data-i18n="earC2TonicEachSub">문제 코드 앞에 으뜸화음을 먼저 들려줘요</small></span></label>
+          <label class="check" id="earC2TonicEachRow"><input type="checkbox" id="earC2TonicEach"><span><span data-i18n="earC2TonicEach">문제마다 기준 코드 재생</span><small data-i18n="earC2TonicEachSub">문제 코드 앞에 으뜸화음을 먼저 들려줘요</small></span></label>
         </div>
         <!-- 텐션 (2026-11-29 — 코드 ①과 같은 모양·문구): 붙는 텐션은 조·코드스케일에 맞는 것만 (ear/nondiatonic.js allowedTens) -->
         <div class="opt">

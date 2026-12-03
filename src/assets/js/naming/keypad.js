@@ -32,9 +32,9 @@ const ROWS = [
   ["(", ")", ","],
 ];
 // 글자를 조각으로 나누는 규칙: 여러 글자 조각을 먼저(대소문자 무관), 나머지는 한 글자씩
-// sub: 청음 코드 ②의 SubV7 (2026-11-29) — 조각 글자는 늘 "Sub"
-const TOKEN = /dim|aug|sus|add|sub|maj|min|alt|11|13|[\s\S]/giu;
-const split = s => (s.match(TOKEN) || []).map(t => (/^sub$/i.test(t) ? "Sub" : t));
+// sub: 청음 코드 ②의 SubV7 (2026-11-29) — 조각 글자는 늘 "Sub". related: 청음 코드 ③의 Related IIm7 (2026-12-04) — 늘 "Related"
+const TOKEN = /related|dim|aug|sus|add|sub|maj|min|alt|11|13|[\s\S]/giu;
+const split = s => (s.match(TOKEN) || []).map(t => (/^sub$/i.test(t) ? "Sub" : /^related$/i.test(t) ? "Related" : t));
 const LONG_PRESS_MS = 450;   // 터치로 꾹 누르는 시간
 const MOVE_PX = 8;           // 꾹 누르기 전에 이만큼 움직이면 누르기 취소
 const PASTE_MAX = 20;        // 붙여넣기는 앞의 20자까지
@@ -72,10 +72,11 @@ const ROWS_NO_ROOT = [ROWS[1], ROWS[2], ["♯", "♭", ...ROWS[3]]];
 // 폰 화면에 맞게 세 줄로 — 11·13은 텐션 허용일 때만(키보드로는 늘 칠 수 있음)
 // 화성 범위를 넓혔을 때(2026-11-29): V7/V · SubV7/I를 쓰도록 Sub · / 키를, 텐션 허용을 켰을 때 11 · 13 키를 더함
 // 분수코드를 켜면(2026-12-02) / 키도 (C/E — 화성 범위를 넓혔을 때는 이미 있음)
-const romanRows = (ext, tens, slash) => [ROWS[0], ["I", "V", "M", "m", "dim", "aug", "sus", "add", ...(ext ? ["Sub"] : [])],
+// 청음 코드 ③(2026-12-04): Related 키 (Related IIm7 — 두 칸 너비)
+const romanRows = (ext, tens, slash, related) => [ROWS[0], ["I", "V", "M", "m", "dim", "aug", "sus", "add", ...(ext ? ["Sub"] : []), ...(related ? ["Related"] : [])],
   ["2", "4", "5", "6", "7", "9", ...(tens ? ["11", "13"] : []), "(", ")", ",", ...(ext || slash ? ["/"] : [])]];
 // 로마 숫자 자리: 맨 앞(Sub·변화표 뒤)이나 / 뒤(변화표 뒤)에 이어지는 I·V
-const ROMAN_AT = /(^(Sub)?|\/)[b#♭♯]?[IV]*$/;
+const ROMAN_AT = /(^(Sub|Related)?|\/)[b#♭♯]?[IV]*$/;
 const KEY_LABEL = { I: "Ⅰ", V: "Ⅴ" };
 let roman = false;   // 도수 입력을 받는지 (소문자 i·v를 대문자로)
 
@@ -83,14 +84,15 @@ let roman = false;   // 도수 입력을 받는지 (소문자 i·v를 대문자�
  * 키패드 줄 그리기 — mode "full" | "noRoot"(코드 ①) | "roman"(코드 ②) | "romanExt"(코드 ②, 화성 범위를 넓혔을 때)
  * @param tens   코드 ②에서 텐션 허용을 켰는지 (11 · 13 키)
  * @param slash  코드 ②에서 분수코드를 켰는지 (/ 키)
+ * @param related  코드 ③인지 (Related 키)
  */
-export function setKeypadMode(mode, { tens = false, slash = false } = {}) {
+export function setKeypadMode(mode, { tens = false, slash = false, related = false } = {}) {
   const pad = $("keypad");
   roman = mode === "roman" || mode === "romanExt";
   pad.classList.toggle("no-root", mode === "noRoot");
   pad.classList.toggle("roman", roman);
   pad.classList.toggle("ext", mode === "romanExt");
-  pad.innerHTML = (mode === "noRoot" ? ROWS_NO_ROOT : roman ? romanRows(mode === "romanExt", tens, slash) : ROWS).map((row, i) =>
+  pad.innerHTML = (mode === "noRoot" ? ROWS_NO_ROOT : roman ? romanRows(mode === "romanExt", tens, slash, related) : ROWS).map((row, i) =>
     `<div class="pad-row r${i}">${row.map(k => `<button class="pad-key${KEY_LABEL[k] ? " roman" : ""}" type="button" data-k="${k}">${KEY_LABEL[k] || k}</button>`).join("")}</div>`).join("");
   setPadEnabled(enabled);
 }
@@ -279,7 +281,7 @@ function render() {
     if (i === caret && !hasSel()) html += `<span class="caret" aria-hidden="true"></span>`;
     // 로마 숫자: 맨 앞(Sub·변화표 뒤)이나 / 뒤부터 이어지는 I·V
     const rom = roman && /^[IV]$/.test(t) && ROMAN_AT.test(tokens.slice(0, i).join(""));
-    html += `<span class="tok${/[♯♭]/.test(t) ? " acc" : ""}${rom ? " roman" : ""}${i >= s && i < e ? " picked" : ""}">${esc(t)}</span>`;
+    html += `<span class="tok${/[♯♭]/.test(t) ? " acc" : ""}${rom ? " roman" : ""}${t === "Related" ? " rel" : ""}${i >= s && i < e ? " picked" : ""}">${esc(t)}</span>`;
   });
   if (caret === tokens.length && !hasSel()) html += `<span class="caret" aria-hidden="true"></span>`;
   el.innerHTML = html;

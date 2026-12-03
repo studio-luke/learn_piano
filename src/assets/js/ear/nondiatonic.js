@@ -30,8 +30,8 @@ const LINE_W = 0.5;
 /** 조 { root, minor } → 코드 초견의 키 */
 const keyFor = key => keyNamed(key.root, key.minor);
 
-/** 근음 철자 → 장음계 기준 도수 이름 ("♭II", "♯IV") */
-function romanOf(key, root) {
+/** 근음 철자 → 장음계 기준 도수 이름 ("♭II", "♯IV") — 코드 ③의 Related II(blanks.js)도 씀 */
+export function romanOf(key, root) {
   const tonic = parseName(key.root);
   const deg = (((root.l - tonic.l) % 7) + 7) % 7 + 1;
   let acc = mod12(pcOf(root) - pcOf(tonic) - MAJOR[deg - 1]);

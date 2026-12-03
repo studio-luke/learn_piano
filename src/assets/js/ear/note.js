@@ -11,7 +11,8 @@ import { Account } from "../account/account.js";
 import { initKeys, markKeys } from "./keys.js";
 import { initStaff, showNotes, setSlots, setAnswerSlot, setGhostEnabled } from "./staff.js";
 import { makeDictation, BAR } from "./rhythm.js";
-import { LOW, HIGH, signature, pickNote, pickMelody, judgeNote, spellMidi, midiOf, sigAcc, fullName } from "./theory.js";
+import { melodyOverOne } from "./melody-chord.js";
+import { LOW, HIGH, signature, pickNote, judgeNote, spellMidi, midiOf, sigAcc, fullName } from "./theory.js";
 import { IS_PC, cardTopIntoView, revealNextButton } from "./shared.js";
 import { N, S, SHOWN, V, ctx, atonal, dictation, isNoteMode, key, keyLabel, melodic } from "./note-state.js";
 import { listen, setCount, toggleReplay } from "./note-sound.js";
@@ -76,7 +77,8 @@ export function newQuestion(withScale) {
     return;
   }
   if (melodic()) {
-    N.melody = pickMelody(key(), { chromatic: S.chromatic }, Math.random, SHOWN + S.count);
+    // 코드 하나를 먼저 고르고 그 위의 멜로디 (2026-12-04, melody-chord.js) — 코드는 보여 주지 않음
+    N.melody = melodyOverOne(key(), !!S.chromatic, Math.random, SHOWN + S.count).notes;
     N.q = N.melody[SHOWN];
     setSlots(N.melody.length, true);   // 맞힐 음 개수가 바뀌었을 수 있어서 자리 수를 다시
     setAnswerSlot(SHOWN);

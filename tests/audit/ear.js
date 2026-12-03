@@ -4,7 +4,7 @@
 //   - 가로: 건반과 [다음 문제]가 한 화면에
 //   - 세로: [정답 확인]·[다음 문제] 줄은 화면 아래에 붙어 있으니(sticky) 건반이 그 줄에 가리지 않는지
 // 상태: ① · ② · ③ 1마디 · ③ 2마디(악보 두 줄 — 가장 긺), ③은 최소 16분 · 코드 ① 문제 화면 · 코드 ① 정답 확인 뒤(큰보표에 음표) ·
-//       코드 ② 두 번 틀린 뒤 · 코드 ② 정답 확인 뒤 · 코드 ② 화성 범위를 넓힌 뒤(키패드 키가 더 많음).
+//       코드 ② 두 번 틀린 뒤 · 코드 ② 정답 확인 뒤 · 코드 ② 화성 범위를 넓힌 뒤(키패드 키가 더 많음) · 코드 ③ 틀린 뒤 · 정답 확인 뒤.
 // 폰 세로 안내(알약·가로 권유)는 닫은 상태 — 처음 한 번만 나오는 안내라서. 기기 목록·실행 틀은 tests/audit/common.js
 import { runAudit, BASE } from "./common.js";
 
@@ -15,6 +15,9 @@ const STATES = {
   "chord2-wrong2": ["chord2", 0, false, 2], "chord2-revealed": ["chord2", 0, true, 2],
   // 코드 ② 화성 범위 모달까지 + 텐션 허용(키패드에 Sub · / · 11 · 13 — 키가 가장 많음), 한 번 틀린 뒤
   "chord2-range": ["chord2", 0, false, 1, { range: 5, tens: true, tenMax: 2, slash: true }],
+  // 코드 ③ 빈칸 맞히기 (2026-12-04): 두 마디 악보가 큰보표 자리에 — 빈칸 2개(코드 5개, 칸이 가장 좁음) · 모달 범위 · 한 번 틀린 뒤 / 정답 확인 뒤
+  "chord3-wrong1": ["chord3", 0, false, 1, { range: 5, tens: true, tenMax: 2, slash: true, c3count: 2 }],
+  "chord3-revealed": ["chord3", 0, true, 1, { range: 5, c3count: 2 }],
 };
 // 단계마다 건반·[다음 문제]·아래 버튼 줄
 const SEL = {

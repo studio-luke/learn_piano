@@ -303,8 +303,44 @@ test("ear level 3 harmony: progressions use only the allowed 7th-chord types, ch
   for (const minor of [false, true]) for (const n of [1, 2]) for (let i = 0; i < 300; i++) {   // 코드가 적어도 (1마디 개연성 높음 = 코드 하나)
     const p = makeProgression({ root: minor ? "A" : "C", minor }, n, true);
     assert.ok(p.some(c => c.chromatic), p.map(c => c.name).join(" "));
-    if (minor && n === 1) assert.ok(["AM7", "A7", "Bm7", "B7", "B♭M7", "C7"].includes(p[0].name), p[0].name);   // 단조 코드 하나: 세컨더리·모달 (IV7은 2026-11-28부터 다이아토닉)
+    // 코드 하나: 다이아토닉 밖 코드 목록(코드 ② 화성 범위 '모달'까지 — 2026-12-04, 예전에는 같은 근음의 몇 개뿐)
+    if (n === 1) assert.ok(nonDiatonic({ root: minor ? "A" : "C", minor }).some(x => x.name === p[0].name), p[0].name);
   }
+});
+
+// ---------- 단음 ② 코드 하나 위의 멜로디 (ear/melody-chord.js, 2026-12-04) ----------
+import { melodyOverOne, oneChord } from "../src/assets/js/ear/melody-chord.js";
+import { nonDiatonic } from "../src/assets/js/ear/nondiatonic.js";
+import { chordsOf } from "../src/assets/js/ear/diatonic.js";
+
+test("ear level 2: melody over one chord — diatonic chords without the option, only non-diatonic chords with it", () => {
+  for (const key of [{ root: "C", minor: false }, { root: "A", minor: true }, { root: "E♭", minor: false }, { root: "F♯", minor: true }]) {
+    const dia = new Set(chordsOf(key).filter(x => x.cat === "7").map(x => x.name));
+    const non = new Set(nonDiatonic(key).filter(x => x.cat === "7").map(x => x.name));
+    const inKey = new Set(keyNotes(key).diatonic.map(pcOf));
+    const seenNon = new Set();
+    for (let i = 0; i < 400; i++) {
+      const chromatic = i % 2 === 1, len = 4 + (i % 4 < 2 ? 0 : 1);
+      const r = melodyOverOne(key, chromatic, Math.random, len);
+      assert.strictEqual(r.notes.length, len);
+      assert.ok((chromatic ? non : dia).has(r.chord.name), r.chord.name);
+      if (chromatic) seenNon.add(r.chord.name);
+      r.notes.forEach((n, k) => {
+        assert.ok(n.midi >= LOW && n.midi <= HIGH);
+        if (k) assert.ok(Math.abs(n.midi - r.notes[k - 1].midi) <= 12, "옥타브 이내");
+        assert.ok(Math.abs(n.a) < 2, "겹변화표 없음");
+      });
+      if (chromatic) assert.ok(r.notes.some(n => !inKey.has(((n.midi % 12) + 12) % 12)), "조 밖 코드면 조 밖의 음이 하나 이상");
+      else assert.ok(r.notes.every(n => inKey.has(((n.midi % 12) + 12) % 12) || key.minor), "다이아토닉 코드(장조)면 조 안의 음만");
+    }
+    assert.ok(seenNon.size >= 12, [...seenNon].join(" "));   // 세컨더리 · SubV7 · SDM · Dim · 모달이 고루
+  }
+  // 비화성음도 나옴 (코드 구성음만이 아님)
+  const key = { root: "C", minor: false };
+  let nct = 0;
+  for (let i = 0; i < 200; i++) { const r = melodyOverOne(key, false); nct += r.notes.filter(n => !r.chord.pcs.has(((n.midi % 12) + 12) % 12)).length; }
+  assert.ok(nct > 50, String(nct));
+  assert.ok(oneChord(key, true).chromatic);
 });
 
 test("ear level 3 harmony: melody over chords — avoid notes never on a beat, always resolved by step to a chord tone", () => {

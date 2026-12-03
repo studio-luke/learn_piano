@@ -360,3 +360,83 @@ test("chord ①: answers without tensions are right on every voicing, even when 
   for (const [a, ok] of [["G7(9)", true], ["G7(13)", true], ["G7(9,13)", true], ["G7(b9)", false], ["G7(9,b13)", false], ["G7(13,#11)", false]])
     assert.equal(judgeDiatonic(a, g, C, [], { tenOmit: true }).correct, ok, a);
 });
+
+// ---------- 코드 ③ 빈칸 맞히기 (ear/blanks.js, 2026-12-04) ----------
+import { makeBlanks, pickBlanks, barsFor, familyOf, relatedII, isRelated, relatedName, readRelated } from "../src/assets/js/ear/blanks.js";
+
+test("chord 3 blanks: two bars, 4 chords (2+2) or 5 chords (one bar 1+1+2 / 2+1+1), blanks never the first chord", () => {
+  for (const count of [1, 2]) for (let i = 0; i < 300; i++) {
+    const key = { root: ["C", "A", "E♭", "F♯"][i % 4], minor: i % 4 === 1 || i % 4 === 3 };
+    const r = makeBlanks(key, { range: i % 6, cats: ["7"], count });
+    assert.ok(r);
+    assert.strictEqual(r.bars.length, 2);
+    r.bars.forEach(b => assert.strictEqual(b.reduce((a, x) => a + x, 0), 4));
+    assert.strictEqual(r.chords.length, count === 1 ? 4 : 5);
+    if (count === 2) assert.ok(r.bars.some(b => b.join() === "1,1,2" || b.join() === "2,1,1"));
+    assert.strictEqual(r.blanks.length, count);
+    assert.ok(r.blanks.every(b => b > 0 && r.chords[b].blank && r.chords[b].item), "빈칸은 첫 코드가 아니고 코드 ②의 표에 있는 코드");
+    assert.ok(r.chords.every(c => (c.item || c.plain).type));
+  }
+});
+
+test("chord 3 blanks: blank positions follow the weights (1 blank 20 · 35 · 45, 2 blanks rising toward the end)", () => {
+  const n = 6000, one = [0, 0, 0, 0], two = [0, 0, 0, 0, 0];
+  let x = 1;
+  const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < n; i++) { for (const b of pickBlanks(1, k => k > 0, rnd)) one[b]++; for (const b of pickBlanks(2, k => k > 0, rnd)) two[b]++; }
+  assert.ok(Math.abs(one[1] / n - 0.2) < 0.03 && Math.abs(one[2] / n - 0.35) < 0.03 && Math.abs(one[3] / n - 0.45) < 0.03, one.join());
+  assert.ok(two[0] === 0 && two[1] < two[2] && two[2] < two[3] && two[3] < two[4], two.join());
+  assert.deepStrictEqual(barsFor(1), [[2, 2], [2, 2]]);
+});
+
+test("chord 3 blanks: chord shapes apply to the whole progression (triads only → triads, 6 alone can't build one)", () => {
+  for (let i = 0; i < 200; i++) {
+    const r = makeBlanks({ root: "C", minor: false }, { range: 0, cats: ["3"], count: 1 });
+    assert.ok(r.chords.every(c => (c.item || c.plain).type.length <= 4 && ["maj", "min", "dim", "aug", "sus4"].includes((c.item || c.plain).type)),
+      r.chords.map(c => (c.item || c.plain).name).join(" "));
+  }
+  assert.strictEqual(makeBlanks({ root: "C", minor: false }, { range: 0, cats: ["6"], count: 1 }), null);
+  assert.strictEqual(familyOf("m7b5"), "dim");
+  assert.strictEqual(familyOf("dom7"), "maj");
+});
+
+test("chord 3 blanks: Related II can be a blank (range ≥ secondary), named by its plain degree in the key", () => {
+  const C = { root: "C", minor: false };
+  let found = 0;
+  for (let i = 0; i < 1500; i++) {
+    const r = makeBlanks(C, { range: 1 + (i % 5), cats: ["7"], count: 1 });
+    if (r.blanks.some(b => r.chords[b].item.kind === "ii")) found++;
+  }
+  assert.ok(found > 0, "Related II 빈칸이 나옴");
+  for (let i = 0; i < 300; i++) {   // 다이아토닉 범위에서는 안 나옴
+    const r = makeBlanks(C, { range: 0, cats: ["7"], count: 1 });
+    assert.ok(r.chords.every(c => c.item?.kind !== "ii"));
+  }
+  const cases = [[{ l: 4, a: 0 }, "m7", "Gm7", "Vm7"], [{ l: 5, a: -1 }, "m7", "A♭m7", "♭VIm7"], [{ l: 6, a: 0 }, "m7b5", "Bm7(♭5)", "VIIm7(♭5)"]];
+  for (const [root, type, name, roman] of cases) {
+    const it = relatedII(C, root, type, 1);
+    assert.strictEqual(it.name, name); assert.strictEqual(it.romanName, roman);
+    assert.ok(judgeDiatonic(roman, it, C, [], {}).correct, roman);
+    assert.ok(judgeDiatonic(name, it, C, [], {}).correct, name);
+  }
+});
+
+test("chord 3 Related answer: only when the next chord is its V7; 'Related' alone asks for the type; odd forms are unknown", () => {
+  const C = { root: "C", minor: false };
+  const gm = relatedII(C, { l: 4, a: 0 }, "m7", 1);
+  const c7 = { type: "dom7", rootPc: 0 }, f = { type: "maj7", rootPc: 5 };
+  assert.ok(isRelated([{ item: gm }, { item: c7 }], 0));
+  assert.ok(!isRelated([{ item: gm }, { plain: f }], 0));
+  assert.ok(!isRelated([{ item: gm }], 0), "마지막 코드는 아님");
+  const rel = { ...gm, related: true };
+  assert.strictEqual(relatedName(rel), "Related IIm7");
+  for (const a of ["Related IIm7", "RelatedIIm7", "Vm7", "Gm7"]) {
+    const r = readRelated(a, rel, C);
+    assert.ok(judgeDiatonic(r ? r.text : a, rel, C, [], {}).correct, a);
+  }
+  assert.ok(!judgeDiatonic(readRelated("Related IIm7(♭5)", rel, C).text, rel, C, [], {}).correct);
+  for (const a of ["Related", "Related II", "RelatedI"]) assert.deepStrictEqual(readRelated(a, rel, C), { error: "relatedType" }, a);
+  for (const a of ["A Related", "Related Dm7", "Related III", "Related IIM7", "Related II7", "Related V7"]) assert.deepStrictEqual(readRelated(a, rel, C), { error: "unknown" }, a);
+  assert.deepStrictEqual(readRelated("Related IIm7", gm, C), { notRelated: true }, "다음 코드가 V7이 아니면 오답");
+  assert.strictEqual(readRelated("Gm7", rel, C), null);
+});

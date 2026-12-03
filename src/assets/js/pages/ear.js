@@ -45,7 +45,7 @@ const LEVELS = [
   { mode: "note3", track: "note", num: "3", key: "earN3", ready: true },   // 만드는 중 (2단계: 악보 미리보기)
   { mode: "chord1", track: "chord", num: "1", key: "earC1", ready: true },   // 코드 종류 (2026-11-25 — ear/chord1.js)
   { mode: "chord2", track: "chord", num: "2", key: "earC2", ready: true },   // 조 안의 코드 (2026-11-28 — ear/diatonic.js, 화면은 ear/chord1.js)
-  { mode: "chord3", track: "chord", num: "3", key: "earC3" },
+  { mode: "chord3", track: "chord", num: "3", key: "earC3", ready: true },   // 빈칸 맞히기 (2026-12-04 — ear/blanks.js, 화면은 ear/chord3.js · chord1.js)
   { mode: "chord4", track: "chord", num: "4", key: "earC4" },
   { mode: "chord5", track: "chord", num: "5", key: "earC5", hard: true },
 ];
@@ -66,8 +66,8 @@ const lastOfTrack = { note: "note1", chord: "chord1" };
   const saved = store.getJSON("ear.lastOfTrack") || {};
   for (const tr of ["note", "chord"]) if (levelOf(saved[tr])?.track === tr) lastOfTrack[tr] = saved[tr];
 }
-/** 코드 패널(#panelChord)을 쓰는 단계인지 — 코드 ①·② */
-const isChordPanel = () => ctx.mode === "chord1" || ctx.mode === "chord2";
+/** 코드 패널(#panelChord)을 쓰는 단계인지 — 코드 ①·②·③ */
+const isChordPanel = () => ctx.mode === "chord1" || ctx.mode === "chord2" || ctx.mode === "chord3";
 
 /** 고른 단계를 주소에 남김 — 방문 기록을 쌓지 않고 지금 주소만 바꿈 (코드 초견 setModeInUrl과 같은 방식) */
 function setModeInUrl(m) {
@@ -98,12 +98,12 @@ function renderLevels() {
   levelArrows();
   // 패널: 만든 단계만 내용, 나머지는 "준비 중"
   $("panelNote").hidden = !isNoteMode();
-  $("earKeyRow").hidden = lv.track !== "note" && ctx.mode !== "chord2";   // 맨 윗줄의 조 표시는 단음 단계·코드 ②만
+  $("earKeyRow").hidden = lv.track !== "note" && ctx.mode !== "chord2" && ctx.mode !== "chord3";   // 맨 윗줄의 조 표시는 단음 단계·코드 ②·③만
   $("earSoon").hidden = lv.ready;
   $("panelChord").hidden = !isChordPanel();
   $("sheetNote").hidden = lv.track !== "note" || !lv.ready;
   $("sheetChord").hidden = ctx.mode !== "chord1";
-  $("sheetChord2").hidden = ctx.mode !== "chord2";
+  $("sheetChord2").hidden = ctx.mode !== "chord2" && ctx.mode !== "chord3";   // ③은 ②와 같은 설정 화면 (값은 따로)
   document.querySelector(".ear-layout").classList.toggle("no-sheet", $("sheetNote").hidden && $("sheetChord").hidden && $("sheetChord2").hidden);
   setChordLevel(isChordPanel() ? ctx.mode : null);
   // 폰 세로 안내(알약·가로 권유)는 보이는 패널의 건반 바로 위로 옮김 — 요소는 하나라 기억(닫음·봄)도 하나
