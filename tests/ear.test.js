@@ -528,3 +528,42 @@ test("ear: note ① — notes within an octave of the reference tone (not the to
   const inner = avg(d => d > 0 && d < 12), outer = avg(d => d === 0 || d >= 12);
   assert.ok(Math.abs(inner / outer - NEAR_REF_W) < 0.15, `ratio ${inner / outer}`);
 });
+
+// ---------- 조성 없이 연습하기 (단음 ③, 2026-12-03 — ear/atonal.js) ----------
+import { earChordOf, atonalProgression, randomChromatic } from "../src/assets/js/ear/atonal.js";
+
+test("atonal: 코드 초견 난이도 6 진행 → 마디 수 × 마디당 코드 수, 어보이드 노트는 코드 구성음 반음 위의 음계 음", () => {
+  for (const [per, bars] of [[1, 1], [2, 2], [4, 2]]) {
+    const prog = atonalProgression(per, bars);
+    assert.equal(prog.length, per * bars);
+    for (const c of prog) {
+      assert.ok(c.pcs.size >= 3 && c.src.length === 7, c.name);
+      for (const pc of c.avoid) assert.ok(!c.pcs.has(pc), c.name + " 어보이드가 구성음");
+    }
+  }
+  // C장조로 읽은 CM7: 어보이드 F (미파솔의 파), G7: C
+  const q = (l, symbol, type, tones) => ({ keyName: "C", root: { l, a: 0 }, symbol, type, tones: tones.map(l => ({ l, a: 0 })) });
+  assert.deepEqual([...earChordOf(q(0, "CM7", "M7", [0, 2, 4, 6])).avoid], [5]);
+  assert.deepEqual([...earChordOf(q(4, "G7", "dom7", [4, 6, 1, 3])).avoid], [0]);
+  assert.equal(earChordOf(q(1, "Dm7", "m7", [1, 3, 5, 0])).avoid.size, 0);
+});
+
+test("atonal: 받아쓰기 문제 — 조표 없이, 어려운 철자(겹변화표·E♯ B♯ C♭ F♭) 없음, 음역 F3~F5", () => {
+  for (const chance of ["high", "mid", "low", "random"]) for (let i = 0; i < 15; i++) {
+    const d = makeDictation({ root: "E♭", minor: false }, { atonal: true }, { bars: 2, min: 2, chance });
+    if (chance !== "random") assert.ok(d.chords && d.chords.length > 0, chance);
+    for (const x of d) {
+      if (!x.note) continue;
+      const n = x.note;
+      assert.ok(n.midi >= 53 && n.midi <= 77, chance + " 음역");
+      assert.ok(Math.abs(n.a) < 2 && !(n.a === 1 && (n.l === 2 || n.l === 6)) && !(n.a === -1 && (n.l === 0 || n.l === 3)), chance + " 철자");
+      assert.equal((n.oct + 1) * 12 + [0, 2, 4, 5, 7, 9, 11][n.l] + n.a, n.midi, chance + " 철자와 높이");
+    }
+  }
+});
+
+test("atonal: 랜덤 — 반음계, 같은 음 연달아 없음, 앞 음에서 옥타브 이내", () => {
+  const ms = randomChromatic(400).map(n => n.midi);
+  assert.equal(new Set(ms.map(m => m % 12)).size, 12);
+  for (let i = 1; i < ms.length; i++) assert.ok(ms[i] !== ms[i - 1] && Math.abs(ms[i] - ms[i - 1]) <= 12);
+});

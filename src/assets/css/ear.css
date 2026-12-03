@@ -299,6 +299,13 @@
 .ear-key-bpm .key-pick { gap: 6px; }
 .ear-key-bpm .key-pick select { padding: 7px 8px; }
 .ear-key-bpm .mode-btn { min-width: 70px; padding: 7px 10px; }
+/* 조성 없이 연습하기 (③만, 2026-12-03): 조성 아래에 잘 보이게 — 켜면 강조색, 조성·조 밖의 음·기준음 옵션은 회색 */
+.ear-atonal { display: block; margin-top: -4px; font-size: 14px; padding: 7px 12px; border-radius: 10px; cursor: pointer; }
+.ear-atonal[hidden] { display: none; }
+.ear-atonal::before { content: "○ "; }
+.ear-atonal[aria-pressed="true"]::before { content: "● "; color: var(--accent); }
+.key-pick select:disabled, .key-pick .mode-btn:disabled { opacity: 0.45; cursor: default; }
+#sheetNote .check:has(input:disabled) { opacity: 0.45; cursor: default; }
 .ear-key-bpm .ear-bpm { gap: 4px; }
 .ear-key-bpm .ear-bpm input { width: 52px; padding: 6px 2px; }
 /* 숫자 칸의 브라우저 기본 위아래 화살표는 숨김 — [−]·[+]가 있고, 화살표가 자리를 차지해 "100"이 잘려 보였음 (2026-11-25) */

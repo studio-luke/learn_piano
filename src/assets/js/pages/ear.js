@@ -25,6 +25,7 @@ import { initKeys, markKeys, refKey, setKeyLabels } from "../ear/keys.js";
 import { initStaff, setSignature, showNotes, setSlots, setAnswerSlot, setGhostEnabled } from "../ear/staff.js";
 import { renderScore, stepAtY } from "../ear/score.js";
 import { makeDictation, judgeToken, BAR } from "../ear/rhythm.js";
+import { NO_KEY } from "../ear/atonal.js";
 import { initChord1, setChordLevel, chord2OtherKey, chord1Midi, chord1Lang } from "../ear/chord1.js";
 import { KEY_ROOTS, LOW, HIGH, signature, scaleMidis, pickNote, pickMelody, judgeNote, spellMidi, midiOf, sigAcc, fullName, otherKey, sameRoot } from "../ear/theory.js";
 
@@ -188,9 +189,11 @@ Ins.load(inst);   // 고른 악기 녹음은 페이지를 열 때 받기 시작 
 //   speed 멜로디 재생 속도 0 느리게·1 보통·2 빠르게·3 매우 빠르게, count 맞힐 음 개수 1·2 (speed·count는 단음 ②만)
 //   min 최소 박자 4·2·1(4분·8분·16분, 처음 8분), bars 마디 수 1·2, bpm 40~160(처음 60 — 2026-11-24, 처음엔 80),
 //   write 받아쓸 것 "both" 음높이와 리듬(처음) · "pitch" 음높이만 · "rhythm" 리듬만,
-//   chance 멜로디 개연성 "high"·"mid"(처음)·"low"·"random" (min·bars·bpm·write·chance는 단음 ③만)
+//   chance 멜로디 개연성 "high"·"mid"(처음)·"low"·"random", atonal 조성 없이 연습하기(처음 꺼짐 — 2026-12-03, ear/atonal.js)
+//   (min·bars·bpm·write·chance·atonal은 단음 ③만). 받아쓸 것 처음 값: "both" → "pitch" (2026-12-03 — 음높이와 리듬을 함께 적기
+//   어려워하는 경우가 많아서. 이미 저장된 설정은 그대로)
 // 예전에 단음 단계끼리 같이 쓰던 값(chordoven.earNote.v1)이 있으면 그 레벨을 처음 열 때 시작값으로 씀
-const S_DEFAULTS = { root: "C", minor: false, chromatic: false, tonicEach: true, speed: 1, count: 1, min: 2, bars: 1, bpm: 60, write: "both", chance: "high" };   // 멜로디 개연성 처음 "높음" (2026-11-25)
+const S_DEFAULTS = { root: "C", minor: false, chromatic: false, tonicEach: true, speed: 1, count: 1, min: 2, bars: 1, bpm: 60, write: "pitch", chance: "high", atonal: false };   // 멜로디 개연성 처음 "높음" (2026-11-25)
 let S = loadS();
 function loadS() {
   const s = Object.assign({}, S_DEFAULTS, store.getJSON("earNote.v1") || {}, store.getJSON(`ear.${mode}.v1`) || {});
@@ -198,8 +201,10 @@ function loadS() {
   return s;
 }
 const saveS = () => store.setJSON(`ear.${mode}.v1`, S);
-const key = () => ({ root: S.root, minor: S.minor });
-const keyLabel = () => `${S.root} ${S.minor ? "minor" : "Major"}`;
+// 조성 없이 연습하기(단음 ③만): 조표 없는 자리(NO_KEY)를 씀 — 스케일·기준음은 들려주지 않음 (2026-12-03)
+const atonal = () => mode === "note3" && !!S.atonal;
+const key = () => (atonal() ? NO_KEY : { root: S.root, minor: S.minor });
+const keyLabel = () => (atonal() ? t("earNoKey") : `${S.root} ${S.minor ? "minor" : "Major"}`);
 
 function renderSettings() {
   $("earRoot").innerHTML = KEY_ROOTS[S.minor ? "minor" : "major"].map(r => `<option value="${r}"${r === S.root ? " selected" : ""}>${r}</option>`).join("");
@@ -207,6 +212,12 @@ function renderSettings() {
   $("earMode").setAttribute("aria-pressed", String(S.minor));
   $("earChrom").checked = S.chromatic;
   $("earTonicEach").checked = S.tonicEach;
+  // 조성 없이 연습하기 (③만): 켜면 조성·조 밖의 음 포함·문제마다 기준음 재생을 회색으로 끔 (값은 남겨 둠 — 끄면 그대로)
+  const at = atonal();
+  $("earAtonal").hidden = mode !== "note3";
+  $("earAtonal").setAttribute("aria-pressed", String(at));
+  $("earRoot").disabled = $("earMode").disabled = $("earChrom").disabled = $("earTonicEach").disabled = at;
+  $("earOtherKey").hidden = at;
   // 단음 ②만: 멜로디 재생 속도(슬라이더)·맞힐 음 개수
   $("earMelodyOpts").hidden = !melodic();
   $("earSpeed").value = S.speed;
@@ -225,7 +236,8 @@ function renderSettings() {
   $("earBpm").value = S.bpm;
   for (const w of ["Both", "Pitch", "Rhythm"]) $("earWrite" + w).checked = S.write === w.toLowerCase();
   for (const c of ["High", "Mid", "Low", "Random"]) $("earChance" + c).checked = S.chance === c.toLowerCase();
-  if (isNoteMode()) $("earKeyName").textContent = keyLabel();   // 코드 ②는 자기 조를 씀 (ear/chord1.js)
+  if (isNoteMode()) $("earKeyName").textContent = keyLabel();
+  $("earKeyNowLabel").hidden = isNoteMode() && atonal();   // 조성 없이: "조" 없이 "조성 없음"만   // 코드 ②는 자기 조를 씀 (ear/chord1.js)
   setSignature(signature(key()));
 }
 /** 조를 바꿈 → 저장, 화면, 시작한 뒤라면 스케일부터 다시 들려주고 새 문제 */
@@ -239,6 +251,8 @@ $("earMode").onclick = () => { S.minor = !S.minor; S.root = sameRoot(S.root, S.m
 $("earOtherKey").onclick = () => { if (mode === "chord2") { chord2OtherKey(); return; } S.root = otherKey(key()).root; keyChanged(); };
 // 조 밖의 음은 다음 문제부터 (지금 문제는 그대로)
 $("earChrom").onchange = e => { S.chromatic = e.target.checked; saveS(); };
+// 조성 없이 연습하기: 바꾸면 조를 바꿨을 때처럼 (시작한 뒤라면 새 문제)
+$("earAtonal").onclick = () => { S.atonal = !S.atonal; keyChanged(); renderNoteButtons(); };
 // 문제마다 기준음 재생도 다음 문제부터
 $("earTonicEach").onchange = e => { S.tonicEach = e.target.checked; saveS(); };
 // 멜로디 재생 속도: 다음에 들려줄 때부터 (지금 문제의 다시 듣기에도), 맞힐 음 개수: 다음 문제부터
@@ -553,7 +567,7 @@ function submitToken(input) {
     // 음높이가 틀렸으면 정답이 더 높은지·낮은지 힌트를 덧붙임 (옥타브 힌트가 아닐 때, 리듬만 받아쓸 때는 없음 — 2026-11-25)
     const pitchOff = !target.rest && input.midi !== undefined && N.write !== "rhythm" && (r === "pitch" || r === "no") && input.midi !== target.note.midi;
     const dir = pitchOff ? " " + t(target.note.midi > input.midi ? "earHigher" : "earLower") : "";
-    const msg = (r === "len" ? t("earN3LenOk") : r === "pitch" ? t("earN3PitchOk") : r === "octUp" ? t("earOctUp") : r === "octDown" ? t("earOctDown") : t("earWrong")) + dir;
+    const msg = (r === "len" ? t("earN3LenOk") : r === "pitch" ? t("earN3PitchOk") : r === "octUp" || r === "octDown" ? octHint(r, input.midi, target.note.midi) : t("earWrong")) + dir;
     // 쉼표 자리에 음표: 기회(첫 오답 봐주기)를 쓰지 않고 바로 오답 + "쉼표가 와야 할 자리예요." (2026-11-24)
     if (target.rest && !input.rest) { N.wrong = true; setFeedback("no", t("earN3NeedRest")); }
     // 음표 자리에 쉼표도 마찬가지로 바로 오답 + "음표가 와야 할 자리예요." (2026-11-24)
@@ -682,6 +696,9 @@ function setRef(text, skip = false, part = -1) {
  *  문제 음까지 오면 단음 ②·③은 멜로디 처음부터 — 멜로디 동안은 다시 잠금 */
 $("btnSkip").onclick = () => { if (refSkip && refPart >= 0) listen(curParts.slice(refPart + 1), curRequired); };
 
+/** 옥타브 힌트 — 두 옥타브 차이면 "두 옥타브 위/아래" (2026-12-03, 조성 없이 연습하기에서 첫 음을 기준 없이 고를 때 생김) */
+const octHint = (r, mine, answer) => t((r === "octUp" ? "earOctUp" : "earOctDown") + (Math.abs(answer - mine) >= 24 ? "2" : ""));
+
 // 건반·오선지·MIDI로 고른 음 소리 — 앞에 고른 음은 짧게 사라짐 (겹쳐 들리지 않게, 2026-11-25 — ear/instruments.js pick)
 const playPicked = m => Ins.pick(inst, m);
 
@@ -690,15 +707,17 @@ function newQuestion(withScale) {
   N.ans = 0;
   if (dictation()) {
     // 단음 ③: 문제를 만들고 처음 자리부터 순서대로 받아씀
-    N.dict = makeDictation(key(), { chromatic: S.chromatic }, { bars: S.bars, min: S.min, chance: S.chance });
+    N.dict = makeDictation(key(), { chromatic: S.chromatic, atonal: atonal() }, { bars: S.bars, min: S.min, chance: S.chance });
     N.dictBars = S.bars;   // 이 문제의 마디 수 (재생·악보는 이것을 씀)
     N.write = S.write;     // 이 문제의 받아쓸 것
     N.melody = null; N.q = null;
-    N.phase = "ask"; N.wrong = false; N.life = !S.tonicEach; N.playTok = -1; N.dAns = 0; N.dTry = null;
+    // 조성 없이: 기준 소리 없이 바로 멜로디 — 첫 오답은 기준음을 끈 문제처럼 봐줌 (2026-12-03)
+    const ref = !atonal();
+    N.phase = "ask"; N.wrong = false; N.life = !ref || !S.tonicEach; N.playTok = -1; N.dAns = 0; N.dTry = null;
     skipRests(); dotOn = false; renderDurs();
     applyWriteMode();   // 받아쓸 것을 바꿨을 수 있어서
     markKeys(); setFeedback("", ""); drawScore();
-    listen([...(withScale ? [{ kind: "scale" }] : []), ...(S.tonicEach ? [{ kind: "tonic" }] : []), { kind: "question" }], true);
+    listen([...(withScale && ref ? [{ kind: "scale" }] : []), ...(S.tonicEach && ref ? [{ kind: "tonic" }] : []), { kind: "question" }], true);
     return;
   }
   if (melodic()) {
@@ -720,8 +739,9 @@ function renderNoteButtons() {
   $("btnStart").hidden = started;
   $("btnReplay").hidden = !started;
   // [기준음]은 늘, [스케일]은 이 문제를 한 번이라도 틀린 뒤에 함께 (2026-11-24 — 예전엔 기준음 자리를 스케일이 대신했음)
-  $("btnTonic").hidden = !started;
-  $("btnScale").hidden = !started || !N.wrong;
+  // 조성 없이 연습하기에서는 둘 다 없음 (2026-12-03)
+  $("btnTonic").hidden = !started || atonal();
+  $("btnScale").hidden = !started || !N.wrong || atonal();
   // 필수 재생 중에는 끔 (누르면 스케일이 끊겨서 — 2026-11-24). 대신 안내 문구 옆 [생략하기]
   $("btnTonic").disabled = $("btnScale").disabled = !!refText;
   $("btnReplay").disabled = !!refText;   // 문제 다시 듣기(큰 ▶)도 필수 재생 중에는 끔 — 생략은 [생략하기]로 (2026-11-24)
@@ -733,7 +753,7 @@ function renderNoteButtons() {
   // 단음 ②에서 맞힐 음이 2개인 문제는 "숨은 두 음을 순서대로…"
   const ask = melodic() && N.melody && N.melody.length - SHOWN > 1 ? "earN2Ask2" : lv + "Ask";
   // ③은 문제를 푸는 동안 안내 문구를 비움 — 폰에서 세로 공간이 모자라서 (2026-11-25, 줄 높이는 남김)
-  $("earHintText").textContent = refText || (!started ? t(lv + "Intro") : dictation() ? "" : t(ask));
+  $("earHintText").textContent = refText || (!started ? t(atonal() ? "earN3IntroAtonal" : lv + "Intro") : dictation() ? "" : t(ask));
   $("btnSkip").hidden = !refSkip;
   setHintWidth(lv);
 }
@@ -867,7 +887,7 @@ function pick(m, spelled) {
   } else {
     markKeys(answeredMarks([[m, "bad"]]));
     drawStaff({ note, cls: "bad" });
-    const oct = r === "octUp" ? t("earOctUp") : r === "octDown" ? t("earOctDown") : "";
+    const oct = r === "octUp" || r === "octDown" ? octHint(r, m, N.q.midi) : "";
     // 옥타브 힌트가 아니면 정답이 더 높은지·낮은지 덧붙임 (③과 같음 — 2026-11-26)
     const dir = oct ? "" : " " + t(N.q.midi > m ? "earHigher" : "earLower");
     if (N.life) {

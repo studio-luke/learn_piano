@@ -19,6 +19,7 @@
 import { pickMelody, signature } from "./theory.js";
 import { fitsBar } from "./layout.js";
 import { dictationOverChords } from "./harmony.js";
+import { NO_KEY, dictationAtonal, randomChromatic } from "./atonal.js";
 
 export const BAR = 16, BEAT = 4;
 
@@ -366,10 +367,12 @@ export function isCanonical(tokens, min = 1) {
 /**
  * 받아쓰기 문제: 리듬 + 음표마다 음높이.
  *   멜로디 개연성(chance) "high"·"mid"·"low" → 코드 진행 위의 멜로디(harmony.js), "random" → ②의 멜로디 규칙(theory.js pickMelody)
+ *   opt.atonal = 조성 없이 연습하기 (2026-12-03, atonal.js): key는 무시하고 조표 없이 — 코드 초견 난이도 6 진행 위의 멜로디, "random"은 반음계
  * @returns [{ pos, dur, rest, note?: { l, a, oct, midi } }] — 코드 위 멜로디면 배열에 chords(진행)도 붙임
  */
 export function makeDictation(key, opt = {}, { bars = 1, min = 2, chance = "random" } = {}, rnd = Math.random) {
   // 악보 마디에 다 들어가는 문제만 — 16분이 빽빽하고 임시표가 많으면 마디줄을 넘어서 다시 뽑음 (2026-11-25, layout.js)
+  if (opt.atonal) key = NO_KEY;
   const sig = signature(key);
   let d;
   for (let tries = 0; tries < 40; tries++) {
@@ -381,6 +384,13 @@ export function makeDictation(key, opt = {}, { bars = 1, min = 2, chance = "rand
 
 function dictationOnce(key, opt, bars, min, chance, rnd) {
   const rhythm = generateRhythm(bars, min, rnd, chance);
+  if (opt.atonal) {
+    const r = chance === "random" ? null : dictationAtonal(rhythm, bars, chance, rnd, min);
+    if (r) return Object.assign(r.tokens, { chords: r.chords, contour: r.contour, motifs: r.motifs });
+    const pitches = randomChromatic(rhythm.filter(x => !x.rest).length, rnd);
+    let i = 0;
+    return rhythm.map(x => (x.rest ? x : { ...x, note: pitches[i++] }));
+  }
   if (chance !== "random") {
     const r = dictationOverChords(key, rhythm, bars, chance, !!opt.chromatic, rnd, min);
     if (r) return Object.assign(r.tokens, { chords: r.chords, contour: r.contour, motifs: r.motifs });
