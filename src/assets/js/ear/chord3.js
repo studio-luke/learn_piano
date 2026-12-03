@@ -87,7 +87,7 @@ export function newQuestion3(intro) {
     return { ...c, item: best.item, q: best.q, state: null };
   });
   // 다음 코드가 그 V7이면 Related II로도 답할 수 있음 (2026-12-04, blanks.js readRelated)
-  for (const b of r.blanks) if (isRelated(chords, b)) chords[b].item = { ...chords[b].item, related: true };
+  for (const b of r.blanks) if (isRelated(chords, b, h.key2())) chords[b].item = { ...chords[b].item, related: true };
   Object.assign(P, { chords, bars: r.bars, blanks: r.blanks, cur: 0 });
   Object.assign(C, { phase: "ask", wrong: null, tries: 0, solved: false, intro: false });
   focusBlank();

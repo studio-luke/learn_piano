@@ -9,7 +9,7 @@
 //   - 빈칸은 코드 ②의 표에 있는 코드 + Related II(코드 ②는 코드 하나만 들어서 뺐지만 진행 안에서는 들림 — 2026-12-04).
 //     Related II도 도수는 그대로(C장조 Gm7 → Vm7). 그 밖의 표에 없는 코드(mM7 자리 등)는 보이는 코드로만. 안 되면 진행부터 다시
 //   - "Related IIm7" 답(2026-12-04): 빈칸이 m7 · m7(♭5)이고 다음 코드가 그 완전4도 위 도미넌트 7(7sus4 포함)일 때만 정답
-//     (다이아토닉 IIm7 – V7도). markRelated가 표시하고 readRelated가 답을 코드 이름으로 바꿈
+//     (다이아토닉 IIIm7 – VI7 등도 — 단 그 조의 IIm7 – V7(C장조 Dm7 – G7)은 뺌). isRelated가 가리고 readRelated가 답을 코드 이름으로 바꿈
 import { Engine as E } from "../core/engine.js";
 import { harmonyPhrase, keyNamed } from "../improv/grammar.js";
 import { chordName } from "./chords.js";
@@ -18,7 +18,7 @@ import { weighted as pickW } from "./harmony-chords.js";
 import { nonDiatonic, romanOf } from "./nondiatonic.js";
 import { easyRoot, typeText, readAnswer } from "./diatonic.js";
 import { rootText } from "./chords.js";
-import { keyNotes, pcOf } from "./theory.js";
+import { keyNotes, parseName, pcOf } from "./theory.js";
 
 /** 맞힐 코드 개수 → 빈칸 자리(0부터)별 가중치 */
 export const BLANK_W = { 1: [0, 20, 35, 45], 2: [0, 10, 20, 30, 40] };
@@ -156,12 +156,14 @@ export function makeBlanks(key, s, rnd = Math.random) {
 const DOMINANT = new Set(["dom7", "7sus4"]);
 /**
  * 빈칸 chords[i]가 Related II로 읽히는지: m7 · m7(♭5)이고 다음 코드가 근음 완전4도 위의 도미넌트 7(7sus4 포함).
- * 다이아토닉 여부와 상관없음 (C장조 Dm7 – G7, Gm7 – C7 모두)
+ * 다이아토닉 여부와 상관없음 (C장조 Em7 – A7, Gm7 – C7) — 단 그 조의 II – V7(C장조 Dm7 – G7, C단조 Dm7(♭5) – G7)은 그냥 IIm7이라 뺌 (2026-12-04)
+ * @param key  { root, minor }
  */
-export function isRelated(chords, i) {
+export function isRelated(chords, i, key) {
   const c = chords[i], n = chords[i + 1];
   const x = c?.item, y = n && (n.item || n.plain);
   if (!x || !y || (x.type !== "m7" && x.type !== "m7b5")) return false;
+  if (((x.rootPc - pcOf(parseName(key.root))) % 12 + 12) % 12 === 2) return false;   // 조의 II (다음이 V7)
   return DOMINANT.has(y.type) && ((y.rootPc - x.rootPc) % 12 + 12) % 12 === 5;
 }
 /** 정답 표시에 덧붙일 이름: 도수 이름의 도수 자리를 "Related II"로 (Vm7(9) → Related IIm7(9)) — 분수코드는 / 앞까지 */

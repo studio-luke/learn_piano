@@ -19,13 +19,16 @@ export function drawScore() {
   if (!dictation() || !N.dict) { $("earScore").innerHTML = ""; return; }
   const done = N.phase === "done";
   const toks = [];
+  const tryHere = N.dTry && !done && N.write === "pitch";   // 음높이만: 틀린 입력이 그 자리의 흐린 음표를 대신함
   N.dict.forEach((x, i) => {
     const answered = i < N.dAns, ref = i === N.playTok ? "ref" : "";
     // 맞힌 칸은 들려준 음 그대로(리듬만 받아쓸 때도 — 2026-11-24, 처음엔 가운데 줄에 그렸음)
     if (done || answered) toks.push({ ...x, cls: ref || (answered ? "good" : "") });
-    else if (N.write === "pitch") toks.push({ ...x, note: undefined, cls: ref || (x.rest ? "" : "hint") });
+    // 음높이만: 아직 안 맞힌 칸은 흐리게, 지금 칸에 틀린 입력이 있으면 그것으로 (2026-12-04 — 예전엔 흐린 음표와 함께 넣어서
+    // 같은 자리 토큰이 둘이 되어 틀린 입력이 마디 끝에 그려졌음)
+    else if (N.write === "pitch") toks.push(tryHere && i === N.dAns ? N.dTry : { ...x, note: undefined, cls: ref || (x.rest ? "" : "hint") });
   });
-  if (N.dTry && !done) toks.push(N.dTry);
+  if (N.dTry && !done && !tryHere) toks.push(N.dTry);
   const perLine = scorePerLine();
   const cursor = !done && N.phase === "ask" && N.dAns < N.dict.length ? N.dict[N.dAns].pos : null;
   // 흐린 음표: 마우스를 올린 높이에, 다음 자리에 지금 고른 길이로 (음높이만 받아쓰면 정답 길이) — 잠겨 있으면 안 보임

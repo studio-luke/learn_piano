@@ -425,9 +425,13 @@ test("chord 3 Related answer: only when the next chord is its V7; 'Related' alon
   const C = { root: "C", minor: false };
   const gm = relatedII(C, { l: 4, a: 0 }, "m7", 1);
   const c7 = { type: "dom7", rootPc: 0 }, f = { type: "maj7", rootPc: 5 };
-  assert.ok(isRelated([{ item: gm }, { item: c7 }], 0));
-  assert.ok(!isRelated([{ item: gm }, { plain: f }], 0));
-  assert.ok(!isRelated([{ item: gm }], 0), "마지막 코드는 아님");
+  assert.ok(isRelated([{ item: gm }, { item: c7 }], 0, C));
+  assert.ok(!isRelated([{ item: gm }, { plain: f }], 0, C));
+  assert.ok(!isRelated([{ item: gm }], 0, C), "마지막 코드는 아님");
+  const dm = relatedII(C, { l: 1, a: 0 }, "m7", 1), g7 = { type: "dom7", rootPc: 7 };
+  assert.ok(!isRelated([{ item: dm }, { item: g7 }], 0, C), "C장조 Dm7 – G7은 그냥 IIm7");
+  const em = relatedII(C, { l: 2, a: 0 }, "m7", 1), a7 = { type: "dom7", rootPc: 9 };
+  assert.ok(isRelated([{ item: em }, { item: a7 }], 0, C), "Em7 – A7은 Related");
   const rel = { ...gm, related: true };
   assert.strictEqual(relatedName(rel), "Related IIm7");
   for (const a of ["Related IIm7", "RelatedIIm7", "Vm7", "Gm7"]) {
