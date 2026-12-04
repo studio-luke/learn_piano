@@ -23,7 +23,7 @@ export function drawScore() {
   N.dict.forEach((x, i) => {
     const answered = i < N.dAns, ref = i === N.playTok ? "ref" : "";
     // 맞힌 칸은 들려준 음 그대로(리듬만 받아쓸 때도 — 2026-11-24, 처음엔 가운데 줄에 그렸음)
-    if (done || answered) toks.push({ ...x, cls: ref || (answered ? "good" : "") });
+    if (done || answered) toks.push({ ...x, cls: ref || (answered && !N.gave.has(i) ? "good" : "") });   // [정답(1개)]로 본 칸은 보통 색
     // 음높이만: 아직 안 맞힌 칸은 흐리게, 지금 칸에 틀린 입력이 있으면 그것으로 (2026-12-04 — 예전엔 흐린 음표와 함께 넣어서
     // 같은 자리 토큰이 둘이 되어 틀린 입력이 마디 끝에 그려졌음)
     else if (N.write === "pitch") toks.push(tryHere && i === N.dAns ? N.dTry : { ...x, note: undefined, cls: ref || (x.rest ? "" : "hint") });
@@ -34,7 +34,7 @@ export function drawScore() {
   // 흐린 음표: 마우스를 올린 높이에, 다음 자리에 지금 고른 길이로 (음높이만 받아쓰면 정답 길이) — 잠겨 있으면 안 보임
   const ghost = cursor !== null && V.scoreGhost !== null && !V.refText && N.write !== "rhythm"
     ? { pos: cursor, dur: ghostDur(), step: V.scoreGhost, a: V.acc === "key" ? null : V.acc } : null;
-  const solved = done && N.dAns >= N.dict.length;   // 정답 확인으로 끝난 게 아니라 끝까지 맞힘
+  const solved = done && N.dAns >= N.dict.length && !N.gave.size;   // 정답 확인 · [정답(1개)] 없이 끝까지 맞힘
   renderScore($("earScore"), toks, { bars: N.dictBars, sig: signature(key()), perLine, cursor, ghost, solved, compact: !IS_PC });
 }
 export const scorePerLine = () => (window.innerWidth < 600 ? 1 : 2);   // 폰은 한 줄에 1마디

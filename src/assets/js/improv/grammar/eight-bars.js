@@ -16,7 +16,7 @@ const RETRIES = 60;
 // ---------- 한 진행 만들기 ----------
 /**
  * 난이도 1·2 코드진행.
- * @param o       { tension, slash, level(0~3), chance(1~3) }
+ * @param o       { tension, slash, level(0~3), chance(1~3), key?(조를 정할 때 — keyNamed) }
  * @param slots   [[{ len, start, strong, longOk }] × 8] — 마디 나누기(progression.js가 정함)
  * @param rnd     난수
  * @param fits    (q, slot) => boolean — 그 자리에 그 코드를 써도 되는지(긴 코드 자리 규칙 등, progression.js가 줌)
@@ -126,7 +126,8 @@ export function tag(q, role, pattern, key) {
 }
 
 export function attempt(o, slots, rnd, fits) {
-  const X = o.stream ? o.stream.keys[0] : chooseKey(rnd, o.level);
+  // o.key: 조를 정해서 (청음 연습 코드 ④ — 출제 설정의 조, 2026-12-04). 없으면 난이도에 맞는 조를 고름
+  const X = o.stream ? o.stream.keys[0] : o.key || chooseKey(rnd, o.level);
   o = { ...o, scale: scaleOf(X) };
   const T = TEMPERATURE[o.chance] || 1;
   const flat = slots.flatMap((bar, b) => bar.map((s, i) => ({ ...s, bar: b, idx: i })));

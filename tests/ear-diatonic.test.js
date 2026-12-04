@@ -362,31 +362,31 @@ test("chord ①: answers without tensions are right on every voicing, even when 
 });
 
 // ---------- 코드 ③ 빈칸 맞히기 (ear/blanks.js, 2026-12-04) ----------
-import { makeBlanks, pickBlanks, barsFor, familyOf, relatedII, isRelated, relatedName, readRelated } from "../src/assets/js/ear/blanks.js";
+import { makeBlanks, pickBlanks, barsFor, familyOf, relatedII, isRelated, relatedName, readRelated, markRelated, shownRoman } from "../src/assets/js/ear/blanks.js";
 
-test("chord 3 blanks: two bars, 4 chords (2+2) or 5 chords (one bar 1+1+2 / 2+1+1), blanks never the first chord", () => {
+test("chord 3 blanks: two bars, always 4 chords (2+2) even with 2 blanks, blanks never the first chord", () => {
   for (const count of [1, 2]) for (let i = 0; i < 300; i++) {
     const key = { root: ["C", "A", "E♭", "F♯"][i % 4], minor: i % 4 === 1 || i % 4 === 3 };
     const r = makeBlanks(key, { range: i % 6, cats: ["7"], count });
     assert.ok(r);
     assert.strictEqual(r.bars.length, 2);
     r.bars.forEach(b => assert.strictEqual(b.reduce((a, x) => a + x, 0), 4));
-    assert.strictEqual(r.chords.length, count === 1 ? 4 : 5);
-    if (count === 2) assert.ok(r.bars.some(b => b.join() === "1,1,2" || b.join() === "2,1,1"));
+    assert.strictEqual(r.chords.length, 4);
+    assert.deepStrictEqual(r.bars, [[2, 2], [2, 2]]);
     assert.strictEqual(r.blanks.length, count);
     assert.ok(r.blanks.every(b => b > 0 && r.chords[b].blank && r.chords[b].item), "빈칸은 첫 코드가 아니고 코드 ②의 표에 있는 코드");
     assert.ok(r.chords.every(c => (c.item || c.plain).type));
   }
 });
 
-test("chord 3 blanks: blank positions follow the weights (1 blank 20 · 35 · 45, 2 blanks rising toward the end)", () => {
-  const n = 6000, one = [0, 0, 0, 0], two = [0, 0, 0, 0, 0];
+test("chord 3 blanks: blank positions follow the weights (20 · 35 · 45 — 2 blanks are two of the last three, later ones more often)", () => {
+  const n = 6000, one = [0, 0, 0, 0], two = [0, 0, 0, 0];
   let x = 1;
   const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < n; i++) { for (const b of pickBlanks(1, k => k > 0, rnd)) one[b]++; for (const b of pickBlanks(2, k => k > 0, rnd)) two[b]++; }
   assert.ok(Math.abs(one[1] / n - 0.2) < 0.03 && Math.abs(one[2] / n - 0.35) < 0.03 && Math.abs(one[3] / n - 0.45) < 0.03, one.join());
-  assert.ok(two[0] === 0 && two[1] < two[2] && two[2] < two[3] && two[3] < two[4], two.join());
-  assert.deepStrictEqual(barsFor(1), [[2, 2], [2, 2]]);
+  assert.ok(two[0] === 0 && two[1] < two[2] && two[2] < two[3], two.join());
+  assert.deepStrictEqual(barsFor(), [[2, 2], [2, 2]]);
 });
 
 test("chord 3 blanks: chord shapes apply to the whole progression (triads only → triads, 6 alone can't build one)", () => {
@@ -443,4 +443,76 @@ test("chord 3 Related answer: only when the next chord is its V7; 'Related' alon
   for (const a of ["A Related", "Related Dm7", "Related III", "Related IIM7", "Related II7", "Related V7"]) assert.deepStrictEqual(readRelated(a, rel, C), { error: "unknown" }, a);
   assert.deepStrictEqual(readRelated("Related IIm7", gm, C), { notRelated: true }, "다음 코드가 V7이 아니면 오답");
   assert.strictEqual(readRelated("Gm7", rel, C), null);
+});
+
+// ---------- 코드 ④ 코드 진행 (ear/prog4.js, 2026-12-04) ----------
+import { makeProg4, LEVEL_OF_RANGE } from "../src/assets/js/ear/prog4.js";
+
+/** 같은 씨앗이면 같은 수열 (mulberry32) */
+function seeded(seed) {
+  return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+
+test("chord 4 progression: 4 bars of 4/4, chords per bar follow the option, every chord is a blank", () => {
+  const rnd = seeded(4);
+  for (let i = 0; i < 120; i++) {
+    const s = { range: i % 6, split: ["one", "mid", "two"][i % 3] };
+    const r = makeProg4({ root: "C", minor: false }, s, rnd);
+    assert.strictEqual(r.bars.length, 4);
+    for (const bar of r.bars) {
+      assert.strictEqual(bar.reduce((a, b) => a + b, 0), 4);
+      if (s.split === "one") assert.deepStrictEqual(bar, [4]);
+      if (s.split === "two") assert.deepStrictEqual(bar, [2, 2]);
+    }
+    assert.strictEqual(r.chords.length, r.bars.flat().length);
+    assert.deepStrictEqual(r.chords.map(c => c.beats), r.bars.flat());
+    assert.deepStrictEqual(r.blanks, r.chords.map((_, j) => j), "첫 코드도 빈칸");
+    assert.ok(r.chords.every(c => c.blank && c.item));
+  }
+  assert.deepStrictEqual(LEVEL_OF_RANGE, [1, 2, 3, 3, 3, 4]);
+});
+
+test("chord 4 progression: every chord grades correct by its own name and degree name (tensions, slash chords, minor keys)", () => {
+  const rnd = seeded(44);
+  for (let i = 0; i < 240; i++) {
+    const key = { root: ["C", "A", "E♭", "F♯"][i % 4], minor: i % 2 === 1 };
+    const s = { range: i % 6, split: ["one", "mid", "two"][i % 3], tens: i % 4 === 0, tenMax: 2, slash: i % 3 === 0 };
+    for (const c of makeProg4(key, s, rnd).chords) {
+      assert.ok(judgeDiatonic(c.item.name, c.item, key, [], { fullRange: true }).correct, `${key.root} ${c.item.name}`);
+      assert.ok(!(c.item.slash && c.item.type === "m7b5"), `m7(♭5) 분수코드는 기본형으로: ${c.item.name}`);
+      if (c.item.romanName) assert.ok(judgeDiatonic(c.item.romanName, c.item, key, [], { fullRange: true }).correct, `${key.root} ${c.item.romanName}`);
+    }
+  }
+});
+
+test("chord 4 progression: stays in the chosen key (all chords diatonic at range 0); without a key there are no degree names", () => {
+  const rnd = seeded(7);
+  for (let i = 0; i < 60; i++) {
+    const key = { root: ["D", "B♭"][i % 2], minor: false };
+    const r = makeProg4(key, { range: 0, split: "one" }, rnd);
+    const names = r.chords.map(c => c.item.name).join(" ");
+    const dia = chordsOf(key);
+    assert.ok(r.chords.every(c => dia.some(x => x.rootPc === c.item.rootPc)), `${key.root}: ${names}`);
+    const a = makeProg4(key, { range: 0, split: "mid", atonal: true, slash: true }, rnd);
+    assert.ok(a.chords.every(c => c.item.romanName == null), "조성 없이는 도수 이름 없음");
+    assert.ok(a.chords.every(c => judgeDiatonic(c.item.name, c.item, key, [], { fullRange: true }).correct));
+  }
+});
+
+test("chord 4 without a key: any spelling of the same root is right (anySpell), with a key the spelling hint stays", () => {
+  const C = { root: "C", minor: false };
+  const ab = nonDiatonic(C).find(x => x.name === "A♭M7");
+  assert.ok(ab, "A♭M7 in C");
+  const keyed = judgeDiatonic("G♯M7", ab, C, [], {});
+  assert.ok(!keyed.correct && keyed.spelling, "조가 있으면 철자 안내");
+  assert.ok(judgeDiatonic("G♯M7", ab, C, [], { anySpell: true }).correct, "조성 없이는 정답");
+  assert.ok(!judgeDiatonic("GM7", ab, C, [], { anySpell: true }).correct, "다른 음은 오답");
+});
+
+test("chord 3 Related label: a diatonic chord keeps its degree name, otherwise only 'Related IIm7'", () => {
+  const C = { root: "C", minor: false };
+  const em = markRelated(relatedII(C, { l: 2, a: 0 }, "m7", 1), C), gm = markRelated(relatedII(C, { l: 4, a: 0 }, "m7", 1), C);
+  assert.strictEqual(shownRoman(em), "IIIm7", "C장조 Em7은 다이아토닉 — 도수 그대로");
+  assert.strictEqual(shownRoman(gm), "Related IIm7", "C장조 Gm7은 다이아토닉 아님");
+  assert.strictEqual(shownRoman(relatedII(C, { l: 4, a: 0 }, "m7", 1)), "Vm7", "Related 자리가 아니면 도수 이름");
 });

@@ -60,7 +60,7 @@ export const playPicked = m => Ins.pick(ctx.inst, m);
 
 /** 새 문제. withScale = 스케일을 먼저 들려줌 (시작, 조를 바꿨을 때) */
 export function newQuestion(withScale) {
-  N.ans = 0;
+  N.ans = 0; N.gave = new Set();
   if (dictation()) {
     // 단음 ③: 문제를 만들고 처음 자리부터 순서대로 받아씀
     N.dict = makeDictation(key(), { chromatic: S.chromatic, atonal: atonal() }, { bars: S.bars, min: S.min, chance: S.chance });
@@ -103,6 +103,13 @@ export function renderNoteButtons() {
   $("btnTonic").disabled = $("btnScale").disabled = !!V.refText;
   $("btnReplay").disabled = !!V.refText;   // 문제 다시 듣기(큰 ▶)도 필수 재생 중에는 끔 — 생략은 [생략하기]로 (2026-11-24)
   $("btnReveal").disabled = N.phase !== "ask" || !!V.refText;   // 필수 재생 중에도 막음 (2026-11-24)
+  // 맞힐 음이 여럿(단음 ② 2개 · ③): [정답(1개)] · [전체 정답] (2026-12-04)
+  const many = splitReveal();
+  $("panelNote").classList.toggle("split", many);
+  $("btnRevealOne").hidden = !many;
+  $("btnRevealOne").disabled = $("btnReveal").disabled;
+  const revKey = many ? "revealAll" : "reveal";
+  if ($("btnReveal").dataset.i18n !== revKey) { $("btnReveal").dataset.i18n = revKey; $("btnReveal").textContent = t(revKey); }
   $("btnNext").disabled = !canNext();   // 디버그 모드면 문제 도중에도
   renderDebug();
   setGhostEnabled(N.phase !== "done");   // 끝난 문제(맞힘·정답 확인)에서는 악보에 마우스를 올려도 흐린 음표를 안 보임
@@ -151,7 +158,7 @@ export function drawStaff(answer) {
       const cur = SHOWN + N.ans;   // 지금 고르는 자리
       const ref = i === N.playing ? "ref" : "";   // 지금 울리는 자리
       if (i < SHOWN) list.push({ note: N.melody[i], cls: ref, slot: i });
-      else if (i < cur) list.push({ note: N.melody[i], cls: ref || "good", slot: i });   // 이미 맞힌 숨은 음
+      else if (i < cur) list.push({ note: N.melody[i], cls: ref || (N.gave.has(i) ? "" : "good"), slot: i });   // 이미 맞힌 숨은 음 ([정답(1개)]로 본 음은 보통 색)
       else if (!(i === cur && answer)) list.push({ placeholder: true, slot: i, cls: ref });
     }
   }
@@ -162,7 +169,7 @@ export function drawStaff(answer) {
 /** 이미 맞힌 숨은 음들의 건반 표시 (단음 ②, 맞힐 음이 2개일 때 앞 음을 초록으로 남김) + more */
 export function answeredMarks(more = []) {
   const marks = new Map();
-  if (melodic() && N.melody) for (let i = SHOWN; i < SHOWN + N.ans; i++) marks.set(N.melody[i].midi, "good");
+  if (melodic() && N.melody) for (let i = SHOWN; i < SHOWN + N.ans; i++) marks.set(N.melody[i].midi, N.gave.has(i) ? "ans" : "good");
   for (const [m, k] of more) marks.set(m, k);
   return marks;
 }
@@ -170,7 +177,7 @@ export function answeredMarks(more = []) {
 /** 시작 전으로 (단계를 바꿨을 때): 악보 자리 수도 그 단계에 맞게 — ① 온음표 하나, ② 4분음표 넷 */
 export function resetNote() {
   staffAnswer = null;
-  N.phase = "idle"; N.q = null; N.melody = null; N.wrong = false; N.revealed = 0; N.ans = 0; N.dict = null; N.playTok = -1;
+  N.phase = "idle"; N.q = null; N.melody = null; N.wrong = false; N.revealed = 0; N.ans = 0; N.dict = null; N.playTok = -1; N.gave = new Set();
   // 단음 ③은 리듬 악보, ①·②는 눌러서 고르는 오선지 (③의 답 입력은 다음 단계에서 — 지금은 건반 소리만)
   $("earScore").hidden = !dictation();
   N.dAns = 0; N.dTry = null; N.write = S.write;
@@ -298,6 +305,41 @@ $("btnReveal").onclick = () => {
   drawStaff(melodic() ? null : { note: N.q, cls: "good" });
   setFeedback("info", t("earReveal", { name: rest.map(fullName).join(" · ") }));
   listen([{ kind: "question" }]);
+  renderNoteButtons();
+};
+/** 맞힐 음이 여럿인지 — 단음 ③은 늘, ②는 지금 문제의 숨은 음 수(시작 전이면 설정의 맞힐 음 개수) */
+function splitReveal() {
+  if (dictation()) return true;
+  return melodic() && (N.melody ? N.melody.length - SHOWN : S.count) > 1;
+}
+/**
+ * [정답(1개)] (2026-12-04): 지금 자리 하나만 보여 주고 다음 자리로 — 마지막 자리였으면 [전체 정답]과 같이 문제 끝.
+ * ②는 그 음을 들려주고, ③은 음표면 그 음을(쉼표는 소리 없음)
+ */
+$("btnRevealOne").onclick = () => {
+  if (N.phase !== "ask" || V.refText || !splitReveal()) return;
+  if (dictation()) {
+    const target = N.dict[N.dAns];
+    N.gave.add(N.dAns); N.dAns++; N.dTry = null;
+    skipRests();
+    if (N.dAns >= N.dict.length) { $("btnReveal").onclick(); return; }
+    markKeys(target.rest ? undefined : new Map([[target.note.midi, "ans"]]));
+    if (!target.rest) playPicked(target.note.midi);
+    setFeedback("info", t("earN3ShownNext"));
+    drawScore(); renderNoteButtons();
+    return;
+  }
+  if (SHOWN + N.ans + 1 >= N.melody.length) { $("btnReveal").onclick(); return; }
+  const shown = N.q;
+  N.gave.add(SHOWN + N.ans);
+  N.revealed = N.melody.length;
+  N.ans++;
+  N.q = N.melody[SHOWN + N.ans];
+  setAnswerSlot(SHOWN + N.ans);
+  markKeys(answeredMarks());
+  drawStaff(null);
+  playPicked(shown.midi);
+  setFeedback("info", t("earN2ShownNext", { name: fullName(shown) }));
   renderNoteButtons();
 };
 $("btnNext").onclick = () => { if (canNext()) { newQuestion(false); cardTopIntoView(); } };

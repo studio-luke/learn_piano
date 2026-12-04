@@ -1,0 +1,308 @@
+/* ===== 청음 연습 — 코드 갈래 ①~④ (trainer/ear/ #panelChord) =====
+   2026-12-04 ear.css에서 나눔(600줄을 넘어서) — 단계 막대 · 단음 · 출제 설정 · 공통 폰 배치는 ear.css, 코드 단계에만 있는 모양은 여기.
+   ear.css 다음에 불러옴(trainer/ear/index.html) — 코드 폰 배치는 공통 폰 배치(ear.css)를 덮어써야 해서 뒤에 있어야 함.
+   입력칸 · 키패드 · 넓은 건반은 코드 추론하기(naming.css) 모양 그대로. 색은 base.css의 토큰만 씀. */
+
+/* ---------- 키패드: Sub · Related 키 (코드 ②③④) ---------- */
+.pad-key[data-k="Sub"] { font-size: 13px; }
+.pad-key[data-k="Related"] { grid-column: span 2; font-size: 13px; }   /* 코드 ③ (2026-12-04) — 글자가 길어 두 칸 */
+.answer-input .tok.rel { margin-right: 0.2em; }   /* "Related" 뒤 II와 띄움 */
+.pad-key .kl-short { display: none; }
+/* 폰(세로 · 가로)은 키패드가 좁아서 "Rel"로, 크기도 다른 키와 같은 한 칸 (naming/keypad.js keyText, 2026-12-04) */
+@media (max-width: 600px) and (orientation: portrait), (orientation: landscape) and (max-height: 520px) {
+  .pad-key[data-k="Related"] { grid-column: auto; }
+  .pad-key .kl-full { display: none; }
+  .pad-key .kl-short { display: inline; }
+}
+
+/* ---------- 코드 ① 코드 종류 (ear/chord1.js — 2026-11-25) ----------
+   입력칸·키패드·넓은 건반은 코드 추론하기(naming.css) 모양 그대로, 여기는 이 단계에만 있는 것 */
+.ear-c-staff { display: flex; justify-content: center; }
+.ear-c-staff svg { height: 173px; width: auto; overflow: visible; color: var(--ink); }
+.ear-c-staff .st-clef.bass { font-size: 34px; }
+.ear-c-staff .st-head.good, .ear-c-staff .st-acc.good { fill: var(--ok); }
+/* 답 칸 앞의 근음 글자 (문제에 보여 줌 — 입력칸과 같은 글꼴·크기) */
+.ear-c-root { display: flex; align-items: center; justify-content: center; min-width: 44px; padding-inline: 6px; font-family: var(--font-display); font-size: 26px; color: var(--ink); }
+.ear-c-root:empty { visibility: hidden; }
+/* 분수코드의 "/베이스" — 입력칸 오른쪽 (근음 글자와 같은 글씨) */
+.ear-c-slash { display: flex; align-items: center; flex: none; padding-inline: 2px; font-family: var(--font-display); font-size: 26px; color: var(--ink); }
+.ear-c-slash:empty { display: none; }
+.answer-row:has(.ear-c-root) .answer-input { justify-content: flex-start; }
+/* 근음 글자 키가 없는 키패드: [M m dim aug sus add] [2 4 5 6 7 9 11 13] [♯ ♭ ( ) ,] */
+.keypad.no-root .pad-row.r0 .pad-key { font-family: inherit; font-size: 16px; }
+.keypad.no-root .pad-row.r2 { grid-auto-columns: minmax(0, 64px); justify-content: center; }
+.keypad.no-root .pad-key[data-k="♯"], .keypad.no-root .pad-key[data-k="♭"] { font-family: "Noto Music", "Apple Symbols", "Segoe UI Symbol", var(--font-body); font-size: 22px; font-weight: 400; }
+.ear-c-kb .key .lbl { font-size: 10px; }
+/* [제출] [정답 확인] [다음 문제] 세 칸 */
+/* 내 답 듣기 ▶: 입력칸과 ⌫ 사이. 틀리면 나타나며 입력칸이 그만큼 줄어듦(폭이 0에서 늘어나는 짧은 움직임) */
+.pad-key.ear-c-mine { flex: none; width: 48px; display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--accent); }
+.pad-key.ear-c-mine[hidden] { display: none; }
+.pad-key.ear-c-mine svg { width: 22px; height: 22px; fill: currentColor; flex: none; }
+.pad-key.ear-c-mine:not([hidden]) { animation: ear-c-mine-in .22s ease-out; }
+@keyframes ear-c-mine-in { from { width: 0; opacity: 0; border-width: 0; } }
+/* 코드 ②: ▶ 양옆의 버튼이 여럿 — 세로로 쌓음 (왼쪽 [▶ IM7]·[▶ 펼쳐 듣기], 오른쪽 [▶ 스케일]·[▶ 1-6-2-5]·[▶ 다이아토닉]) */
+.ear-c-side { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.ear-c-side:last-child { align-items: flex-start; }
+.ear-c-side .btn[hidden] { display: none; }
+/* 틀린 뒤에 새로 나온 도움 버튼 — 단음의 [▶ 스케일]과 같은 옅은 포인트 색 */
+.ear-c2-help { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); font-weight: 600; }
+.ear-c2-help:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
+/* 로마 숫자(도수): 영문 I·V를 세리프 글꼴로 — 이어 쓴 II·IV가 로마 숫자처럼 붙어 보이게 (2026-11-28) */
+.answer-input .tok.roman, .pad-key.roman, .chip .roman { font-family: "Times New Roman", Times, Georgia, "Noto Serif", serif; }
+.answer-input .tok.roman { padding-inline: 0; letter-spacing: 0.01em; }
+.pad-key.roman { font-size: 19px; line-height: 1; }   /* 줄 높이를 고정 — 세리프 글꼴이라 키가 다른 줄보다 높아지지 않게 */
+/* 코드 ②: 근음 글자 칸 없이 입력칸만 (근음도 직접 씀) */
+.ear-chord.c2 .ear-c-root { display: none; }
+.ear-chord.c2 .answer-row .answer-input { justify-content: center; }
+/* 코드 ② 폰(세로·가로): ▶ 아래에 작은 버튼을 두 개씩 (세로로 다섯 개를 쌓으면 건반이 화면 밖으로 밀려서) */
+@media (max-width: 600px) and (orientation: portrait), (orientation: landscape) and (max-height: 520px) {
+  .ear-chord.c2 .ear-play-row { grid-template-columns: auto auto; grid-template-areas: none; gap: 5px; justify-items: stretch; }
+  .ear-chord.c2 .ear-play-row > .ear-start, .ear-chord.c2 .ear-play-row > .ear-replay { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
+  .ear-chord.c2 .ear-c-side { display: contents; }
+  .ear-chord.c2 .ear-c-side .btn { padding: 4px 6px; font-size: 12px; }
+}
+/* 키 작은 폰 세로(높이 560px 이하 — iPhone SE + 주소창)·폰 가로: ▶를 왼쪽에, 작은 버튼은 그 오른쪽에 두 개씩 — 큰보표보다 높아지지 않게.
+   폰 세로에서는 맞음/틀림을 안내 문구 자리에 겹쳐(가로와 같은 방식) 한 줄을 아낌 */
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 560px), (orientation: landscape) and (max-height: 520px) {
+  .ear-chord.c2 .ear-play-row { grid-template-columns: auto auto auto; align-items: center; }
+  .ear-chord.c2 .ear-play-row > .ear-start, .ear-chord.c2 .ear-play-row > .ear-replay { grid-column: 1; grid-row: 1 / span 3; }
+}
+/* 폰 가로 + 높이 340px 이하: 근음 글자 줄이 하나 더 있어서 키를 2px씩 낮춤 */
+@media (orientation: landscape) and (max-height: 340px) {
+  .ear-chord.c2 .pad-key { min-height: 26px; }
+}
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 560px) {
+  .ear-chord.c2 .ear-replay { width: 44px; height: 44px; }
+  .ear-chord.c2 .feedback { grid-row: 1; align-self: center; }
+  .ear-chord.c2:has(.feedback:not(:empty)) .ear-hint { visibility: hidden; }
+  .ear-chord.c2 .feedback:empty { display: none; }
+  .ear-chord.c2 .pad-key { min-height: 27px; }
+  .ear-chord.c2 .keypad, .ear-chord.c2 .pad-row { gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .pad-key.ear-c-mine:not([hidden]) { animation: none; } }
+/* 코드 ①~④의 [제출]: 입력칸 줄의 ⌫ 오른쪽 (2026-12-04) — 높이는 줄에 맞춤 */
+.ear-c-submit { flex: none; align-self: stretch; padding: 0 16px; border-radius: 10px; white-space: nowrap; }
+.ear-chord.split .ear-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* 맞힐 칸이 여럿(코드 ③ 빈칸 2개 · ④): [정답(1개)] · [전체 정답] · [다음 문제] */
+/* ---------- 코드 ③ 빈칸 맞히기: 두 마디 악보 (2026-12-04, ear/chord3.js renderSheet3) ----------
+   마디마다 칸(박 수만큼 넓게) — 코드 이름 + 도수, 빈칸은 "?"(지금 빈칸은 점선 테두리), 맞힌 빈칸은 초록, 정답 확인으로 본 빈칸은 테라코타.
+   ③에서는 큰보표 자리에 이 악보를 둠 (큰보표는 숨김) */
+.ear-chord.c3 .ear-c-staff { display: none; }
+.ear-c3-sheet { display: flex; width: 100%; max-width: 560px; margin: 4px auto 0; border-left: 2px solid var(--ink); }
+.ear-c3-sheet[hidden] { display: none; }
+.ear-c3-bar { display: flex; flex: 1 1 0; min-width: 0; border-right: 2px solid var(--ink); min-height: 68px; }
+.ear-c3-bar:last-child { border-right-width: 4px; border-right-style: double; }
+.ear-c3-cell { flex-basis: 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 3px; margin: 4px 3px; border-radius: 8px; }
+.ear-c3-cell .nm { font-size: 20px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.ear-c3-cell .rn { font-size: 13px; color: var(--muted); white-space: nowrap; font-family: "Times New Roman", Times, Georgia, "Noto Serif", serif; }
+.ear-c3-cell.blank .nm { color: var(--accent); }
+.ear-c3-cell.cur { background: var(--accent-soft); outline: 2px dashed var(--accent); outline-offset: -2px; }
+.ear-c3-cell.good { background: var(--ok-soft); }
+.ear-c3-cell.good .nm { color: var(--ok-deep); }
+.ear-c3-cell.shown .nm { color: var(--accent-deep); }
+
+/* ---------- 코드 ④ 코드 진행 (2026-12-04): 한 줄에 4마디(폰 세로 2마디) — 마디마다 왼쪽 세로줄, 줄 끝 · 마지막 마디는 오른쪽 세로줄 ---------- */
+.ear-c3-sheet.c4 { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 8px; max-width: 720px; border-left: none; }
+.ear-c3-sheet.c4 .ear-c3-bar { border-left: 2px solid var(--ink); border-right: none; min-height: 60px; }
+.ear-c3-sheet.c4 .ear-c3-bar:nth-child(4n), .ear-c3-sheet.c4 .ear-c3-bar:last-child { border-right: 2px solid var(--ink); }
+.ear-c3-sheet.c4 .ear-c3-bar:last-child { border-right-width: 4px; border-right-style: double; }
+.ear-c3-sheet.c4 .ear-c3-cell .nm { font-size: 17px; }
+.ear-c3-sheet.c4 .ear-c3-cell .rn { font-size: 12px; }
+.ear-c3-cell.play { box-shadow: inset 0 -3px 0 var(--accent); }   /* 지금 소리 나는 칸 */
+.ear-c3-sheet.c4 .ear-c3-cell { cursor: pointer; user-select: none; -webkit-user-select: none; }   /* 누르면 그 코드부터 재생 (ear/chord3.js initCellPlay) */
+/* 조성 없이(코드 ④): 화성 범위 글자도 회색 */
+.ear-range-labels.off { opacity: .45; pointer-events: none; }
+
+.ear-chord .feedback:empty { display: flex; visibility: hidden; }
+.ear-chord .feedback { min-height: calc(13px * 1.45 + 12px); }
+.ear-chord .ear-hint { text-align: center; }   /* 안내 문구 가운데 (2026-11-25) */
+
+/* ---------- 코드 ①: 폰 세로 (2026-11-25 레이아웃 검사) ----------
+   재생 버튼들을 큰보표 왼쪽에 세로로 (위아래로 쌓으면 한 줄을 더 차지해서). 큰보표·입력칸·키패드도 줄임
+   ┌ 안내 문구 ───────────┐
+   │   ▶ / 펼쳐 │ 큰보표    │
+   │ 맞음·틀림 (컴퓨터와 같은 자리 — 비어도 자리는 남김) │
+   │ 근음 입력칸 ⌫ / 키패드 │
+   │ (안내 알약·가로 권유) / 건반 │
+   └ [제출][정답][다음] ────┘ */
+@media (max-width: 600px) and (orientation: portrait) {
+  .ear-panel.ear-chord { display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); column-gap: 18px; }
+  .ear-chord > * { grid-column: 1 / -1; }
+  .ear-chord .ear-hint { grid-row: 1; }
+  .ear-chord .feedback { grid-row: 3; min-height: calc(13px * 1.45 + 6px); padding-block: 3px; }
+  .ear-chord .ear-play-row { grid-column: 2; grid-row: 2; align-self: center;
+    grid-template-columns: auto; grid-template-areas: "main" "left" "right"; justify-items: center; gap: 8px; }
+  .ear-chord .ear-play-row > .ear-play-side:first-child { grid-area: left; justify-self: center; }
+  .ear-chord .ear-play-row > .ear-play-side:last-child { grid-area: right; justify-self: center; }
+  .ear-chord .ear-play-row > .ear-start, .ear-chord .ear-play-row > .ear-replay { grid-area: main; }
+  .ear-chord .ear-play-side .btn { padding: 6px 10px; font-size: 13px; }
+  .ear-c-staff { grid-column: 3; grid-row: 2; }
+  .ear-chord .answer { grid-row: 4; }
+  .ear-chord .scroll-tip { grid-row: 5; }
+  .ear-chord .rotate-tip { grid-row: 6; }
+  .ear-c-kb { grid-row: 7; }
+  .ear-chord .ear-actions { grid-row: 8; }
+  .ear-chord .pad-key[data-k="♯"], .ear-chord .pad-key[data-k="♭"] { font-size: 19px; line-height: 1; }
+}
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 800px) {
+  .ear-c-staff svg { height: 150px; }
+  .ear-chord .answer-input { min-height: 42px; font-size: 22px; }
+  .ear-chord .pad-key { min-height: 34px; }
+  .ear-chord .keypad, .ear-chord .pad-row { gap: 5px; }
+}
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 560px) {
+  .ear-c-staff svg { height: 100px; }
+  .ear-chord .answer-input { min-height: 34px; }
+  .ear-chord .pad-key { min-height: 29px; }
+  .keyboard.ear-c-kb { height: 76px; }
+}
+
+/* ---------- 코드 ①: 폰 가로 (높이 520px 이하, 2026-11-25) ----------
+   ┌ 조·악기 ─────────────────────────────────────────────┐
+   │      안내 문구 / 맞음·틀림 (한 줄 — 맞음·틀림이 나오면 안내는 가림)  │
+   │ (빈) │ ▶ 펼쳐·내 답 │ 큰보표 │ 근음+입력칸 / 키패드 │ (빈) │ 제출·정답·다음 │
+   │ 건반 (폭 전체)                                            │
+   └───────────────────────────────────────────────────────┘ */
+@media (orientation: landscape) and (max-height: 520px) {
+  .ear-panel.ear-chord { grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 380px) minmax(0, 1fr) auto; }
+  .ear-chord .ear-hint, .ear-chord .feedback { grid-column: 2 / 6; grid-row: 1; }
+  .ear-chord .ear-hint { contain: none; white-space: normal; height: auto; min-height: 19px; line-height: 19px; }
+  .ear-chord:has(.feedback:not(:empty)) .ear-hint { visibility: hidden; }
+  .ear-chord .feedback { min-height: 0; padding-block: 2px; align-self: center; }
+  .ear-chord .feedback:empty { display: none; }
+  .ear-chord .ear-play-row { grid-column: 2; grid-row: 2; grid-row-end: 3; }
+  .ear-c-staff { grid-column: 3; grid-row: 2; }
+  .ear-c-staff svg { height: 168px; }
+  .ear-chord .answer { grid-column: 4; grid-row: 2; gap: 5px; }
+  .ear-chord .answer-input { min-height: 38px; font-size: 20px; }
+  .ear-chord .ear-c-root { font-size: 22px; min-width: 32px; }
+  .ear-c-slash { font-size: 22px; }
+  .ear-chord .pad-key.back, .pad-key.ear-c-mine { width: 44px; }
+  .ear-chord .pad-key { min-height: 32px; font-size: 14px; }
+  .ear-chord .keypad, .ear-chord .pad-row { gap: 4px; }
+  .ear-chord .ear-actions { grid-column: 6; grid-row: 2; grid-template-columns: auto; align-self: center; }
+  .ear-chord .pad-key[data-k="♯"], .ear-chord .pad-key[data-k="♭"] { font-size: 18px; line-height: 1; }
+  .keyboard.ear-c-kb { grid-column: 1 / -1; grid-row: 3; height: 100px; }
+}
+/* 높이 341~380px(큰 폰 + 주소창): 큰보표·건반을 조금 줄임 */
+@media (orientation: landscape) and (max-height: 380px) {
+  .ear-c-staff svg { height: 150px; }
+  .keyboard.ear-c-kb { height: 88px; }
+}
+@media (orientation: landscape) and (max-height: 340px) {
+  .ear-c-staff svg { height: 132px; }
+  .ear-chord .answer-input { min-height: 32px; font-size: 18px; }
+  .ear-chord .pad-key { min-height: 28px; }
+  .keyboard.ear-c-kb { height: 74px; }
+}
+
+/* ---------- 코드 ③ 폰 (2026-12-04) — 코드 ①·②의 폰 배치 뒤에 두어야 이김 ----------
+   세로: ▶와 작은 버튼을 한 줄로(왼쪽 · ▶ · 오른쪽), 그 아래 두 마디 악보(폭 전체), 그 아래는 코드 ②와 같은 차례.
+   가로: 큰보표 자리(▶ 오른쪽)에 악보 */
+@media (max-width: 600px) and (orientation: portrait) {
+  .ear-chord.c3 .ear-play-row { grid-column: 1 / -1; grid-row: 2; grid-template-columns: 1fr auto 1fr; grid-template-areas: "left main right"; gap: 8px; }
+  .ear-chord.c3 .ear-play-row > .ear-play-side:first-child { justify-self: end; }
+  .ear-chord.c3 .ear-play-row > .ear-play-side:last-child { justify-self: start; }
+  .ear-chord.c3 .ear-play-row > .ear-start, .ear-chord.c3 .ear-play-row > .ear-replay { grid-area: main; }
+  .ear-chord.c3 .ear-c-side { display: flex; flex-direction: column; gap: 5px; }
+  .ear-chord.c3 .ear-c3-sheet { grid-column: 1 / -1; grid-row: 3; margin: 0; }
+  .ear-chord.c3 .feedback { grid-row: 4; }
+  .ear-chord.c3 .answer { grid-row: 5; }
+  .ear-chord.c3 .scroll-tip { grid-row: 6; }
+  .ear-chord.c3 .rotate-tip { grid-row: 7; }
+  .ear-chord.c3 .ear-c-kb { grid-row: 8; }
+  .ear-chord.c3 .ear-actions { grid-row: 9; }
+  .ear-c3-bar { min-height: 52px; }
+  .ear-c3-cell { margin: 3px 1px; padding: 3px 1px; }
+  .ear-c3-cell .nm { font-size: 16px; }
+  .ear-c3-cell .rn { font-size: 11px; }
+  /* 코드 ④: 한 줄에 2마디 */
+  .ear-c3-sheet.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 4px; }
+  .ear-c3-sheet.c4 .ear-c3-bar:nth-child(4n) { border-right: none; }
+  .ear-c3-sheet.c4 .ear-c3-bar:nth-child(2n), .ear-c3-sheet.c4 .ear-c3-bar:last-child { border-right: 2px solid var(--ink); }
+  .ear-c3-sheet.c4 .ear-c3-bar:last-child { border-right-width: 4px; border-right-style: double; }
+  /* 악보는 두 줄 높이까지 — 넘치면 칸 안에서 스크롤 (지금 칸이 있는 줄로 — ear/chord3.js showRow) */
+  .ear-c3-sheet.c4 { max-height: calc(2 * 44px + 4px); overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+  .ear-c3-sheet.c4 .ear-c3-bar { height: 44px; min-height: 0; }
+  .ear-c3-sheet.c4 .ear-c3-cell { margin-block: 2px; padding-block: 2px; }
+  .ear-c3-sheet.c4 .ear-c3-cell .nm { font-size: 14px; }
+  .ear-c3-sheet.c4 .ear-c3-cell .rn { font-size: 10px; }
+  .ear-chord.split .ear-actions { gap: 5px; }
+  .ear-chord.split .ear-actions .btn { padding-inline: 4px; font-size: 13px; white-space: nowrap; }
+}
+/* 코드 ④: 키가 낮은 폰 세로(높이 700px 이하, 360×630 등)는 악보 한 줄을 조금 낮게 */
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 700px) {
+  .ear-c3-sheet.c4 { max-height: calc(2 * 40px + 4px); }
+  .ear-c3-sheet.c4 .ear-c3-bar { height: 40px; }
+}
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 560px) {
+  .ear-chord.c3 .feedback { grid-row: 1; }
+  .ear-c3-bar { min-height: 44px; }
+  .ear-c3-cell .nm { font-size: 14px; }
+  /* 코드 ④: 아주 작은 폰(iPhone SE + 주소창)은 악보를 한 줄 높이로 — 나머지 줄은 칸 안에서 스크롤 */
+  .ear-c3-sheet.c4 { max-height: 42px; }
+  .ear-c3-sheet.c4 .ear-c3-bar { height: 42px; }
+  /* 맞음 · 틀림이 맨 위(1줄)로 가서 빈 줄이 생기지 않게 한 줄씩 당김 */
+  .ear-chord.c4 .answer { grid-row: 4; }
+  .ear-chord.c4 .scroll-tip { grid-row: 5; }
+  .ear-chord.c4 .rotate-tip { grid-row: 6; }
+  .ear-chord.c4 .ear-c-kb { grid-row: 7; }
+  .ear-chord.c4 .ear-actions { grid-row: 8; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  /* ▶ 오른쪽에 작은 버튼을 한 줄로 세움(코드 ②는 두 줄) — 악보 폭만큼 아껴서 키패드가 눌리지 않게 */
+  .ear-chord.c3 .ear-play-row { grid-template-columns: auto auto; }
+  .ear-chord.c3 .ear-play-row > .ear-start, .ear-chord.c3 .ear-play-row > .ear-replay { grid-column: 1; grid-row: 1 / span 3; }
+  .ear-chord.c3 .ear-c-side { display: contents; }
+  .ear-chord.c3 .ear-c-side .btn { grid-column: 2; padding: 3px 6px; font-size: 12px; }
+  .ear-chord.c3 .ear-c3-sheet { grid-column: 3; grid-row: 2; align-self: center; width: 190px; margin: 0; }   /* 큰보표와 비슷한 폭 — 넓으면 키패드가 눌림 */
+  .ear-c3-bar { min-height: 50px; }
+  .ear-c3-cell { margin: 2px 0; padding: 3px 0; }
+  .ear-c3-cell .nm { font-size: 12px; }
+  .ear-c3-cell .rn { font-size: 10px; }
+  /* 코드 ④: 같은 자리에 한 줄 2마디(조금 넓게) */
+  .ear-chord.c4 .ear-c3-sheet { width: 220px; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 2px; }
+  .ear-c3-sheet.c4 .ear-c3-bar:nth-child(4n) { border-right: none; }
+  .ear-c3-sheet.c4 .ear-c3-bar:nth-child(2n), .ear-c3-sheet.c4 .ear-c3-bar:last-child { border-right: 2px solid var(--ink); }
+  .ear-c3-sheet.c4 .ear-c3-bar:last-child { border-right-width: 4px; border-right-style: double; }
+  .ear-c3-sheet.c4 { max-height: calc(2 * 34px + 2px); overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }   /* 두 줄까지 (폰 세로와 같음) */
+  .ear-c3-sheet.c4 .ear-c3-bar { height: 34px; min-height: 0; }
+  .ear-c3-sheet.c4 .ear-c3-cell .nm { font-size: 12px; }
+  .ear-c3-sheet.c4 .ear-c3-cell .rn { font-size: 9px; }
+  .ear-chord.split .ear-actions { grid-template-columns: auto; }   /* 버튼 세 개도 다른 단계처럼 세로로 */
+}
+/* 코드 ④ 폰 가로 + 키가 아주 낮은 화면(높이 340px 이하): 악보 한 줄을 조금 낮게 */
+@media (orientation: landscape) and (max-height: 340px) {
+  .ear-c3-sheet.c4 { max-height: calc(2 * 31px + 2px); }
+  .ear-c3-sheet.c4 .ear-c3-bar { height: 31px; }
+  .ear-chord.split .ear-actions { gap: 4px; }   /* 버튼이 세 개라 세로로 쌓으면 건반을 밀어서 */
+  .ear-chord.split .ear-actions .btn { padding-block: 4px; }
+}
+
+/* ---------- 코드 ③ · ④ 폰 가로 (2026-12-04) ----------
+   [▶ IM7]은 큰 ▶ 아래로 — 단 폭이 좁은 가로(740px 이하)는 악보를 건반 바로 위에 폭 전체 한 줄로 옮겨 자리가 남아서 ▶ 오른쪽 그대로 */
+@media (orientation: landscape) and (max-height: 520px) {
+  .ear-chord.c3 .ear-play-row { align-items: center; }
+  .ear-chord.c3 .ear-play-row > .ear-start, .ear-chord.c3 .ear-play-row > .ear-replay { grid-row: 1 / span 2; }
+  .ear-chord.c3 #btnC2Tonic { grid-column: 1; grid-row: 3; justify-self: center; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 740px) {
+  .ear-chord.c3 .ear-play-row > .ear-start, .ear-chord.c3 .ear-play-row > .ear-replay { grid-row: 1 / span 3; }
+  .ear-chord.c3 #btnC2Tonic { grid-column: 2; grid-row: auto; }
+  .ear-chord.c3 .ear-c3-sheet { grid-column: 1 / -1; grid-row: 3; width: 100%; max-width: none; margin: 0; }
+  .ear-chord.c3 .keyboard.ear-c-kb { grid-row: 4; }
+  .ear-chord.c3 .ear-c3-bar { min-height: 30px; }
+  .ear-chord.c3 .ear-c3-cell { gap: 0; padding: 0; margin: 1px 2px; line-height: 1.1; }   /* 이름 위 · 도수 아래 (옆으로 두면 긴 이름이 옆 칸과 겹쳐서) */
+  .ear-chord.c3 .ear-c3-cell .nm { font-size: 12px; }
+  .ear-chord.c3 .ear-c3-cell .rn { font-size: 9px; }
+  .ear-chord.c4 .ear-c3-sheet { width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: none; overflow: visible; }
+  .ear-c3-sheet.c4 .ear-c3-bar { height: 30px; }
+  .ear-c3-sheet.c4 .ear-c3-bar:nth-child(2n) { border-right: none; }
+  .ear-c3-sheet.c4 .ear-c3-bar:nth-child(4n), .ear-c3-sheet.c4 .ear-c3-bar:last-child { border-right: 2px solid var(--ink); }
+  .ear-c3-sheet.c4 .ear-c3-bar:last-child { border-right-width: 4px; border-right-style: double; }
+}
+/* 폭 좁은 가로 + 키가 아주 낮은 화면(iPhone SE + 주소창 등): 악보 한 줄만큼 건반 · 키패드를 조금 줄임 */
+@media (orientation: landscape) and (max-height: 340px) and (max-width: 740px) {
+  .ear-chord.c3 .keyboard.ear-c-kb { height: 60px; }
+  .ear-chord.c3 .ear-c3-bar, .ear-c3-sheet.c4 .ear-c3-bar { min-height: 26px; height: 26px; }
+  .ear-chord.c3 .pad-key { min-height: 26px; }
+}

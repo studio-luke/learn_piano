@@ -58,7 +58,8 @@ export const keyLabel = () => (atonal() ? t("earNoKey") : `${S.root} ${S.minor ?
 // dAns = 단음 ③에서 다음에 적을 토큰 번호(앞에서부터 순서대로), dTry = 방금 틀린 입력(악보에 빨갛게, 없으면 null)
 // dictBars = 지금 ③ 문제의 마디 수, replaying = 큰 ▶로 다시 듣는 중(버튼이 ■ 중지로 바뀜)
 // write = 지금 ③ 문제의 받아쓸 것 (출제 설정을 바꿔도 지금 문제는 그대로 — 마디 수와 같음)
-export const N = { write: "both", phase: "idle", q: null, wrong: false, life: false, melody: null, ans: 0, revealed: 0, playing: -1, dict: null, playTok: -1, dAns: 0, dTry: null, dictBars: 1, replaying: false };
+export const N = { write: "both", phase: "idle", q: null, wrong: false, life: false, melody: null, ans: 0, revealed: 0, playing: -1, dict: null, playTok: -1, dAns: 0, dTry: null, dictBars: 1, replaying: false, gave: new Set() };
+// gave = [정답(1개)]로 보여 준 자리(단음 ② 멜로디 번호 · ③ 받아쓰기 토큰 번호) — 초록 대신 보통 색으로 (2026-12-04)
 export const SHOWN = 3;           // 단음 ②에서 보여 주는 앞 음 수
 
 // 여러 조각이 함께 읽고 바꾸는 화면 상태 (2026-12-03 pages/ear.js를 나누면서 한곳에 모음)

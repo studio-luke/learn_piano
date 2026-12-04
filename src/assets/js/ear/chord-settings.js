@@ -1,8 +1,9 @@
-// ===== 청음 연습 — 코드 ①·②·③의 출제 설정: 저장 · 설정 화면 그리기 · 바꿀 때 처리 =====
+// ===== 청음 연습 — 코드 ①·②·③·④의 출제 설정: 저장 · 설정 화면 그리기 · 바꿀 때 처리 =====
 // 2026-12-04 ear/chord1.js에서 나눔 (600줄이 넘어서 — 동작은 그대로). 화면 흐름은 chord1.js.
 //   - S(코드 ①)·S2(지금 단계 ②·③의 설정)는 이 파일이 갖고, chord1.js·chord3.js는 읽고 고침(객체 안 값만 — 바꿔 끼우는 건 이 파일뿐)
-//   - 코드 ②·③은 같은 설정 화면을 쓰지만 값은 따로 저장 (2026-12-04 — 함께 쓰면 ②에서 켠 텐션 · 분수코드가 ③을 처음 열 때도 켜져 있어서).
-//     단계를 바꿀 때 useKeyedSettings가 S2를 그 단계의 것으로 바꿔 끼움
+//   - 코드 ②·③·④는 같은 설정 화면을 쓰지만 값은 따로 저장 (2026-12-04 — 함께 쓰면 ②에서 켠 텐션 · 분수코드가 ③을 처음 열 때도 켜져 있어서).
+//     단계를 바꿀 때 useKeyedSettings가 S2를 그 단계의 것으로 바꿔 끼움. ④는 코드 모양 · 도수 · 기준 코드 · 맞힐 코드 개수 대신
+//     한 마디 코드 수 · 조성 없이 연습하기 (2026-12-04, 4마디 고정)
 //   - 지금 단계(②·③ 어느 쪽인지)와 조를 바꿨을 때의 처리(새 문제)는 chord1.js가 initChordSettings로 넘겨줌
 import { $, esc, toast, chipHTML } from "../common/dom.js";
 import { t } from "../i18n/index.js";
@@ -13,31 +14,37 @@ import { degsFor, CATS, DEFAULT_CATS } from "./diatonic.js";
 import { KEY_ROOTS, sameRoot } from "./theory.js";
 import { setKeypadMode } from "../naming/keypad.js";
 import { canMake3, BPM_MIN, BPM_MAX, BPM_DEFAULT } from "./chord3.js";
+import { bpmStepButton } from "./shared.js";
 
 const STORE = "ear.chord1.v1";                 // 코드 ①의 출제 설정 (기기에 저장)
 const STORE2 = "ear.chord2.v1";                // 코드 ②의 출제 설정 (기기에 저장)
 // 코드 ③의 출제 설정 — v1이 아닌 이유: 예전에 단음 설정 저장(note-state.js saveS)이 코드 단계에서도 "ear.<단계>.v1"에 써서
 // ear.chord3.v1에 단음 설정(조성 등)이 남아 있을 수 있음 (2026-12-04 고침)
 const STORE3 = "ear.chord3.v2";
+// 코드 ④의 출제 설정 (기기에 저장) — v2: 처음 BPM을 120으로 바꾸면서 (2026-12-04, 전에 저장된 80이 남지 않게)
+const STORE4 = "ear.chord4.v2";
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"];
 
 export let S = null;            // 코드 ① 출제 설정 { types, inv, tens: 텐션 허용, tenMax: 1 = 최대 1개 · 2 = 제한 없음, tenOmit: 텐션을 안 써도 정답, slash: 분수코드 허용 }
 export let S2 = null;           // 지금 단계(코드 ② 또는 ③)의 출제 설정 — 둘 다 같은 모양 { root, minor, range: 화성 범위 0~5, cats: ["3","6","7","add9"] 중, degs: [1~7], inv, tonicEach: 문제마다 기준 코드 재생,
                          //   tens: 텐션 허용, tenMax: 1 = 최대 1개 · 2 = 제한 없음, tenOmit: 텐션을 안 써도 정답(처음 켜짐),
                          //   slash: 분수코드 허용(처음 꺼짐), slashRoot: 분수코드를 기본형으로 답해도 정답(처음 켜짐),
-                         //   코드 ③만: c3count 맞힐 코드 개수 1 | 2, c3bpm BPM(처음 80), c3metro 메트로놈(처음 꺼짐) }
-let S2only = null, S3 = null;   // 코드 ② · 코드 ③ 각각의 설정 (S2는 둘 중 하나를 가리킴)
-let h = null;            // chord1.js가 넘겨주는 것 { three(), keyed(), keyChanged() }
+                         //   코드 ③만: c3count 맞힐 코드 개수 1 | 2, 코드 ③·④: c3bpm BPM(처음 80), c3metro 메트로놈(처음 꺼짐),
+                         //   코드 ④만: c4split 한 마디 코드 수 "one" 1개 | "mid" 1~2개(처음) | "two" 2개, atonal 조성 없이 연습하기(처음 꺼짐) }
+let S2only = null, S3 = null, S4 = null;   // 코드 ② · ③ · ④ 각각의 설정 (S2는 셋 중 하나를 가리킴)
+let h = null;            // chord1.js가 넘겨주는 것 { three(), four(), prog(), keyed(), tonal(), keyChanged() }
 
 /**
  * 처음 한 번: 저장된 설정을 읽고 설정 화면을 그림.
- * @param hooks  { three(): 코드 ③인지, keyed(): 조가 있는 단계(②·③)인지, keyChanged(): 조를 바꾼 뒤(저장·새 문제) }
+ * @param hooks  { three(): 코드 ③인지, four(): 코드 ④인지, prog(): ③·④(진행)인지, keyed(): 조가 있는 단계(②·③·④)인지,
+ *                 tonal(): 조를 쓰는지(④ 조성 없이면 아님), keyChanged(): 조를 바꾼 뒤(저장·새 문제) }
  */
 export function initChordSettings(hooks) {
   h = hooks;
   S = loadS();
   S2only = loadS2(STORE2);
-  S3 = loadS2(STORE3);
+  S3 = loadS2(STORE3, { inv: true });   // 코드 ③은 자리바꿈 허용이 처음 켜짐 (2026-12-04)
+  S4 = loadS2(STORE4, { inv: true, c3bpm: 120 });   // 코드 ④도 자리바꿈 허용이 처음 켜짐, BPM은 처음 120 (4마디 진행이라 조금 빠르게, 2026-12-04)
   S2 = S2only;
   buildSettings();
   renderSettings();
@@ -58,22 +65,24 @@ function loadS() {
   return s;
 }
 export const saveS = () => store.setJSON(STORE, S);
-/** 코드 ② · ③ 설정 읽기 (둘이 같은 기본값 — 텐션 허용 · 분수코드 허용은 처음 꺼짐) */
-function loadS2(key) {
-  const s = withSaved({ root: "C", minor: false, range: 0, cats: DEFAULT_CATS.slice(), degs: [1, 2, 3, 4, 5, 6, 7], inv: false, tonicEach: true, tens: false, tenMax: 1, tenOmit: true, slash: false, slashRoot: true,
-    c3count: 1, c3bpm: BPM_DEFAULT, c3metro: false }, store.getJSON(key));
+/** 코드 ② · ③ 설정 읽기 (기본값은 같고 — 화성 범위 처음 '모달'(5, 2026-12-04), 텐션 허용 · 분수코드 허용은 처음 꺼짐 — 다른 것만 own으로: ③은 자리바꿈 허용 켜짐) */
+function loadS2(key, own = {}) {
+  const s = withSaved({ root: "C", minor: false, range: 5, cats: DEFAULT_CATS.slice(), degs: [1, 2, 3, 4, 5, 6, 7], inv: false, tonicEach: true, tens: false, tenMax: 1, tenOmit: true, slash: false, slashRoot: true,
+    c3count: 1, c3bpm: BPM_DEFAULT, c3metro: false, c4split: "mid", atonal: false, ...own }, store.getJSON(key));
   s.c3count = s.c3count === 2 ? 2 : 1;
+  if (!["one", "mid", "two"].includes(s.c4split)) s.c4split = "mid";
+  s.atonal = !!s.atonal;
   s.c3bpm = Math.min(BPM_MAX, Math.max(BPM_MIN, Math.round(+s.c3bpm) || BPM_DEFAULT));
-  s.range = Math.min(5, Math.max(0, Math.round(+s.range) || 0));
+  s.range = Math.min(5, Math.max(0, Math.round(+s.range) || 0));   // 읽을 수 없는 값이면 다이아토닉
   if (!KEY_ROOTS[s.minor ? "minor" : "major"].includes(s.root)) s.root = "C";
   s.cats = s.cats.filter(c => CATS.includes(c)); if (!s.cats.length) s.cats = DEFAULT_CATS.slice();
   s.degs = s.degs.filter(d => d >= 1 && d <= 7); if (s.degs.length < 2) s.degs = [1, 2, 3, 4, 5, 6, 7];
   if (s.range && !s.cats.includes("7")) s.range = 0;   // 세컨더리부터는 7화음이 꼭 있어야 함
   return s;
 }
-export const saveS2 = () => store.setJSON(S2 === S3 ? STORE3 : STORE2, S2);
-/** 단계를 바꿀 때: S2를 그 단계(코드 ③이면 ③, 아니면 ②)의 설정으로 */
-export function useKeyedSettings(lv) { S2 = lv === "chord3" ? S3 : S2only; }
+export const saveS2 = () => store.setJSON(S2 === S4 ? STORE4 : S2 === S3 ? STORE3 : STORE2, S2);
+/** 단계를 바꿀 때: S2를 그 단계(코드 ③이면 ③, ④면 ④, 아니면 ②)의 설정으로 */
+export function useKeyedSettings(lv) { S2 = lv === "chord4" ? S4 : lv === "chord3" ? S3 : S2only; }
 export const key2 = () => ({ root: S2.root, minor: S2.minor });
 export const keyLabel2 = () => `${S2.root} ${S2.minor ? "minor" : "Major"}`;
 
@@ -147,7 +156,7 @@ function buildSettings2() {
   });
   // 화성 범위: 세컨더리 이상은 7화음 칩이 있어야 함 — 없으면 그대로 두고 안내 + 7화음 칩에 테두리
   const setRange = v => {
-    if (v && !S2.cats.includes("7")) { toast(t("earC2Need7")); flash7(); renderSettings2(); return; }
+    if (v && !h.four() && !S2.cats.includes("7")) { toast(t("earC2Need7")); flash7(); renderSettings2(); return; }
     S2.range = v; saveS2(); renderSettings2();
     if (h.keyed()) setPad2();
   };
@@ -163,14 +172,17 @@ function buildSettings2() {
   $("earC2TenOmit").onchange = e => { S2.tenOmit = e.target.checked; saveS2(); };
   $("earC2SlashOpt").onchange = e => { S2.slash = e.target.checked; saveS2(); renderSettings2(); if (h.keyed()) setPad2(); };
   $("earC2SlashRoot").onchange = e => { S2.slashRoot = e.target.checked; saveS2(); };
-  // 코드 ③만: 맞힐 코드 개수 · BPM(40~160, 단음 ③과 같은 모양) · 메트로놈 — 다음 문제부터 (BPM · 메트로놈은 다시 듣기부터)
+  // 코드 ③만: 맞힐 코드 개수, ③·④: BPM(40~160, 단음 ③과 같은 모양) · 메트로놈 — 다음 문제부터 (BPM · 메트로놈은 다시 듣기부터)
   $("earC3Count1").onchange = () => { S2.c3count = 1; saveS2(); };
   $("earC3Count2").onchange = () => { S2.c3count = 2; saveS2(); };
   const setBpm = v => { S2.c3bpm = Math.min(BPM_MAX, Math.max(BPM_MIN, Math.round(+v) || BPM_DEFAULT)); saveS2(); renderSettings2(); };
   $("earC3Bpm").onchange = e => setBpm(e.target.value);
-  $("earC3BpmDown").onclick = () => setBpm(S2.c3bpm - 5);
-  $("earC3BpmUp").onclick = () => setBpm(S2.c3bpm + 5);
+  bpmStepButton($("earC3BpmDown"), -1, () => S2.c3bpm, setBpm);   // 누르면 1씩, 꾹 누르면 10단위로 (단음 ③과 같음)
+  bpmStepButton($("earC3BpmUp"), 1, () => S2.c3bpm, setBpm);
   $("earC3Metro").onchange = e => { S2.c3metro = e.target.checked; saveS2(); };
+  // 코드 ④만: 한 마디 코드 수 — 다음 문제부터. 조성 없이 연습하기 — 조를 바꿨을 때처럼(시작한 뒤라면 새 문제)
+  for (const [id, v] of [["One", "one"], ["Mid", "mid"], ["Two", "two"]]) $("earC4Split" + id).onchange = () => { S2.c4split = v; saveS2(); };
+  $("earC4Atonal").onclick = () => { S2.atonal = !S2.atonal; h.keyChanged(); setPad2(); };
 }
 export function renderSettings2() {
   $("earC2Root").innerHTML = KEY_ROOTS[S2.minor ? "minor" : "major"].map(r => `<option value="${r}"${r === S2.root ? " selected" : ""}>${r}</option>`).join("");
@@ -193,15 +205,29 @@ export function renderSettings2() {
   $("earC2SlashOpt").checked = S2.slash; $("earC2SlashBox").hidden = !S2.slash;
   $("earC2SlashRoot").checked = S2.slashRoot;
   // 코드 ③: 도수 칩 · 문제마다 기준 코드 재생 대신 맞힐 코드 개수 · BPM · 메트로놈
-  $("earC2DegsOpt").hidden = h.three();
-  $("earC2TonicEachRow").hidden = h.three();
-  $("earC3Opts").hidden = !h.three();
+  // 코드 ④: 코드 모양 · 도수 · 기준 코드 · 맞힐 코드 개수 대신 한 마디 코드 수 · 조성 없이 연습하기 (진행은 코드 초견 생성기가 만듦)
+  const four = h.four(), at = four && S2.atonal;
+  $("earC2CatsOpt").hidden = four;
+  $("earC2DegsOpt").hidden = h.prog();
+  $("earC2TonicEachRow").hidden = h.prog();
+  $("earC3Opts").hidden = !h.prog();
+  $("earC3CountOpt").hidden = four;
+  $("earC4Opts").hidden = !four;
+  $("earC4Atonal").hidden = !four;
+  $("earC4Atonal").setAttribute("aria-pressed", String(at));
+  // 조성 없이: 조성 · 화성 범위는 회색으로 끔 (값은 남겨 둠 — 끄면 그대로, 단음 ③과 같음)
+  $("earC2Root").disabled = $("earC2Mode").disabled = $("earC2Range").disabled = at;
+  $("earC2RangeLabels").classList.toggle("off", at);
+  for (const [id, v] of [["One", "one"], ["Mid", "mid"], ["Two", "two"]]) $("earC4Split" + id).checked = S2.c4split === v;
+  // 텐션 개수: ④는 코드 초견 생성기의 [최대 1개 · 최대 2개], ②·③은 [최대 1개 · 제한 없음]
+  const tm2 = $("earC2TenMax2").nextElementSibling;
+  tm2.dataset.i18n = four ? "max2" : "earCTenAll"; tm2.textContent = t(tm2.dataset.i18n);
   $("earC3Count1").checked = S2.c3count !== 2; $("earC3Count2").checked = S2.c3count === 2;
   $("earC3Bpm").value = S2.c3bpm;
   $("earC3Metro").checked = S2.c3metro;
   // 텐션이 붙을 7화음을 고르지 않았으면 안내 (코드 ①·랜덤 코드 연습과 같은 문구)
-  $("earC2Warn").textContent = [h.three() ? (canMake3(S2.cats) ? "" : t("earC3Need37")) : warn2(), S2.tens && !S2.cats.includes("7") ? t("warnC") : ""].filter(Boolean).join(" ");
-  if (h.keyed()) $("earKeyName").textContent = keyLabel2();
+  $("earC2Warn").textContent = four ? "" : [h.three() ? (canMake3(S2.cats) ? "" : t("earC3Need37")) : warn2(), S2.tens && !S2.cats.includes("7") ? t("warnC") : ""].filter(Boolean).join(" ");
+  if (h.keyed()) $("earKeyName").textContent = h.tonal() ? keyLabel2() : t("earNoKey");
 }
 /** 고른 모양으로 낼 수 있는 도수가 고른 칩 중 둘보다 적으면 안내 (6화음·add9만 골랐을 때 — 6화음은 장조 I·II·IV, 단조 I·III·IV·VI) */
 export function warn2() {
@@ -210,8 +236,8 @@ export function warn2() {
   if (can.filter(d => S2.degs.includes(d)).length >= 2) return "";
   return t("earC2WarnCats", { list: can.map(d => ROMAN[d - 1]).join(" · ") });
 }
-/** 코드 ②·③ 키패드: 화성 범위를 넓히면 Sub · /, 텐션 허용이면 11 · 13, 코드 ③이면 Related */
-export const setPad2 = () => setKeypadMode(S2.range ? "romanExt" : "roman", { tens: S2.tens, slash: S2.slash, related: h.three() });
+/** 코드 ②·③·④ 키패드: 화성 범위를 넓히면 Sub · /, 텐션 허용이면 11 · 13, 코드 ③·④면 Related. ④ 조성 없이는 코드 이름 키패드(도수 없이) */
+export const setPad2 = () => setKeypadMode(!h.tonal() ? "name" : S2.range ? "romanExt" : "roman", { tens: S2.tens, slash: S2.slash, related: h.prog() && h.tonal() });
 /** 7화음 칩에 잠깐 테두리 (화성 범위를 넓히려는데 7화음이 없을 때) */
 function flash7() {
   const chip = $("earC2Cats").querySelector('[data-c2cat="7"]').closest(".chip");

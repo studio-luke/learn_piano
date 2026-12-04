@@ -1,6 +1,6 @@
 // ===== 청음 연습 (trainer/ear/index.html) — 시작점 =====
-// 들려주는 음·멜로디·코드를 듣고 맞히는 연습. 갈래 [단음 | 코드] × 단계(레벨), 고른 단계는 주소 ?mode=note1 … chord5.
-// 지금 만든 단계: 단음 ① 음 하나, ② 마지막 음 — 나머지는 "준비 중"으로 보이기만 함. 규칙은 chordoven-spec.md "청음 연습".
+// 들려주는 음·멜로디·코드를 듣고 맞히는 연습. 갈래 [단음 | 코드] × 단계(레벨), 고른 단계는 주소 ?mode=note1 … chord4.
+// 단계: 단음 ①②③, 코드 ①②③④ (만들지 않은 단계는 "준비 중"으로 보이기만 함 — LEVELS ready). 규칙은 chordoven-spec.md "청음 연습".
 // 각 부분:
 //   ear/theory.js       조성·스케일·출제·채점 (순수 함수)      ear/instruments.js  연주 악기(피아노·목소리·EP·기타·현악기)
 //   ear/keys.js         답 고르는 건반 (F3~F5)                 ear/staff.js        눌러서 음을 고르는 오선지(조표 포함)
@@ -46,8 +46,7 @@ const LEVELS = [
   { mode: "chord1", track: "chord", num: "1", key: "earC1", ready: true },   // 코드 종류 (2026-11-25 — ear/chord1.js)
   { mode: "chord2", track: "chord", num: "2", key: "earC2", ready: true },   // 조 안의 코드 (2026-11-28 — ear/diatonic.js, 화면은 ear/chord1.js)
   { mode: "chord3", track: "chord", num: "3", key: "earC3", ready: true },   // 빈칸 맞히기 (2026-12-04 — ear/blanks.js, 화면은 ear/chord3.js · chord1.js)
-  { mode: "chord4", track: "chord", num: "4", key: "earC4" },
-  { mode: "chord5", track: "chord", num: "5", key: "earC5", hard: true },
+  { mode: "chord4", track: "chord", num: "4", key: "earC4", ready: true },   // 코드 진행 (예전 "8마디 받아쓰기" — 2026-12-04 4 · 8마디). 예전 ⑤ 기준 없이는 2026-12-04에 뺌
 ];
 const levelOf = m => LEVELS.find(x => x.mode === m);
 // 처음 보여 줄 단계: 주소 ?mode가 있으면 그것, 없으면 이 기기에서 마지막으로 고른 단계(chordoven.ear.lastMode), 그것도 없으면 단음 ①
@@ -67,7 +66,7 @@ const lastOfTrack = { note: "note1", chord: "chord1" };
   for (const tr of ["note", "chord"]) if (levelOf(saved[tr])?.track === tr) lastOfTrack[tr] = saved[tr];
 }
 /** 코드 패널(#panelChord)을 쓰는 단계인지 — 코드 ①·②·③ */
-const isChordPanel = () => ctx.mode === "chord1" || ctx.mode === "chord2" || ctx.mode === "chord3";
+const isChordPanel = () => /^chord[1-4]$/.test(ctx.mode);
 
 /** 고른 단계를 주소에 남김 — 방문 기록을 쌓지 않고 지금 주소만 바꿈 (코드 초견 setModeInUrl과 같은 방식) */
 function setModeInUrl(m) {
@@ -98,12 +97,12 @@ function renderLevels() {
   levelArrows();
   // 패널: 만든 단계만 내용, 나머지는 "준비 중"
   $("panelNote").hidden = !isNoteMode();
-  $("earKeyRow").hidden = lv.track !== "note" && ctx.mode !== "chord2" && ctx.mode !== "chord3";   // 맨 윗줄의 조 표시는 단음 단계·코드 ②·③만
+  $("earKeyRow").hidden = lv.track !== "note" && !/^chord[234]$/.test(ctx.mode);   // 맨 윗줄의 조 표시는 단음 단계·코드 ②·③·④만
   $("earSoon").hidden = lv.ready;
   $("panelChord").hidden = !isChordPanel();
   $("sheetNote").hidden = lv.track !== "note" || !lv.ready;
   $("sheetChord").hidden = ctx.mode !== "chord1";
-  $("sheetChord2").hidden = ctx.mode !== "chord2" && ctx.mode !== "chord3";   // ③은 ②와 같은 설정 화면 (값은 따로)
+  $("sheetChord2").hidden = !/^chord[234]$/.test(ctx.mode);   // ③·④는 ②와 같은 설정 화면 (값은 따로)
   document.querySelector(".ear-layout").classList.toggle("no-sheet", $("sheetNote").hidden && $("sheetChord").hidden && $("sheetChord2").hidden);
   setChordLevel(isChordPanel() ? ctx.mode : null);
   // 폰 세로 안내(알약·가로 권유)는 보이는 패널의 건반 바로 위로 옮김 — 요소는 하나라 기억(닫음·봄)도 하나

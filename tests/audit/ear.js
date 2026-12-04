@@ -4,7 +4,8 @@
 //   - 가로: 건반과 [다음 문제]가 한 화면에
 //   - 세로: [정답 확인]·[다음 문제] 줄은 화면 아래에 붙어 있으니(sticky) 건반이 그 줄에 가리지 않는지
 // 상태: ① · ② · ③ 1마디 · ③ 2마디(악보 두 줄 — 가장 긺), ③은 최소 16분 · 코드 ① 문제 화면 · 코드 ① 정답 확인 뒤(큰보표에 음표) ·
-//       코드 ② 두 번 틀린 뒤 · 코드 ② 정답 확인 뒤 · 코드 ② 화성 범위를 넓힌 뒤(키패드 키가 더 많음) · 코드 ③ 틀린 뒤 · 정답 확인 뒤.
+//       코드 ② 두 번 틀린 뒤 · 코드 ② 정답 확인 뒤 · 코드 ② 화성 범위를 넓힌 뒤(키패드 키가 더 많음) · 코드 ③ 틀린 뒤 · 정답 확인 뒤 ·
+//       코드 ④ 틀린 뒤 · 정답 확인 뒤 · 조성 없이.
 // 폰 세로 안내(알약·가로 권유)는 닫은 상태 — 처음 한 번만 나오는 안내라서. 기기 목록·실행 틀은 tests/audit/common.js
 import { runAudit, BASE } from "./common.js";
 
@@ -18,7 +19,14 @@ const STATES = {
   // 코드 ③ 빈칸 맞히기 (2026-12-04): 두 마디 악보가 큰보표 자리에 — 빈칸 2개(코드 5개, 칸이 가장 좁음) · 모달 범위 · 한 번 틀린 뒤 / 정답 확인 뒤
   "chord3-wrong1": ["chord3", 0, false, 1, { range: 5, tens: true, tenMax: 2, slash: true, c3count: 2 }],
   "chord3-revealed": ["chord3", 0, true, 1, { range: 5, c3count: 2 }],
+  // 코드 ④ 코드 진행 (2026-12-04): 4마디 · 마디마다 코드 2개(칸이 가장 많고 좁음) — 텐션 · 분수코드, 한 번 틀린 뒤 / 정답 확인 뒤 / 조성 없이
+  "chord4-4bars": ["chord4", 0, true, 1, { range: 5, tens: true, tenMax: 2, slash: true, c4split: "two" }],   // 처음 설정(4마디)의 정답 확인 뒤
+  "chord4-wrong1": ["chord4", 0, false, 1, { range: 5, tens: true, tenMax: 2, slash: true, c4split: "two" }],
+  "chord4-revealed": ["chord4", 0, true, 1, { range: 5, c4split: "two" }],
+  "chord4-atonal": ["chord4", 0, false, 1, { c4split: "two", slash: true, tens: true, atonal: true }],
 };
+// 코드 ②·③·④의 출제 설정 저장 키 (ear/chord-settings.js — 단계마다 따로)
+const STORE = { chord2: "chordoven.ear.chord2.v1", chord3: "chordoven.ear.chord3.v2", chord4: "chordoven.ear.chord4.v2" };
 // 단계마다 건반·[다음 문제]·아래 버튼 줄
 const SEL = {
   note: { kb: "#keyboard", next: "#btnNext", bar: "#panelNote .ear-actions" },
@@ -33,7 +41,7 @@ async function setup(page, state) {
     localStorage.setItem("chordoven.earScrollTip", "seen");
     localStorage.setItem("chordoven.earRotateTip", "closed");
   });
-  if (chord2) await page.evaluate(v => localStorage.setItem("chordoven.ear.chord2.v1", JSON.stringify(v)), chord2);
+  if (chord2) await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [STORE[mode], chord2]);
   await page.reload();
   await page.waitForSelector(".key", { state: "attached" });
   if (mode.startsWith("chord")) {

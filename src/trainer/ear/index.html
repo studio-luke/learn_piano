@@ -1,9 +1,9 @@
 <!doctype html>
 <!-- ===== 청음 연습 — 주소 /trainer/ear/ =====
      들려주는 음·멜로디·코드를 듣고 맞히는 연습. 맨 위 갈래 전환 [단음 | 코드] + 단계 막대,
-     고른 단계는 주소 ?mode=note1 … chord5로 남김(pages/ear.js). 지금은 단음 ①만 만들었고 나머지 단계는 "준비 중".
+     고른 단계는 주소 ?mode=note1 … chord4로 남김(pages/ear.js). 만들지 않은 단계는 "준비 중".
      화면 구성: 머리글(공통) · 갈래·단계 · 연습 카드(듣기 버튼 · 악보 · 건반 · 결과) · 출제 설정 · 바닥글(공통).
-     건반 모양은 랜덤 코드 연습의 practice.css(.keyboard/.key)를 그대로 쓰고, 이 페이지만의 모양은 ear.css.
+     건반 모양은 랜덤 코드 연습의 practice.css(.keyboard/.key)를 그대로 쓰고, 이 페이지만의 모양은 ear.css(코드 갈래만의 모양은 ear-chord.css).
      규칙은 chordoven-spec.md "청음 연습". -->
 <html lang="ko">
 <head>
@@ -22,9 +22,10 @@
 <link rel="stylesheet" href="/assets/css/base.css">
 <link rel="stylesheet" href="/assets/css/account.css">
 <link rel="stylesheet" href="/assets/css/practice.css">
-<!-- 코드 ①의 입력칸·키패드·넓은 건반은 코드 추론하기와 같은 모양 (naming.css — ear.css보다 먼저, 겹치는 규칙은 ear.css가 이김) -->
+<!-- 코드 ①의 입력칸·키패드·넓은 건반은 코드 추론하기와 같은 모양 (naming.css — ear.css · ear-chord.css보다 먼저, 겹치는 규칙은 뒤의 것이 이김) -->
 <link rel="stylesheet" href="/assets/css/naming.css">
 <link rel="stylesheet" href="/assets/css/ear.css">
+<link rel="stylesheet" href="/assets/css/ear-chord.css">
 <script type="module" src="/assets/js/pages/ear.js"></script>
 </head>
 <body>
@@ -137,6 +138,8 @@
 
           <div class="feedback" id="earFeedback" role="status" aria-live="polite"></div>
           <div class="ear-actions">
+            <!-- 맞힐 음이 여럿일 때(단음 ② 2개 · ③): [정답(1개)](지금 음만 보여 주고 다음으로) — [정답 확인] 자리는 [전체 정답] (2026-12-04, ear/note.js) -->
+            <button class="btn" id="btnRevealOne" type="button" disabled hidden data-i18n="revealOne">정답(1개)🥲</button>
             <button class="btn" id="btnReveal" type="button" disabled data-i18n="reveal">정답 확인🥲</button>
             <button class="btn next" id="btnNext" type="button" disabled data-i18n="next">다음 문제 →</button>
           </div>
@@ -155,7 +158,9 @@
             </div>
             <button class="btn primary ear-start" id="btnCStart" type="button" data-i18n="earStart">▶ 시작</button>
             <button class="ear-replay" id="btnCReplay" type="button" hidden aria-label="문제 다시 듣기" data-i18n-aria="earReplay" data-i18n-title="earReplay" title="문제 다시 듣기">
+              <!-- 문제 소리가 울리는 동안 ■(멈추기) — .stop 클래스로 바꿔 보임 (ear/chord1.js setReplaying, 2026-12-04) -->
               <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+              <svg class="icon-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg>
             </button>
             <div class="ear-play-side ear-c-side">
               <button class="btn ear-c2-help" id="btnC2Scale" type="button" hidden data-i18n="earScale">▶ 스케일</button>
@@ -179,12 +184,15 @@
               <!-- 내 답 듣기: 틀리면 입력칸이 조금 줄어들며 ⌫ 왼쪽에 나타남 (2026-11-25 — 평소엔 자리를 비워 두지 않음). 지금 입력칸의 코드를 들려줌(ear/chord1.js playMine) -->
               <button class="pad-key ear-c-mine" id="btnCMine" type="button" hidden aria-label="내 답 듣기" data-i18n-aria="earCMine" title="내 답 듣기" data-i18n-title="earCMine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></button>
               <button class="pad-key back" id="padBack" type="button" aria-label="한 칸 지우기" data-i18n-aria="backAria">⌫</button>
+              <!-- 제출: ⌫ 오른쪽 (2026-12-04 — 아래 버튼 줄에서 옮김, 입력하던 손 가까이). 폰 가로에서는 오른쪽 버튼 열 맨 위로 (ear/chord1.js placeSubmit) -->
+              <button class="btn primary ear-c-submit" id="btnCSubmit" type="button" disabled data-i18n="check">제출</button>
             </div>
             <div class="keypad" id="keypad"></div>
           </div>
           <div class="keyboard wide ear-c-kb" id="earCKeyboard" role="img" aria-label="피아노 건반 (F3–A5)" data-i18n-aria="earCKbAria"></div>
-          <div class="ear-actions three">
-            <button class="btn primary" id="btnCSubmit" type="button" disabled data-i18n="check">제출</button>
+          <div class="ear-actions">
+            <!-- 맞힐 칸이 여럿일 때(코드 ③ 빈칸 2개 · ④): [정답(1개)](지금 칸만 보여 주고 다음 칸으로) — [정답 확인] 자리는 [전체 정답] (2026-12-04) -->
+            <button class="btn" id="btnCRevealOne" type="button" disabled hidden data-i18n="revealOne">정답(1개)🥲</button>
             <button class="btn" id="btnCReveal" type="button" disabled data-i18n="reveal">정답 확인🥲</button>
             <button class="btn next" id="btnCNext" type="button" disabled data-i18n="next">다음 문제 →</button>
           </div>
@@ -333,7 +341,10 @@
 토닉</span><span data-i18n="hStage1">세컨
 더리</span><span>SubV7</span><span>SDM</span><span>Dim</span><span data-i18n="hStage5">모달</span></div>
         </div>
-        <div class="opt">
+        <!-- 코드 ④만: 조성 없이 연습하기 (2026-12-04, 켜고 끄는 버튼 — 단음 ③과 같은 모양) — 코드 초견 코드진행 난이도 6, 코드 이름으로만 답함.
+             켜면 조성 · 화성 범위는 회색으로 꺼짐 (ear/chord-settings.js renderSettings2) -->
+        <button class="chip-btn ear-atonal" id="earC4Atonal" type="button" aria-pressed="false" hidden data-i18n="earAtonal">조성 없이 연습하기</button>
+        <div class="opt" id="earC2CatsOpt">
           <h3 data-i18n="earC2CatsH">코드 모양</h3>
           <div class="chips" id="earC2Cats"></div>
         </div>
@@ -342,13 +353,24 @@
           <div class="chips" id="earC2Degs"></div>
         </div>
         <p class="warnbox" id="earC2Warn"></p>
-        <!-- 코드 ③만 (2026-12-04): 맞힐 코드 개수(1 · 2개, 처음 1개) · BPM(처음 80, 40~160) · 메트로놈(처음 꺼짐) — ②와 같은 출제 설정을 함께 씀 -->
+        <!-- 코드 ③·④ (2026-12-04): 맞힐 코드 개수(③만, 1 · 2개, 처음 1개) · ④의 한 마디 코드 수 · BPM(처음 80 — ④는 120, 40~160) · 메트로놈(처음 꺼짐) -->
         <div class="group" id="earC3Opts" style="gap: 16px" hidden>
-          <div class="opt">
+          <div class="opt" id="earC3CountOpt">
             <h3 data-i18n="earC3CountH">맞힐 코드 개수</h3>
             <div class="chips radios" role="radiogroup" aria-label="맞힐 코드 개수" data-i18n-aria="earC3CountH">
               <label class="chip"><input type="radio" name="earC3Count" id="earC3Count1" value="1"><span data-i18n="earCount1">1개</span></label>
               <label class="chip"><input type="radio" name="earC3Count" id="earC3Count2" value="2"><span data-i18n="earCount2">2개</span></label>
+            </div>
+          </div>
+          <!-- 코드 ④만: 한 마디 코드 수(1개 · 1~2개 · 2개, 처음 1~2개) — 4마디 고정 (2026-12-04) -->
+          <div class="group" id="earC4Opts" style="gap: 16px" hidden>
+            <div class="opt">
+              <h3 data-i18n="earC4SplitH">한 마디 코드 수</h3>
+              <div class="chips radios" role="radiogroup" aria-label="한 마디 코드 수" data-i18n-aria="earC4SplitH">
+                <label class="chip"><input type="radio" name="earC4Split" id="earC4SplitOne" value="one"><span data-i18n="earCount1">1개</span></label>
+                <label class="chip"><input type="radio" name="earC4Split" id="earC4SplitMid" value="mid"><span data-i18n="earC4Split12">1~2개</span></label>
+                <label class="chip"><input type="radio" name="earC4Split" id="earC4SplitTwo" value="two"><span data-i18n="earCount2">2개</span></label>
+              </div>
             </div>
           </div>
           <div class="opt">

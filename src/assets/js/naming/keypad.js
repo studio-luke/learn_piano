@@ -73,15 +73,20 @@ const ROWS_NO_ROOT = [ROWS[1], ROWS[2], ["♯", "♭", ...ROWS[3]]];
 // 화성 범위를 넓혔을 때(2026-11-29): V7/V · SubV7/I를 쓰도록 Sub · / 키를, 텐션 허용을 켰을 때 11 · 13 키를 더함
 // 분수코드를 켜면(2026-12-02) / 키도 (C/E — 화성 범위를 넓혔을 때는 이미 있음)
 // 청음 코드 ③(2026-12-04): Related 키 (Related IIm7 — 두 칸 너비)
-const romanRows = (ext, tens, slash, related) => [ROWS[0], ["I", "V", "M", "m", "dim", "aug", "sus", "add", ...(ext ? ["Sub"] : []), ...(related ? ["Related"] : [])],
+// 화성 범위를 넓히면(세컨더리 이상) add 키는 뺌 — add9은 다이아토닉에서만 나와서 (2026-12-04)
+const romanRows = (ext, tens, slash, related) => [ROWS[0], ["I", "V", "M", "m", "dim", "aug", "sus", ...(ext ? ["Sub"] : ["add"]), ...(related ? ["Related"] : [])],
   ["2", "4", "5", "6", "7", "9", ...(tens ? ["11", "13"] : []), "(", ")", ",", ...(ext || slash ? ["/"] : [])]];
+// 청음 코드 ④ 조성 없이(2026-12-04): 코드 이름만 — 도수 줄과 같은 세 줄 모양에서 Ⅰ · Ⅴ · add를 뺌(add9은 나오지 않아서, /는 분수코드를 켰을 때)
+const nameRows = (tens, slash) => [ROWS[0], ROWS[1].filter(k => k !== "add"), ["2", "4", "5", "6", "7", "9", ...(tens ? ["11", "13"] : []), "(", ")", ",", ...(slash ? ["/"] : [])]];
 // 로마 숫자 자리: 맨 앞(Sub·변화표 뒤)이나 / 뒤(변화표 뒤)에 이어지는 I·V
 const ROMAN_AT = /(^(Sub|Related)?|\/)[b#♭♯]?[IV]*$/;
 const KEY_LABEL = { I: "Ⅰ", V: "Ⅴ" };
+// Related 키: 키패드가 좁은 폰 화면에서는 "Rel"로 줄여 보임(ear-chord.css) — 입력칸에는 늘 "Related" (2026-12-04)
+const keyText = k => k === "Related" ? `<span class="kl-full">Related</span><span class="kl-short" aria-hidden="true">Rel</span>` : KEY_LABEL[k] || k;
 let roman = false;   // 도수 입력을 받는지 (소문자 i·v를 대문자로)
 
 /**
- * 키패드 줄 그리기 — mode "full" | "noRoot"(코드 ①) | "roman"(코드 ②) | "romanExt"(코드 ②, 화성 범위를 넓혔을 때)
+ * 키패드 줄 그리기 — mode "full" | "noRoot"(코드 ①) | "roman"(코드 ②) | "romanExt"(코드 ②, 화성 범위를 넓혔을 때) | "name"(코드 ④ 조성 없이)
  * @param tens   코드 ②에서 텐션 허용을 켰는지 (11 · 13 키)
  * @param slash  코드 ②에서 분수코드를 켰는지 (/ 키)
  * @param related  코드 ③인지 (Related 키)
@@ -92,8 +97,8 @@ export function setKeypadMode(mode, { tens = false, slash = false, related = fal
   pad.classList.toggle("no-root", mode === "noRoot");
   pad.classList.toggle("roman", roman);
   pad.classList.toggle("ext", mode === "romanExt");
-  pad.innerHTML = (mode === "noRoot" ? ROWS_NO_ROOT : roman ? romanRows(mode === "romanExt", tens, slash, related) : ROWS).map((row, i) =>
-    `<div class="pad-row r${i}">${row.map(k => `<button class="pad-key${KEY_LABEL[k] ? " roman" : ""}" type="button" data-k="${k}">${KEY_LABEL[k] || k}</button>`).join("")}</div>`).join("");
+  pad.innerHTML = (mode === "noRoot" ? ROWS_NO_ROOT : roman ? romanRows(mode === "romanExt", tens, slash, related) : mode === "name" ? nameRows(tens, slash) : ROWS).map((row, i) =>
+    `<div class="pad-row r${i}">${row.map(k => `<button class="pad-key${KEY_LABEL[k] ? " roman" : ""}" type="button" data-k="${k}"${k === "Related" ? ` aria-label="Related"` : ""}>${keyText(k)}</button>`).join("")}</div>`).join("");
   setPadEnabled(enabled);
 }
 

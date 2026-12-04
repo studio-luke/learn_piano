@@ -6,7 +6,7 @@
 //   틀리면: 다시 쓸 수 있고 [▶ 펼쳐 듣기](아래부터 한 음씩)·[▶ 내 답 듣기](쓴 코드를 같은 베이스로) 버튼이 나옴.
 //   틀릴 때마다 내 답을 바로 한 번 들려줌 (2026-12-03, 코드 ①·②)
 //   맞히거나 [정답 확인]: 코드 이름·건반의 구성음(베이스 제외)·큰보표. 틀린 답이 있었으면 [▶ 정답 듣기]·[▶ 내 답 듣기]로 비교
-//   큰 ▶·Space는 언제든 문제 다시 듣기. 건반은 눌러서 소리만 (답은 키패드)
+//   큰 ▶·Space는 언제든 문제 다시 듣기(울리는 동안은 ■ — 누르면 멈춤). 건반은 눌러서 소리만 (답은 키패드)
 // 코드 ② 흐름 (2026-11-28, 출제·채점은 ear/diatonic.js):
 //   [▶ 시작]·조 바꿈 → 스케일(두 옥타브 유니즌) → 다이아토닉 세븐코드 상행(I~VII~I, 0.5초씩) → 1-6-2-5-1(보이스리딩) → 문제.
 //   다음 문제부터는 "문제마다 기준 코드 재생"이 켜져 있으면 으뜸화음(IM7·Im7) → 문제. 이 기준 소리 동안은 입력을 잠그고 [생략하기]
@@ -30,8 +30,8 @@ import { drawGrand } from "./grand.js";
 import { makeChordKeys } from "./chord-keys.js";
 import { initKeypad, setKeypadMode, answerText, clearAnswer, setPadEnabled, type, backspace, deleteForward, moveCaret, extendCaret, caretTo, caretAtEnd, selectAll, undo, redo } from "../naming/keypad.js";
 import { menuOpen } from "../naming/answer-menu.js";
-import { relatedIIs, readRelated, relatedName } from "./blanks.js";   // 코드 ③의 빈칸엔 Related II도 (오답 안내 "범위에 없는 코드"를 따질 때)
-import { initChord3, resetChord3, newQuestion3, progNotes, playAll, advance3, revealAll3, moreBlanks, renderSheet3 } from "./chord3.js";
+import { relatedIIs, readRelated, shownRoman } from "./blanks.js";   // 코드 ③의 빈칸엔 Related II도 (오답 안내 "범위에 없는 코드"를 따질 때)
+import { initChord3, resetChord3, newQuestion3, progNotes, playAll, advance3, revealAll3, moreBlanks, renderSheet3, blankCount } from "./chord3.js";
 import { initChordSettings, useKeyedSettings, S, S2, saveS2, key2, keyLabel2, renderSettings2, warn2, setPad2 } from "./chord-settings.js";   // 출제 설정 (2026-12-04 나눔)
 
 const DUR = 2.2, VEL = 0.42, BASS_VEL = 0.5;   // 코드 한 번 "짠"의 길이(초)·세기
@@ -41,7 +41,7 @@ const ARP_STEP = 0.32;                         // 펼쳐 듣기: 음 사이 간�
 const SCALE_STEP = 0.42, ASC_STEP = 0.5, CAD_STEP = 0.9, PART_GAP = 0.45, TONIC_DUR = 1.2;
 const RES_STEP = 1.1, RES_LAST = 1.8;   // 해결 듣기: 문제 코드 길이 · 목적 코드 길이(초)
 let ctx = null;          // pages/ear.js가 넘겨주는 것 { inst(), authOpen(), cardTopIntoView(), revealNextButton(), setInstLocked() }
-let level = null;        // 지금 단계 "chord1" | "chord2" | "chord3" | null(다른 단계 — 단축키·MIDI 소리 끔)
+let level = null;        // 지금 단계 "chord1" | "chord2" | "chord3" | "chord4" | null(다른 단계 — 단축키·MIDI 소리 끔)
 const SLASH_RATE = 0.25, SLASH_INV_SHARE = 0.9;   // 코드 ②의 분수코드 비율 · 그 안의 전위형 몫 (코드 ①과 같음)
 let keys = null;         // 건반
 // 문제 상태: q 문제(배치까지), item 코드 ②의 표 항목(도수·이름), phase "idle"(시작 전) | "ask"(푸는 중) | "done"(맞힘·정답 확인),
@@ -51,7 +51,10 @@ const C = { q: null, item: null, phase: "idle", wrong: null, tries: 0, solved: f
 const active = () => level !== null;
 const two = () => level === "chord2";
 const three = () => level === "chord3";       // 코드 ③ 빈칸 맞히기 (2026-12-04, ear/chord3.js) — 코드 ②의 출제 설정·답 방식을 함께 씀
-const keyed = () => two() || three();         // 조가 있는 단계 (도수 답 · 조표 · 기준 소리)
+const four = () => level === "chord4";        // 코드 ④ 코드 진행 (2026-12-04, ear/prog4.js · chord3.js) — ③과 같은 흐름, 모든 칸이 빈칸
+const prog = () => three() || four();         // 진행을 듣는 단계 (칸 악보 · BPM)
+const keyed = () => two() || prog();          // 코드 ②의 답 방식(도수 · 코드 이름)을 쓰는 단계
+const tonal = () => keyed() && !(four() && S2.atonal);   // 조가 있는지 — ④ "조성 없이"는 도수 답 · 조표 · 스케일 없음
 
 /** 조를 바꿈 → 저장·화면, 시작한 뒤라면 기준 소리(스케일부터)를 다시 들려주고 새 문제 */
 function keyChanged2() {
@@ -68,14 +71,27 @@ const ERR_KEY = { root: "earCRootTyped", noParen: "errNoParen", unknown: "errUnk
  * @returns { text } · { error } · { notRelated: true }
  */
 function answerNow() {
-  const r = three() ? readRelated(answerText(), C.item, key2()) : null;
+  const r = prog() && tonal() ? readRelated(answerText(), C.item, key2()) : null;
   return r || { text: answerText() };
 }
 
 // ---------- 소리 ----------
 // 이어서 울리는 소리(코드 ②의 기준 소리)는 끝나는 시각에 할 일을 setTimeout으로 — 새 소리를 내면 앞의 것을 취소(seq 번호)
 let seq = 0, timers = [];
-function stopSound() { seq++; timers.forEach(clearTimeout); timers = []; Ins.stopAll(); }
+function stopSound() { seq++; timers.forEach(clearTimeout); timers = []; Ins.stopAll(); setReplaying(false); }
+/** 큰 ▶ ↔ ■: 문제 소리(코드 · ③④ 진행)가 울리는 동안 ■ — 누르면 멈춤, 다 울리면 ▶로 (2026-12-04, 단음 단계와 같은 모양) */
+let replaying = false;
+function setReplaying(on) {
+  replaying = on;
+  $("btnCReplay").classList.toggle("stop", on);
+  $("btnCReplay").setAttribute("aria-label", t(on ? "earStop" : "earReplay"));
+  $("btnCReplay").title = t(on ? "earStop" : "earReplay");
+}
+/** 문제 소리 내기 — 끝날 때(len초 뒤) ▶로 돌아옴. 다른 소리를 내거나 멈추면(stopSound) 바로 ▶ */
+function playQ(notes, len) {
+  play(notes, len, () => setReplaying(false));
+  setReplaying(true);
+}
 function play(notes, len = 0, onEnd = null) {
   stopSound();
   const my = seq;
@@ -85,7 +101,10 @@ function play(notes, len = 0, onEnd = null) {
 const chordAt = (bass, upper, at, dur) => [{ m: bass, at, dur, vel: BASS_VEL }, ...upper.map(m => ({ m, at, dur, vel: VEL }))];
 const notesOf = (q, at = 0) => chordAt(q.bass.midi, q.upper.map(n => n.midi), at, DUR);
 function playChord(bass, upper) { play(chordAt(bass, upper, 0, DUR)); }
-const playQuestion = () => { if (three()) playAll(); else if (C.q && !C.intro) play(notesOf(C.q)); };   // 코드 ③은 진행 전체
+// 문제 소리: 코드 ③ · ④는 진행 전체
+const playQuestion = () => { if (prog()) playAll(); else if (C.q && !C.intro) playQ(notesOf(C.q), DUR); };
+/** 큰 ▶ · Space: 울리는 중(■)이면 멈추고, 아니면 문제 소리 */
+const toggleQuestion = () => { if (replaying) stopSound(); else playQuestion(); };
 /** 펼쳐 듣기: 베이스부터 위로 한 음씩, 마지막 음까지 이어서 울림 */
 function playArp() {
   if (!C.q || C.intro) return;
@@ -158,7 +177,8 @@ function movedTo(q, root) {
 /** 코드 이름 HTML: (add9)·m(add9)는 괄호 부분을 윗첨자로 (2026-11-28 — 출제 설정 칩과 같은 모양), 그 밖은 글자 그대로 */
 const nameHTML = (name, type) => (type === "add9" || type === "madd9" ? chordHTML(name) : esc(name));
 /** 코드 ②의 정답 글자 "C(add9) (I(add9))" — (add9)는 두 곳 모두 윗첨자 */
-const labelHTML = q => (q.romanName ? `${nameHTML(q.name, q.type)} (${nameHTML(q.romanName, q.type)}${q.related ? " · " + esc(relatedName(q)) : ""})` : nameHTML(q.name, q.type));   // 코드 ③ Related II 자리: "Gm7 (Vm7 · Related IIm7)"   // 도수 이름이 없는 하이브리드(G/C)는 코드 이름만
+// 정답 이름 "Dm7 (IIm7)". 도수 이름이 없는 하이브리드(G/C)는 코드 이름만. Related II 자리는 shownRoman — 다이아토닉이 아니면 "Gm7 (Related IIm7)"
+const labelHTML = q => (q.romanName ? `${nameHTML(q.name, q.type)} (${nameHTML(shownRoman(q), q.type)})` : nameHTML(q.name, q.type));
 function setFeedback(kind, html) {
   const fb = $("earCFeedback");
   fb.className = "feedback" + (kind ? " " + kind : "");
@@ -175,9 +195,9 @@ function render() {
   $("btnCArp").hidden = !started || (!C.wrong && !done);
   $("btnCMine").hidden = !C.wrong;
   // 코드 ②: [▶ IM7]은 늘, 한 번 틀리면 [▶ 스케일]·[▶ 1-6-2-5], 두 번 틀리면 [▶ 1-6-2-5] 자리가 [▶ 다이아토닉]으로 바뀜 (2026-11-28)
-  $("btnC2Tonic").hidden = !keyed() || !started;
+  $("btnC2Tonic").hidden = !tonal() || !started;
   $("btnC2Tonic").textContent = "▶ " + (S2.minor ? "Im7" : "IM7");
-  $("btnC2Scale").hidden = !keyed() || !started || C.tries < 1;
+  $("btnC2Scale").hidden = !tonal() || !started || C.tries < 1;
   // 목적 코드가 있는 문제(세컨더리·SubV7·디미니시드)는 [▶ 1-6-2-5] 자리에 [▶ 해결 듣기]
   const res = !!C.item?.target;
   $("btnC2Cad").hidden = !two() || !started || C.tries !== 1 || res;
@@ -186,6 +206,13 @@ function render() {
   for (const id of ["btnC2Tonic", "btnC2Scale", "btnC2Cad", "btnC2Res", "btnC2Dia", "btnCArp"]) $(id).disabled = C.intro;
   $("btnCSubmit").disabled = !asking;
   $("btnCReveal").disabled = !asking;
+  // 맞힐 칸이 여럿(코드 ③ 빈칸 2개 · ④): [정답(1개)](지금 칸만 → 다음 칸) · [전체 정답](남은 칸 모두) — 2026-12-04
+  const many = split();
+  $("panelChord").classList.toggle("split", many);
+  $("btnCRevealOne").hidden = !many;
+  $("btnCRevealOne").disabled = !asking;
+  const revKey = many ? "revealAll" : "reveal";
+  if ($("btnCReveal").dataset.i18n !== revKey) { $("btnCReveal").dataset.i18n = revKey; $("btnCReveal").textContent = t(revKey); }
   $("btnCNext").disabled = !done;
   setPadEnabled(asking);
   // 안내 문구: 기준 소리 중에는 "… 재생 중이에요." + [생략하기]
@@ -194,18 +221,21 @@ function render() {
   $("earCKeyboard").classList.toggle("locked", C.intro);
   if (active()) ctx.setInstLocked(C.intro);   // 다른 단계에서는 그 단계가 정함 (언어를 바꿔 다시 그릴 때 단음 재생 중 잠금을 풀지 않게)
   $("earCHintText").textContent = C.intro ? t(C.introKey, { key: keyLabel2() })
+    : four() ? (!started ? t(tonal() ? "earC4Intro" : "earC4IntroAtonal") : done ? "" : t(tonal() ? "earC4Ask" : "earC4AskAtonal"))
     : three() ? (!started ? t("earC3Intro") : done ? "" : t(moreBlanks() ? "earC3Ask2" : "earC3Ask"))
     : two() ? (!started ? t("earC2Intro") : done ? "" : t("earC2Ask"))
     // 메이저 3화음이 나올 수 있으면 "그대로 [제출]" 안내도 (빈칸 = 메이저 3화음)
     : !started ? t("earC1Intro") : done ? "" : t(S.types.includes("maj") ? "earC1AskMaj" : "earC1Ask");
   $("panelChord").classList.toggle("c2", keyed());
-  $("panelChord").classList.toggle("c3", three());
+  $("panelChord").classList.toggle("c3", prog());   // ④도 ③의 배치를 씀
+  $("panelChord").classList.toggle("c4", four());
   $("answer").setAttribute("aria-label", t(keyed() ? "earC2AnswerAria" : "earCAnswerAria"));
-  if (keyed()) $("earKeyName").textContent = keyLabel2();
-  renderSheet3(three(), done);
+  if (keyed()) $("earKeyName").textContent = tonal() ? keyLabel2() : t("earNoKey");
+  if (keyed()) { $("earKeyNowLabel").hidden = !tonal(); $("earOtherKey").hidden = !tonal(); }   // 조성 없이: "조성 없음"만
+  renderSheet3(prog(), done);
   // 정답 표시: 끝난 뒤에만 (큰보표·건반). 그전에는 빈 오선과 칠하지 않은 건반. 코드 ②는 조표도
   const cls = C.solved ? "good" : "";
-  drawGrand($("earCStaff"), done ? C.q.upper : [], done ? C.q.bass : null, cls, keyed() ? signature(key2()) : null);
+  drawGrand($("earCStaff"), done ? C.q.upper : [], done ? C.q.bass : null, cls, tonal() ? signature(key2()) : null);
   keys.draw(done ? C.q.upper : [], C.solved ? "good" : "sel");
 }
 
@@ -214,7 +244,7 @@ function render() {
  * @param intro  코드 ②: 기준 소리를 처음부터(스케일 → 다이아토닉 상행 → 1-6-2-5-1) — 시작·조 바꿈
  */
 function newQuestion(intro = false) {
-  if (three()) {   // 코드 ③: 두 마디 진행 (ear/chord3.js)
+  if (prog()) {   // 코드 ③ · ④: 진행 (ear/chord3.js)
     // 입력칸 · 안내를 먼저 비움 (2026-12-04 — 예전엔 ③에서 비우지 않아 앞 문제의 답이 남았음)
     clearAnswer();
     setFeedback("", "");
@@ -262,7 +292,7 @@ function playIntro(parts) {
   const notes = [], marks = [];
   parts.forEach(([make], i) => { marks.push(at); const p = make(at); notes.push(...p.notes); at += p.len + (i < parts.length - 1 ? PART_GAP : 0); });
   at += parts.length > 1 ? 0.7 : 0.5;
-  notes.push(...(three() ? progNotes(at).notes : notesOf(C.q, at)));   // 코드 ③은 진행(카운트인부터)
+  notes.push(...(prog() ? progNotes(at).notes : notesOf(C.q, at)));   // 코드 ③ · ④는 진행(카운트인부터)
   Object.assign(C, { intro: true, introParts: parts.slice(), introKey: parts[0][1] });
   play(notes, at, () => { C.intro = false; render(); });
   const my = seq;
@@ -291,7 +321,7 @@ function submit() {
     render();
     return;
   }
-  const r = a.error ? a : keyed() ? judgeDiatonic(a.text, C.item, key2(), three() ? [...rangeItems(key2(), S2.range), ...relatedIIs(key2(), S2.range)] : rangeItems(key2(), S2.range), { slashRoot: S2.slashRoot, tenOmit: S2.tens && S2.tenOmit, fullRange: S2.range === 5 }) : judgeChord(a.text, C.q);
+  const r = a.error ? a : keyed() ? judgeNow(a.text) : judgeChord(a.text, C.q);
   if (r.error) {
     setFeedback("info", esc(t(ERR_KEY[r.error])));
     return;   // 시도로 치지 않음
@@ -299,17 +329,19 @@ function submit() {
   if (r.correct) {
     // 코드 ③: 다음 빈칸이 있으면 그리로 (입력칸을 비우고, 틀린 횟수는 빈칸마다 새로)
     const name = keyed() ? labelHTML(C.item) : nameHTML(C.q.name, C.q.type);
-    if (three() && advance3()) {
+    const solvedQ = C.q;   // 코드 ③ · ④: advance3가 다음 빈칸으로 바꾸기 전에 맞힌 빈칸을 잡아 둠
+    if (prog() && advance3()) {
       setFeedback("ok", t("earC3RightNext", { name }));
       Object.assign(C, { wrong: null, tries: 0 });
       clearAnswer();
       render();
+      play(notesOf(solvedQ));   // 맞힌 빈칸 코드만 (2026-12-04)
       return;
     }
     C.phase = "done"; C.solved = true;
     setFeedback("ok", t("earRight", { name }));
     render();
-    if (three()) playAll(false); else playQuestion();   // 맞히면 문제 소리를 한 번 더 (▶ 다시 듣기와 같은 소리, 2026-11-25 — 코드 ③은 카운트인 없이)
+    play(notesOf(solvedQ));   // 맞히면 문제 소리를 한 번 더 (▶ 다시 듣기와 같은 소리, 2026-11-25 — 코드 ③은 맞힌 빈칸 코드만, 2026-12-04)
     ctx.revealNextButton();
     return;
   }
@@ -331,12 +363,58 @@ function submit() {
 function reveal() {
   if (C.phase !== "ask" || C.intro) return;
   C.phase = "done";
-  // 코드 ③: 남은 빈칸을 모두 — "정답은 Dm7 (IIm7) · G7 (V7)"
-  const names = three() ? revealAll3().map(labelHTML).join(" · ") : two() ? labelHTML(C.item) : nameHTML(C.q.name, C.q.type);
-  setFeedback("info", t("earReveal", { name: names }));
+  // 코드 ③: 남은 빈칸을 모두 — "정답은 Dm7 (IIm7) · G7 (V7)". 코드 ④는 칸이 많아 짧게 "정답을 악보에 표시했어요." (2026-12-04)
+  if (four()) { revealAll3(); setFeedback("info", t("earC4RevealedAll")); }
+  else setFeedback("info", t("earReveal", { name: prog() ? revealAll3().map(labelHTML).join(" · ") : two() ? labelHTML(C.item) : nameHTML(C.q.name, C.q.type) }));
   render();
-  if (three()) playAll(false); else playQuestion();   // 정답 확인도 문제 소리를 한 번 더
+  if (prog()) playAll(false); else playQuestion();   // 정답 확인도 문제 소리를 한 번 더
   ctx.revealNextButton();
+}
+/** 맞힐 칸이 여럿인지 — ③은 지금 문제의 빈칸 수(시작 전이면 설정의 맞힐 코드 개수), ④는 늘 */
+const split = () => four() || (prog() && (blankCount() || S2.c3count) > 1);
+/** [정답(1개)]: 지금 칸만 보여 주고 다음 칸으로 (마지막 칸이면 문제 끝) — 그 코드만 들려줌 (2026-12-04, ③ 빈칸 2개 · ④) */
+function revealOne() {
+  if (C.phase !== "ask" || C.intro || !split()) return;
+  const item = C.item, q = C.q;
+  if (advance3("shown")) {
+    setFeedback("info", t("earC4ShownNext", { name: labelHTML(item) }));
+    Object.assign(C, { wrong: null, tries: 0 });
+    clearAnswer();
+  } else {
+    C.phase = "done";
+    setFeedback("info", t("earReveal", { name: labelHTML(item) }));
+    ctx.revealNextButton();
+  }
+  render();
+  play(notesOf(q));
+}
+
+/**
+ * 코드 ②·③·④ 채점 (diatonic.js judgeDiatonic). ③은 Related II도 범위 안의 코드로(오답 안내 "범위에 없는 코드"),
+ * ④는 화성 범위와 생성기 난이도가 한 칸씩 맞지 않아서 "범위에 없는 코드" 안내를 하지 않음.
+ * ④ 조성 없이: 도수로 답하면 "코드 이름으로 답해 주세요."(시도로 안 침), 근음은 같은 음이면 어느 철자든 정답
+ */
+function judgeNow(text) {
+  const opt = { slashRoot: S2.slashRoot, tenOmit: S2.tens && S2.tenOmit, fullRange: S2.range === 5 || four() };
+  if (!tonal()) {
+    const r = readAnswer(text, key2());
+    if (!r.error && r.roman) return { correct: false, error: "nameOnly" };
+    return judgeDiatonic(text, C.item, key2(), [], { ...opt, anySpell: true });   // 조가 없으니 같은 음이면 철자는 상관없음 (G♯m7 = A♭m7)
+  }
+  const extra = prog() ? [...rangeItems(key2(), S2.range), ...relatedIIs(key2(), S2.range)] : rangeItems(key2(), S2.range);
+  return judgeDiatonic(text, C.item, key2(), extra, opt);
+}
+
+/**
+ * [제출] 자리: 보통은 입력칸 줄의 ⌫ 오른쪽, 폰 가로(높이 520px 이하 — ear.css 폰 가로와 같은 기준)에서는 오른쪽 버튼 열 맨 위
+ * (2026-12-04 — 가로에서는 입력칸 줄이 좁아 ⌫ 옆에 두면 키패드가 빽빽해져서). 화면을 돌리면 다시 옮김
+ */
+const PHONE_LANDSCAPE = window.matchMedia ? matchMedia("(orientation: landscape) and (max-height: 520px)") : { matches: false };
+function placeSubmit() {
+  const btn = $("btnCSubmit");
+  if (PHONE_LANDSCAPE.matches) $("panelChord").querySelector(".ear-actions").prepend(btn);
+  else $("padBack").after(btn);
+  btn.classList.toggle("ear-c-submit", !PHONE_LANDSCAPE.matches);   // ⌫ 옆 모양(줄 높이에 맞춤)은 입력칸 줄에서만
 }
 
 function next() {
@@ -360,7 +438,7 @@ function onKey(e) {
     if (C.phase === "idle") start(); else if (C.phase === "done") next(); else submit();
   } else if (e.code === "Space") {
     e.preventDefault();
-    if (!e.repeat && C.phase !== "idle") playQuestion();
+    if (!e.repeat && C.phase !== "idle") toggleQuestion();
   } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
     e.preventDefault();
     const d = e.key === "ArrowRight" ? 1 : -1;
@@ -383,9 +461,9 @@ function start() {
  */
 export function initChord1(c) {
   ctx = c;
-  initChordSettings({ three, keyed, keyChanged: keyChanged2 });
+  initChordSettings({ three, four, prog, keyed, tonal, keyChanged: keyChanged2 });
   initKeypad(() => {}, { noRoot: true });
-  initChord3({ C, S2: () => S2, key2, chordAt, play, render, lowest: () => Ins.lowest(ctx.inst()),
+  initChord3({ C, S2: () => S2, key2, tonal, level: () => level, seq: () => seq, chordAt, play, playQ, render, lowest: () => Ins.lowest(ctx.inst()),
     playIntro: parts => playIntro(parts.map(([k, txt]) => [k === "scale" ? scalePart : k, txt])) });
   // 건반 연주: 코드 초견과 같이 앞 음을 끄지 않음 — 마우스는 누르는 동안, 터치는 한 번 (2026-11-25)
   keys = makeChordKeys($("earCKeyboard"), {
@@ -394,7 +472,7 @@ export function initChord1(c) {
     tap: m => { Ins.tap(ctx.inst(), m); keys.flash(m); },
   });
   $("btnCStart").onclick = start;
-  $("btnCReplay").onclick = playQuestion;
+  $("btnCReplay").onclick = toggleQuestion;
   $("btnCArp").onclick = playArp;
   $("btnCSkip").onclick = skipIntro;
   $("btnC2Tonic").onclick = () => playPart(tonicPart);
@@ -405,7 +483,10 @@ export function initChord1(c) {
   $("btnCMine").addEventListener("pointerdown", e => e.preventDefault());   // 눌러도 입력칸의 커서·선택이 그대로 (⌫와 같음)
   $("btnCMine").onclick = playMine;
   $("btnCSubmit").onclick = submit;
+  placeSubmit();
+  PHONE_LANDSCAPE.addEventListener?.("change", placeSubmit);
   $("btnCReveal").onclick = reveal;
+  $("btnCRevealOne").onclick = revealOne;
   $("btnCNext").onclick = next;
   document.addEventListener("keydown", onKey, true);
   // Space로 재생한 뒤 체크박스·버튼이 눌리지 않게 (코드 추론하기와 같음)
@@ -418,7 +499,7 @@ export function initChord1(c) {
   render();
 }
 
-/** 코드 단계로 들어오거나 나갈 때 (lv = "chord1" | "chord2" | "chord3" | null) — 바뀌면 소리를 멈추고 시작 전으로 */
+/** 코드 단계로 들어오거나 나갈 때 (lv = "chord1" | "chord2" | "chord3" | "chord4" | null) — 바뀌면 소리를 멈추고 시작 전으로 */
 export function setChordLevel(lv) {
   if (lv === level) return;
   if (C.intro) ctx.setInstLocked(false);   // 기준 소리 중에 다른 단계로 가면 악기 잠금을 풂
@@ -428,14 +509,14 @@ export function setChordLevel(lv) {
   // 코드 ②는 근음 글자 + Ⅰ Ⅴ(화성 범위를 넓히면 Sub · /도), 코드 ①은 근음 글자 없음
   resetChord3();
   useKeyedSettings(lv);   // ②·③은 설정 화면은 같고 값은 따로 (2026-12-04)
-  if (lv === "chord2" || lv === "chord3") setPad2(); else if (lv) setKeypadMode("noRoot");
+  if (lv === "chord2" || lv === "chord3" || lv === "chord4") setPad2(); else if (lv) setKeypadMode("noRoot");
   renderSettings2();   // ②·③이 같은 설정 화면을 쓰되 보이는 줄이 다름
   clearAnswer();
   setFeedback("", "");
   render();
 }
 
-/** 코드 ②·③ 단계의 [다른 조로 바꾸기] (맨 윗줄 — pages/ear.js가 넘겨줌) */
+/** 코드 ②·③·④ 단계의 [다른 조로 바꾸기] (맨 윗줄 — pages/ear.js가 넘겨줌) */
 export function chord2OtherKey() {
   S2.root = otherKey(key2()).root;
   keyChanged2();

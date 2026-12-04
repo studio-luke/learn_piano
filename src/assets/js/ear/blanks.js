@@ -20,8 +20,8 @@ import { easyRoot, typeText, readAnswer } from "./diatonic.js";
 import { rootText } from "./chords.js";
 import { keyNotes, parseName, pcOf } from "./theory.js";
 
-/** 맞힐 코드 개수 → 빈칸 자리(0부터)별 가중치 */
-export const BLANK_W = { 1: [0, 20, 35, 45], 2: [0, 10, 20, 30, 40] };
+/** 맞힐 코드 개수 → 빈칸 자리(0부터)별 가중치 — 코드 4개라 둘 다 같은 표 (2026-12-04, 2개면 셋 중 둘) */
+export const BLANK_W = { 1: [0, 20, 35, 45], 2: [0, 20, 35, 45] };
 
 /** 코드 종류의 성질: 장 · 단 · 감 · 증 · sus (3음·5음으로) */
 export function familyOf(type) {
@@ -32,11 +32,12 @@ export function familyOf(type) {
   return fifth === 8 ? "aug" : "maj";
 }
 
-/** 마디 나누기: 맞힐 코드 1개 → [[2,2],[2,2]], 2개 → 한 마디가 [1,1,2] 또는 [2,1,1] */
-export function barsFor(count, rnd = Math.random) {
-  if (count !== 2) return [[2, 2], [2, 2]];
-  const three = rnd() < 0.5 ? [1, 1, 2] : [2, 1, 1];
-  return rnd() < 0.5 ? [three, [2, 2]] : [[2, 2], three];
+/**
+ * 마디 나누기: 맞힐 코드 개수와 상관없이 늘 [[2,2],[2,2]] — 코드 4개
+ * (2026-12-04 — 전에는 2개일 때 한 마디가 [1,1,2] · [2,1,1]이라 코드 5개였는데, 칸이 좁아 긴 이름이 겹쳐서)
+ */
+export function barsFor() {
+  return [[2, 2], [2, 2]];
 }
 
 /** 빈칸 자리 고르기 — 가중치대로 겹치지 않게 count개 (ok(i)가 거짓인 자리는 빼고). 모자라면 null */
@@ -129,11 +130,11 @@ export function makeBlanks(key, s, rnd = Math.random) {
   if (!cats.includes("3") && !cats.includes("7")) return null;
   const ik = keyNamed(key.root, key.minor);
   for (let tries = 0; tries < 60; tries++) {
-    const bars = barsFor(s.count, rnd);
+    const bars = barsFor();
     const beats = bars.flat(), n = beats.length;
     const qs = harmonyPhrase({ stage: s.range, chance: 1, tension: "off", slash: false, key: ik }, {}, rnd);
-    // 코드 4개는 반 묶음(1~4번째 · 5~8번째 — 4·8번째가 반종지·종지)을 그대로, 5개는 아무 자리에서
-    const from = n === 4 ? (rnd() < 0.5 ? 0 : 4) : Math.floor(rnd() * (qs.length - n + 1));
+    // 코드 4개 — 반 묶음(1~4번째 · 5~8번째, 4·8번째가 반종지·종지)을 그대로
+    const from = rnd() < 0.5 ? 0 : 4;
     const chords = [];
     let ok = true;
     for (const [i, q] of qs.slice(from, from + n).entries()) {
@@ -166,9 +167,21 @@ export function isRelated(chords, i, key) {
   if (((x.rootPc - pcOf(parseName(key.root))) % 12 + 12) % 12 === 2) return false;   // 조의 II (다음이 V7)
   return DOMINANT.has(y.type) && ((y.rootPc - x.rootPc) % 12 + 12) % 12 === 5;
 }
-/** 정답 표시에 덧붙일 이름: 도수 이름의 도수 자리를 "Related II"로 (Vm7(9) → Related IIm7(9)) — 분수코드는 / 앞까지 */
+/** Related 이름: 도수 이름의 도수 자리를 "Related II"로 (Vm7(9) → Related IIm7(9)) — 분수코드는 / 앞까지 */
 export function relatedName(item) {
   return "Related II" + item.romanName.split("/")[0].replace(/^[♭♯]?[IV]+/, "");
+}
+/**
+ * 화면에 보일 도수 이름 (정답 안내 · 악보 칸): Related II 자리(item.related)는
+ * 조의 다이아토닉 코드면(C장조 Em7 – A7의 Em7) 그 도수 이름(IIIm7) 그대로, 다이아토닉이 아니면(Gm7 – C7) "Related IIm7"만 (2026-12-04)
+ * — 전에는 "Vm7 · Related IIm7"처럼 둘 다 적어 안내가 길었음. 답은 둘 다 받음(readRelated)
+ */
+export function shownRoman(item) {
+  return item.related && !item.diatonic ? relatedName(item) : item.romanName;
+}
+/** Related II 자리 표시: related + 그 조의 다이아토닉 코드인지(diatonic — shownRoman이 씀) */
+export function markRelated(item, key) {
+  return { ...item, related: true, diatonic: chordsOf(key).some(x => x.rootPc === item.rootPc && x.type === item.type) };
 }
 /**
  * "Related"가 든 답 읽기 (코드 ③).

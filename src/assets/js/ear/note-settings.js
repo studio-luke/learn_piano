@@ -4,6 +4,7 @@ import { $ } from "../common/dom.js";
 import { setSignature } from "./staff.js";
 import { chord2OtherKey } from "./chord1.js";
 import { KEY_ROOTS, signature, otherKey, sameRoot } from "./theory.js";
+import { bpmStepButton } from "./shared.js";
 import { N, S, atonal, ctx, isNoteMode, key, keyLabel, melodic, saveS } from "./note-state.js";
 import { newQuestion, renderNoteButtons } from "./note.js";
 
@@ -49,7 +50,7 @@ export function keyChanged() {
 }
 $("earRoot").onchange = e => { S.root = e.target.value; keyChanged(); };
 $("earMode").onclick = () => { S.minor = !S.minor; S.root = sameRoot(S.root, S.minor); keyChanged(); };
-$("earOtherKey").onclick = () => { if (ctx.mode === "chord2" || ctx.mode === "chord3") { chord2OtherKey(); return; } S.root = otherKey(key()).root; keyChanged(); };
+$("earOtherKey").onclick = () => { if (/^chord[234]$/.test(ctx.mode)) { chord2OtherKey(); return; } S.root = otherKey(key()).root; keyChanged(); };
 // 조 밖의 음은 다음 문제부터 (지금 문제는 그대로)
 $("earChrom").onchange = e => { S.chromatic = e.target.checked; saveS(); };
 // 조성 없이 연습하기: 바꾸면 조를 바꿨을 때처럼 (시작한 뒤라면 새 문제)
@@ -70,31 +71,9 @@ for (const n of [1, 2]) $("earBars" + n).onchange = () => { S.bars = n; saveS();
 export const BPM_MIN = 40, BPM_MAX = 160;
 export const setBpm = v => { S.bpm = Math.max(BPM_MIN, Math.min(BPM_MAX, Math.round(+v) || 60)); saveS(); renderSettings(); };
 $("earBpm").onchange = e => setBpm(e.target.value);
-// [−]·[+]: 누르면 1씩, 꾹 누르고 있으면 0.5초 뒤부터 0.25초마다 10단위로(61 → 70 → 80, 59 → 50 → 40)
-// — 코드 초견(pages/improv.js stepButton)과 같은 방식 (2026-11-25). 손가락이 10px 넘게 움직이면(스크롤) 멈춤,
-// 키보드(Tab → Enter·Space)는 click으로 1씩
-export const BPM_HOLD_DELAY = 500, BPM_HOLD_EVERY = 250;
-export const tenStep = (v, dir) => (dir > 0 ? Math.floor(v / 10) * 10 + 10 : Math.ceil(v / 10) * 10 - 10);
-export function bpmStepButton(btn, dir) {
-  let timer = 0, start = null;
-  const end = () => { clearTimeout(timer); clearInterval(timer); timer = 0; start = null; };
-  btn.addEventListener("pointerdown", e => {
-    if (e.button !== 0) return;
-    e.preventDefault();   // 초점·글자 선택이 생기지 않게 (누르는 순간 바뀌므로 click은 아래에서 무시)
-    end();
-    start = { id: e.pointerId, x: e.clientX, y: e.clientY };
-    setBpm(S.bpm + dir);
-    timer = setTimeout(() => { setBpm(tenStep(S.bpm, dir)); timer = setInterval(() => setBpm(tenStep(S.bpm, dir)), BPM_HOLD_EVERY); }, BPM_HOLD_DELAY);
-  });
-  btn.addEventListener("pointermove", e => {
-    if (start && e.pointerId === start.id && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) end();
-  });
-  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) btn.addEventListener(ev, end);
-  btn.addEventListener("contextmenu", e => e.preventDefault());   // 폰에서 꾹 누를 때 메뉴가 뜨지 않게
-  btn.addEventListener("click", e => { if (e.detail === 0) setBpm(S.bpm + dir); });   // 키보드로 누른 click만 (detail 0)
-}
-bpmStepButton($("earBpmDown"), -1);
-bpmStepButton($("earBpmUp"), 1);
+// [−]·[+]: 누르면 1씩, 꾹 누르면 10단위로 (ear/shared.js bpmStepButton — 코드 ③·④와 같이 씀)
+bpmStepButton($("earBpmDown"), -1, () => S.bpm, setBpm);
+bpmStepButton($("earBpmUp"), 1, () => S.bpm, setBpm);
 // 받아쓸 것: 다음 문제부터
 for (const w of ["Both", "Pitch", "Rhythm"]) $("earWrite" + w).onchange = () => { S.write = w.toLowerCase(); saveS(); };
 // 멜로디 개연성: 다음 문제부터

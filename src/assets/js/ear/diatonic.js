@@ -225,7 +225,8 @@ export function shapeDiff(ans, q) {
  * @param input  입력칸 글자    @param q  문제(chordsOf·nonDiatonic 항목 — type, tens, root, rootPc, optTens, slash?)    @param key  조
  * @param extra  화성 범위의 다이아토닉 밖 코드들(nondiatonic.js rangeItems) — "범위에 없는 코드" 안내에 씀
  * @param opt    { slashRoot: 분수코드를 기본형으로 답해도 정답, tenOmit: 텐션을 입력하지 않아도 정답,
- *                 fullRange: 화성 범위가 모달(가장 넓음) — 어떤 코드든 빌려 올 수 있어서 "범위에 없는 코드" 안내를 하지 않음 (2026-12-03) }
+ *                 fullRange: 화성 범위가 모달(가장 넓음) — 어떤 코드든 빌려 올 수 있어서 "범위에 없는 코드" 안내를 하지 않음 (2026-12-03),
+ *                 anySpell: 근음 철자가 달라도 같은 음이면 정답 — "이 조성에서는 ~로 써요" 안내 없음 (코드 ④ 조성 없이, 2026-12-04) }
  * @returns { correct, chord?, error?, spelling?: 소리는 맞고 철자만 다름,
  *            msgs?: 오답 안내 키들 [{ key, vars? }] — 순서대로 이어 붙임 }
  * 분수코드 문제 (2026-12-02, q.slash = { bassPc, hybrid, func }):
@@ -252,7 +253,7 @@ export function judgeDiatonic(input, q, key, extra = [], opt = {}) {
   if (bass) {
     if (pcOf(bass) === sl.bassPc && sameWithBass(upper, sl.bassPc, q)) {
       const sameRoot = pcOf(upper.root) === q.rootPc;
-      if (!sameRoot || q.type === "dim7" || spelled(upper.root, q)) return { correct: true, chord: c };
+      if (!sameRoot || spellOk(upper.root, q, opt)) return { correct: true, chord: c };
       return { correct: false, chord: c, spelling: true, msgs: [{ key: "earC2Spell", vars: { name: q.name, roman: q.romanName || q.name } }] };
     }
     const up = judgeUpper(upper, q, key, extra, opt);
@@ -271,6 +272,8 @@ function withBassMsg(up, c, key) {
 }
 const SYMMETRIC = new Set(["dim7", "aug"]);   // 어느 음을 근음으로 써도 같은 소리인 코드
 const spelled = (root, q) => [q.root, q.altRoot].some(x => x && root.l === x.l && root.a === x.a);
+/** 근음 철자를 받아 주는지: 철자가 맞거나, dim7(어느 철자든), 조성 없이(opt.anySpell — 조가 없어 정해진 철자가 없음) */
+const spellOk = (root, q, opt) => opt.anySpell || q.type === "dim7" || spelled(root, q);
 /** 베이스까지 쓴 답의 소리: 답의 필수음 + 베이스가 문제 음(위 코드 + 베이스) 안에 모두 있고, 문제 음이 모두 답에 들어 있음 */
 function sameWithBass(chord, bassPc, q) {
   const parts = E.tonesFor(chord.type, chord.root, chord.tens || []);
@@ -286,7 +289,7 @@ function judgeUpper(c, q, key, extra, opt) {
   const sound = cPc === q.rootPc && (c.alt ? q.type === "dom7" && altOk(tens)
     : sameSound(c, q) || (q.optTens && sameSound(c, { ...q, tens: [] })) || (opt.tenOmit && subsetsOf(tens).some(sub => sameSound(c, { ...q, tens: sub }))));
   if (sound) {
-    if (q.type === "dim7" || spelled(c.root, q)) return { correct: true, chord: c };
+    if (spellOk(c.root, q, opt)) return { correct: true, chord: c };
     return { correct: false, chord: c, spelling: true, msgs: [{ key: "earC2Spell", vars: { name: q.name, roman: q.romanName } }] };
   }
   const msgs = [];
