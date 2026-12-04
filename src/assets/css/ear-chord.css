@@ -235,18 +235,20 @@
   .ear-c3-sheet.c4 .ear-c3-bar { height: 40px; }
 }
 @media (max-width: 600px) and (orientation: portrait) and (max-height: 560px) {
-  .ear-chord.c3 .feedback { grid-row: 1; }
-  .ear-c3-bar { min-height: 44px; }
+  .ear-chord.c3 .feedback { grid-row: 1; font-size: 12px; padding-inline: 8px; }   /* 12px — 긴 정답 안내("… Related IIm7(♭5) …")가 두 줄이 되면 건반이 가려서 */
+  /* 악보 줄 높이를 44px로 고정 — 내용에 따라 늘어나면(53px까지) 정답 확인 뒤 건반이 아래 버튼 줄에 가렸음 (2026-12-04) */
+  .ear-chord.c3 .ear-c3-bar { height: 44px; min-height: 0; }
+  .ear-chord.c3 .ear-c3-cell { margin-block: 2px; padding-block: 1px; line-height: 1.15; }
   .ear-c3-cell .nm { font-size: 14px; }
   /* 코드 ④: 아주 작은 폰(iPhone SE + 주소창)은 악보를 한 줄 높이로 — 나머지 줄은 칸 안에서 스크롤 */
   .ear-c3-sheet.c4 { max-height: 42px; }
   .ear-c3-sheet.c4 .ear-c3-bar { height: 42px; }
-  /* 맞음 · 틀림이 맨 위(1줄)로 가서 빈 줄이 생기지 않게 한 줄씩 당김 */
-  .ear-chord.c4 .answer { grid-row: 4; }
-  .ear-chord.c4 .scroll-tip { grid-row: 5; }
-  .ear-chord.c4 .rotate-tip { grid-row: 6; }
-  .ear-chord.c4 .ear-c-kb { grid-row: 7; }
-  .ear-chord.c4 .ear-actions { grid-row: 8; }
+  /* 맞음 · 틀림이 맨 위(1줄)로 가서 빈 줄이 생기지 않게 한 줄씩 당김 (③④ — 2026-12-04부터 ③도) */
+  .ear-chord.c3 .answer { grid-row: 4; }
+  .ear-chord.c3 .scroll-tip { grid-row: 5; }
+  .ear-chord.c3 .rotate-tip { grid-row: 6; }
+  .ear-chord.c3 .ear-c-kb { grid-row: 7; }
+  .ear-chord.c3 .ear-actions { grid-row: 8; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   /* ▶ 오른쪽에 작은 버튼을 한 줄로 세움(코드 ②는 두 줄) — 악보 폭만큼 아껴서 키패드가 눌리지 않게 */
@@ -306,3 +308,40 @@
   .ear-chord.c3 .ear-c3-bar, .ear-c3-sheet.c4 .ear-c3-bar { min-height: 26px; height: 26px; }
   .ear-chord.c3 .pad-key { min-height: 26px; }
 }
+
+/* ---------- 코드 ①~④ 폰 가로 (2026-12-04): [큰 ▶] | [코드 문제(큰보표 · 칸 악보)] 아래 한 줄에 작은 재생 버튼들 ----------
+   ▶ 옆에 작은 버튼을 세로로 쌓으면 입력칸 · 키패드보다 낮아 세로 여백이 남아서. 왼쪽 묶음(IM7 · 펼쳐 듣기)은 ▶ 밑,
+   오른쪽 묶음(스케일 · 1-6-2-5 …)은 문제 밑 — 둘이 이어져 한 줄로 보임. 폭이 좁은 가로(740px 이하)의 ③④는 악보가 건반 위로
+   내려가서 ▶ 옆이 비므로 예전 배치 그대로. #panelChord로 써서 위의 단계별 가로 규칙보다 앞섬 */
+@media (orientation: landscape) and (max-height: 520px) {
+  #panelChord:not(.c3) .ear-play-row { display: contents; }
+  #panelChord:not(.c3) .ear-play-row > .ear-start, #panelChord:not(.c3) .ear-play-row > .ear-replay { grid-column: 2; grid-row: 2; justify-self: center; align-self: center; }
+  #panelChord:not(.c3) .ear-play-row > .ear-c-side { display: flex; flex-direction: row; gap: 6px; grid-row: 3; align-self: center; }
+  #panelChord:not(.c3) .ear-play-row > .ear-c-side:first-child { grid-column: 2; justify-self: end; }
+  #panelChord:not(.c3) .ear-play-row > .ear-c-side:last-child { grid-column: 3; justify-self: start; }
+  #panelChord:not(.c3) .ear-c-side .btn { grid-column: auto; grid-row: auto; justify-self: auto; padding: 3px 8px; font-size: 12px; }
+  #panelChord:not(.c3) .ear-c-staff, #panelChord:not(.c3) .ear-c3-sheet { grid-column: 3; grid-row: 2; align-self: center; }
+  #panelChord:not(.c3) .answer, #panelChord:not(.c3) .ear-actions { grid-row: 2 / 4; }
+  #panelChord:not(.c3) .keyboard.ear-c-kb { grid-row: 4; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 741px) {
+  #panelChord.c3 .ear-play-row { display: contents; }
+  #panelChord.c3 .ear-play-row > .ear-start, #panelChord.c3 .ear-play-row > .ear-replay { grid-column: 2; grid-row: 2; justify-self: center; align-self: center; }
+  #panelChord.c3 .ear-play-row > .ear-c-side { display: flex; flex-direction: row; gap: 6px; grid-row: 3; align-self: center; }
+  #panelChord.c3 .ear-play-row > .ear-c-side:first-child { grid-column: 2; justify-self: end; }
+  #panelChord.c3 .ear-play-row > .ear-c-side:last-child { grid-column: 3; justify-self: start; }
+  #panelChord.c3 .ear-c-side .btn { grid-column: auto; grid-row: auto; justify-self: auto; padding: 3px 8px; font-size: 12px; }
+  #panelChord.c3 .ear-c-staff, #panelChord.c3 .ear-c3-sheet { grid-column: 3; grid-row: 2; align-self: center; }
+  #panelChord.c3 .answer, #panelChord.c3 .ear-actions { grid-row: 2 / 4; }
+  #panelChord.c3 .keyboard.ear-c-kb { grid-row: 4; }
+}
+/* ③④: 버튼 줄이 ▶ · 악보 밑 전체를 씀 — 왼쪽 묶음을 ▶ 밑에만 두면 ▶ 칸이 넓어져 키패드가 좁아져서.
+   오른쪽 묶음은 ③④에서 [▶ 스케일] 하나뿐이라 같은 칸의 오른쪽 끝에 둬도 왼쪽 묶음과 겹치지 않음 */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 741px) {
+  #panelChord.c3 .ear-play-row > .ear-c-side:first-child { grid-column: 2 / 4; justify-self: start; }
+  #panelChord.c3 .ear-play-row > .ear-c-side:last-child { grid-column: 2 / 4; justify-self: end; }
+}
+/* ①② 큰보표: 밑에 버튼 줄이 생긴 만큼 낮춤 — 큰보표 + 버튼 줄 ≈ 입력칸 + 키패드 높이 (2026-12-04, 예전 168 · 150 · 132 → 140 · 122 · 100) */
+@media (orientation: landscape) and (max-height: 520px) { #panelChord:not(.c3) .ear-c-staff svg { height: 140px; } }
+@media (orientation: landscape) and (max-height: 380px) { #panelChord:not(.c3) .ear-c-staff svg { height: 122px; } }
+@media (orientation: landscape) and (max-height: 340px) { #panelChord:not(.c3) .ear-c-staff svg { height: 100px; } }

@@ -4,6 +4,10 @@
    색은 base.css의 토큰만 씀 (다크 모드 자동). */
 
 .ear { display: flex; flex-direction: column; gap: 14px; }
+/* 폰에서 버튼을 빠르게 두 번 눌러도 화면이 확대되지 않게 (2026-12-04) — 버튼 · 버튼이 모인 줄(사이 틈을 눌러도) · 고르기 칸.
+   manipulation은 두 번 눌러 확대만 막고 두 손가락 확대 · 스크롤은 그대로. 이 페이지에만 불러오는 파일이라 이 페이지만 */
+button, select, label, .chip, .ear-c3-cell,
+.ear-actions, .ear-play-row, .answer-row, .keypad, .ear-durs, .ear-dur-row, .ear-accs, .ear-tools, .ear-levels, .ear-tracks { touch-action: manipulation; }
 
 /* ---------- 갈래 전환 [단음 | 코드] (코드 초견 탭과 같은 모양) ---------- */
 .ear-tracks { display: flex; gap: 4px; padding: 4px; background: var(--sunken); border-radius: 12px; width: max-content; max-width: 100%; }
