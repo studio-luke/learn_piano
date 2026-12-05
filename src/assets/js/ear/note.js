@@ -116,7 +116,8 @@ export function renderNoteButtons() {
   const lv = dictation() ? "earN3" : melodic() ? "earN2" : "earN1";
   // 문제를 푸는 동안(재생 중이 아닐 때)은 입력을 이끄는 짧은 질문 (2026-12-04): ① "이 음은 무엇일까요?", ②③ "다음에 올 음을 건반으로 입력해주세요."
   // (③은 2026-11-25부터 비워 두었으나 — 폰 세로 공간 — 줄 높이는 남겨 두었으므로 한 줄 문구는 그대로 들어감)
-  const ask = lv === "earN1" ? "earAskNote" : "earAskNoteNext";
+  // ③ 리듬만이면 건반이 아니라 음표·쉼표 버튼으로 길이를 고르므로 "다음에 올 음(혹은 쉼표)의 박자를 입력해주세요." (2026-12-05)
+  const ask = lv === "earN1" ? "earAskNote" : lv === "earN3" && N.write === "rhythm" ? "earAskRhythmNext" : "earAskNoteNext";
   $("earHintText").textContent = V.refText || (!started ? t(atonal() ? "earN3IntroAtonal" : lv + "Intro") : t(ask));
   $("btnSkip").hidden = !V.refSkip;
   setHintWidth(lv);
@@ -204,7 +205,8 @@ export function pick(m, spelled) {
   if (V.refText) return;   // 기준을 들려주는 중에는 입력 안 받음 (건반·오선지가 회색)
   if (dictation()) {
     // 단음 ③: 고른 길이(+점)로 다음 자리에 — 음높이만 받아쓸 때는 길이를 보지 않으니 정답 길이 그대로
-    if (N.write === "rhythm") return;   // 리듬만: 건반은 꺼져 있음 (키보드·MIDI도 받지 않음)
+    // 리듬만: 건반은 꺼져 있음 (키보드·MIDI도 받지 않음) — 누르면 출제 설정을 바꾸라는 안내 (2026-12-05)
+    if (N.write === "rhythm") { toast(t("earN3RhythmOnly")); return; }
     if (m < LOW || m > HIGH) { playPicked(m); toast(t("earOutOfRange")); return; }
     playPicked(m);
     if (N.phase !== "ask") return;
@@ -255,6 +257,8 @@ export function pick(m, spelled) {
 }
 
 initKeys(LOW, HIGH, m => pick(m));
+// 단음 ③ 리듬만: 화면 건반은 회색으로 꺼져 클릭이 건반 상자로 옴 → 안내만 (2026-12-05 — ear.css .ear-kb.disabled)
+$("keyboard").addEventListener("click", () => { if ($("keyboard").classList.contains("disabled")) toast(t("earN3RhythmOnly")); });
 initStaff(({ l, oct }) => {
   if (!IS_PC) return;   // 폰·태블릿: 오선지를 눌러 고르기 없음 — 줄·칸을 정확히 누르기 어려워서, 건반으로만 (2026-11-25)
   // 끝난 문제(맞힘·정답 확인)에서는 오선지를 눌러도 아무것도 안 함 — 소리도 없음 (2026-11-24, 건반은 지금처럼 소리)

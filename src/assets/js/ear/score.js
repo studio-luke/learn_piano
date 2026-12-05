@@ -46,6 +46,12 @@ function ellipse(cx, cy, rx, ry, deg, steps = 24) {
   return "M" + pts.join("L") + "Z";
 }
 const solidHead = (x, y) => ellipse(x, y, 5.8, 4.2, -20);
+/** X 머리 (선으로 그림 — ear.css .st-xhead), circled면 둘레에 동그라미 */
+const xHead = (x, y, circled) => {
+  const r = 4.6, c = 6.4;
+  return `M${x - r},${y - r}L${x + r},${y + r}M${x - r},${y + r}L${x + r},${y - r}`
+    + (circled ? `M${x + c},${y}A${c},${c} 0 1,1 ${x - c},${y}A${c},${c} 0 1,1 ${x + c},${y}` : "");
+};
 const hollowHead = (x, y) => ellipse(x, y, 5.8, 4.2, -20) + ellipse(x, y, 4.2, 2, -20);   // 2분음표 (evenodd로 가운데 비움)
 
 // 쉼표 도형 (가운데 = 가운데 줄 높이, 오선 간격 10 기준)
@@ -58,7 +64,8 @@ const REST_PATH = {
 /**
  * 악보 그리기.
  * @param el      그릴 상자 (안을 SVG로 채움)
- * @param tokens  [{ pos, dur, rest, note?: {l,a,oct}, cls? }] — rhythm.js makeDictation 모양. note가 없는 음표는 가운데 줄(B4)에 (리듬만 보여 줄 때)
+ * @param tokens  [{ pos, dur, rest, note?: {l,a,oct}, cls?, xhead? }] — rhythm.js makeDictation 모양. note가 없는 음표는 가운데 줄(B4)에 (리듬만 보여 줄 때),
+ *                xhead면 머리를 X 모양으로
  * @param opt     { bars, sig: theory.js signature(), perLine: 한 줄 마디 수, cursor: 입력 자리(문제 처음부터 16분 단위, 없으면 null),
  *                  ghost: 마우스를 올린 자리의 흐린 음표 { pos, dur, step, a? } (없으면 null — a가 없으면 조표대로, 빔 없이 혼자),
  *                  solved: 끝까지 다 맞혔는지 — 오선·마디줄·음자리표·조표·박자표까지 모두 초록으로,
@@ -150,7 +157,9 @@ function barSVG(list, headX, sig, line) {
       s += `<path class="st-acc ${cls}" transform="translate(${x - 14},${y})" d="${d}"/>`;
     }
     // 머리
-    s += t.dur >= 8 ? `<path class="st-head ${cls}" fill-rule="evenodd" d="${hollowHead(x, y)}"/>` : `<path class="st-head ${cls}" d="${solidHead(x, y)}"/>`;
+    // t.xhead: 음높이 없이 리듬만 보여 주는 음표는 X 머리(2분·온음표는 동그라미 안의 X) — 음높이를 알려 주는 것처럼 보이지 않게 (2026-12-05)
+    if (t.xhead) s += `<path class="st-xhead ${cls}" d="${xHead(x, y, t.dur >= 8)}"/>`;
+    else s += t.dur >= 8 ? `<path class="st-head ${cls}" fill-rule="evenodd" d="${hollowHead(x, y)}"/>` : `<path class="st-head ${cls}" d="${solidHead(x, y)}"/>`;
     // 점 (점4분 6 · 점8분 3): 머리 오른쪽, 줄 위의 음이면 바로 위 칸으로
     if (t.dur === 6 || t.dur === 3) s += `<circle class="st-dot ${cls}" cx="${x + 10}" cy="${step % 2 === 0 ? y - HALF : y}" r="1.7"/>`;
     // 기둥·꼬리 (빔 묶음은 아래에서 한꺼번에)

@@ -176,6 +176,10 @@ button, select, label, .chip, .ear-c3-cell,
 .ear-dot { font-family: var(--font-body); font-size: 30px; font-weight: 900; line-height: 1; padding: 8px 0 0; }   /* 점: 굵은 "." 크게, 가운데보다 조금 아래(글자 기준선 근처 — 점으로 보이게) (2026-11-24) */
 .ear-dur[aria-pressed="true"], .ear-dot[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .ear-rest:active { background: var(--sunken); }
+/* 리듬만 받아쓸 때: 건반 대신 이 버튼들로 입력하므로 테두리·바탕을 포인트색으로 (2026-12-05) */
+.ear-durs.rhythm .ear-dur, .ear-durs.rhythm .ear-rest { border: 2px solid var(--accent); background: var(--accent-soft); }
+.ear-durs.rhythm .ear-dur:active, .ear-durs.rhythm .ear-rest:active { background: var(--accent); color: var(--accent-ink); }
+@media (hover: hover) { .ear-durs.rhythm .ear-dur:hover, .ear-durs.rhythm .ear-rest:hover { background: color-mix(in srgb, var(--accent) 30%, var(--surface)); } }
 .ear-durs.locked { filter: grayscale(1); opacity: 0.4; pointer-events: none; }
 
 /* ---------- 단음 ③ 카운트인 글자 ("Ready" "Start") ----------
@@ -187,8 +191,9 @@ button, select, label, .chip, .ear-c3-cell,
 .ear-count.go { color: var(--ok); }
 .ear-score[hidden], .ear-staff-wrap[hidden], .ear-staff[hidden], .ear-kb[hidden] { display: none; }
 /* 단음 ③ 리듬만: 건반·임시표를 회색으로 꺼 둠 (잠금과 같은 모양, 따로 켜고 꺼서 잠금이 풀려도 그대로) */
-.ear-kb.disabled { pointer-events: none; }
-.ear-kb.disabled .key { filter: grayscale(1) brightness(0.55); }
+.ear-kb.disabled .key { filter: grayscale(1) brightness(0.55); pointer-events: none; }
+/* 건반만 막고 상자는 클릭을 받음 → 눌렀을 때 "리듬만 받아쓰는 모드예요" 안내 (2026-12-05, note.js) */
+.ear-kb.disabled { cursor: not-allowed; }
 .ear-accs.disabled { filter: grayscale(1); opacity: 0.4; pointer-events: none; }
 
 /* ---------- 단음 ③ 리듬 악보 (ear/score.js) — 높이 = 줄 수 × 한 줄 ---------- */
@@ -199,6 +204,9 @@ button, select, label, .chip, .ear-c3-cell,
 .ear-score .st-bar-end, .ear-score .st-head, .ear-score .st-acc, .ear-score .st-beam, .ear-score .st-flag, .ear-score .st-rest, .ear-score .st-dot { fill: currentColor; }
 .ear-score .st-clef { font-family: "Noto Music", "Bravura Text", "Apple Symbols", "Segoe UI Symbol", serif; font-size: 40px; fill: currentColor; }
 .ear-score .st-time { font-family: var(--font-display); font-size: 22px; font-weight: 700; fill: currentColor; }
+/* X 머리(음높이만 받아쓸 때 아직 안 맞힌 음표, 2026-12-05): 선으로만 — 색은 아래 .rhy·.ref 등이 stroke로 바꿈 */
+.ear-score .st-xhead { stroke: currentColor; }
+.ear-score path.st-xhead { fill: none; stroke-width: 1.6; stroke-linecap: round; }
 .ear-score .good { fill: var(--ok); stroke: var(--ok); }
 .ear-score svg.solved { color: var(--ok); }
 /* 폰: 마지막 줄 아래 낮은 음(B3~F3)은 그림 밖으로 삐져나와 그림 (score.js compact) — 맞음/틀림 안내 상자보다 위에 */
@@ -209,7 +217,8 @@ button, select, label, .chip, .ear-c3-cell,
 .ear-score .ref { fill: var(--ref); stroke: var(--ref); }
 .ear-score .ghost { fill: var(--muted); stroke: var(--muted); opacity: 0.5; }   /* 마우스를 올린 자리의 흐린 음표 */
 .ear-score svg { cursor: pointer; touch-action: manipulation; }
-.ear-score .hint { fill: var(--muted); stroke: var(--muted); opacity: 0.55; }   /* 음높이만 받아쓸 때 보여 주는 리듬 (음높이는 없음) */
+.ear-score .rhy { fill: var(--muted); stroke: var(--muted); opacity: 0.55; }   /* 음높이만 받아쓸 때 보여 주는 리듬 (음높이는 없음)
+   — 2026-12-05 이름을 hint에서 바꿈: practice.css .hint:empty { display: none }에 걸려 SVG 음표가 안 보였음 */
 .ear-score .st-q { font-size: 22px; font-weight: 700; fill: var(--muted); }   /* 지금 맞힐 칸 "?" (2026-12-04) */
 .ear-score .st-q.ref { fill: var(--ref); }
 .ear-score .cur { opacity: 0; }   /* 음높이만: 지금 칸의 흐린 음표는 "?"가 대신 */

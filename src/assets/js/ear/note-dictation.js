@@ -12,7 +12,7 @@ import { listenFrom } from "./note-sound.js";
 import { octHint, pick, playPicked, renderDebug, renderNoteButtons, setAcc, setFeedback } from "./note.js";
 /**
  * 단음 ③ 악보 그리기 — 지금까지 맞힌 것(초록)만 보여 주고, 다음 자리에 세로선과 방금 틀린 입력(빨강).
- *   음높이만 받아쓸 때는 리듬을 처음부터 보여 줌(아직 안 맞힌 음표는 음높이 없이 흐리게), 리듬만이면 음표는 음높이 없이(가운데 줄).
+ *   음높이만 받아쓸 때는 리듬을 처음부터 보여 줌(아직 안 맞힌 음표는 음높이 없이 흐린 X 머리로 — 2026-12-05), 리듬만이면 음표는 음높이 없이(가운데 줄).
  *   문제가 끝나면(다 맞힘·정답 확인) 전부. 지금 울리는 토큰은 파랗게
  */
 export function drawScore() {
@@ -28,7 +28,8 @@ export function drawScore() {
     // 음높이만: 아직 안 맞힌 칸은 흐리게, 지금 칸에 틀린 입력이 있으면 그것으로 (2026-12-04 — 예전엔 흐린 음표와 함께 넣어서
     // 같은 자리 토큰이 둘이 되어 틀린 입력이 마디 끝에 그려졌음)
     // 지금 칸의 흐린 음표는 "?"로 가림 (2026-12-04 — ear.css .ear-score .cur)
-    else if (N.write === "pitch") toks.push(tryHere && i === N.dAns ? N.dTry : { ...x, note: undefined, cls: (ref || (x.rest ? "" : "hint")) + (i === N.dAns ? " cur" : "") });
+    // 지금 칸을 울리는 동안에는 "?" 대신 음표(파랗게)를 보였다가 지나가면 다시 "?" (2026-12-05)
+    else if (N.write === "pitch") toks.push(tryHere && i === N.dAns ? N.dTry : { ...x, note: undefined, xhead: true, cls: (ref || (x.rest ? "" : "rhy")) + (i === N.dAns && !ref ? " cur" : "") });
   });
   if (N.dTry && !done && !tryHere) toks.push(N.dTry);
   const perLine = scorePerLine();
@@ -38,7 +39,9 @@ export function drawScore() {
     ? { pos: cursor, dur: ghostDur(), step: V.scoreGhost, a: V.acc === "key" ? null : V.acc } : null;
   const solved = done && N.dAns >= N.dict.length && !N.gave.size;   // 정답 확인 · [정답(1개)] 없이 끝까지 맞힘
   // "?": 지금 맞힐 칸 — 틀린 입력이 그 자리에 있으면 안 그림, 울리는 중이면 파랗게
-  const qmark = cursor !== null && !N.dTry && (N.playTok === N.dAns ? "ref" : true);
+  //   음높이만 받아쓸 때는 울리는 동안 "?"를 숨기고 그 칸의 음표를 보임 (위 toks — 2026-12-05)
+  const playingCur = N.playTok === N.dAns;
+  const qmark = cursor !== null && !N.dTry && !(playingCur && N.write === "pitch") && (playingCur ? "ref" : true);
   renderScore($("earScore"), toks, { bars: N.dictBars, sig: signature(key()), perLine, cursor, ghost, solved, compact: !IS_PC, qmark });
 }
 export const scorePerLine = () => (window.innerWidth < 600 ? 1 : 2);   // 폰은 한 줄에 1마디
@@ -209,6 +212,7 @@ export function submitToken(input) {
 export function applyWriteMode() {
   const rhythmOnly = dictation() && N.write === "rhythm";
   $("earDurs").hidden = !dictation() || N.write === "pitch";
+  $("earDurs").classList.toggle("rhythm", rhythmOnly);   // 리듬만: 음표·쉼표 버튼이 곧 입력이라 눈에 띄게 (ear.css .ear-durs.rhythm)
   $("keyboard").classList.toggle("disabled", rhythmOnly);
   document.querySelector(".ear-accs").classList.toggle("disabled", rhythmOnly);
   renderDurs();
