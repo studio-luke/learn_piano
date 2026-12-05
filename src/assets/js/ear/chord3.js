@@ -125,16 +125,16 @@ function focusBlank() {
  * 진행 소리 (at초부터): 카운트인(countIn이면) → fromBeat박부터 코드마다 박대로. 메트로놈을 켜면 그 동안 박마다 클릭(마디 첫 박은 강하게)
  * @returns { notes, len(초), start(진행이 시작되는 초), beat(한 박 초) }
  */
-export function progNotes(at = 0, countIn = true, fromBeat = 0) {
-  const s = h.S2(), beat = 60 / s.c3bpm, total = totalBeats();
+export function progNotes(at = 0, countIn = true, fromBeat = 0, toBeat = null) {
+  const s = h.S2(), beat = 60 / s.c3bpm, total = toBeat ?? totalBeats();   // toBeat: 그 박에서 끝냄 (칸을 눌러 그 코드만 — 2026-12-05)
   const notes = [];
   if (countIn) for (let b = 0; b < COUNT_IN; b++) notes.push({ click: true, accent: b === 0, at: at + b * beat });
   const t0 = at + (countIn ? COUNT_IN * beat : 0);
   if (s.c3metro) for (let b = fromBeat; b < total; b++) notes.push({ click: true, accent: b % 4 === 0, at: t0 + (b - fromBeat) * beat });
   let pos = 0;
   P.chords.forEach((c, i) => {
-    const end = pos + c.beats, last = i === P.chords.length - 1;
-    if (end > fromBeat) {   // 그 박이 이 코드 중간이면 남은 박만
+    const end = pos + c.beats, last = end >= total;
+    if (end > fromBeat && pos < total) {   // 그 박이 이 코드 중간이면 남은 박만
       const from = Math.max(pos, fromBeat);
       notes.push(...h.chordAt(c.q.bass.midi, c.q.upper.map(n => n.midi), t0 + (from - fromBeat) * beat, (end - from) * beat + (last ? LAST_RING : 0.05)));
     }
@@ -143,17 +143,17 @@ export function progNotes(at = 0, countIn = true, fromBeat = 0) {
   return { notes, len: t0 - at + (total - fromBeat) * beat + LAST_RING, start: t0, beat };
 }
 
-/** 큰 ▶ · Space: 진행 전체 (카운트인부터) — countIn이 거짓이면 바로. fromBeat: ④ 누른 칸의 첫 박 */
-export function playAll(countIn = true, fromBeat = 0) {
+/** 큰 ▶ · Space: 진행 전체 (카운트인부터) — countIn이 거짓이면 바로. fromBeat ~ toBeat: 누른 칸의 코드만 (③④) */
+export function playAll(countIn = true, fromBeat = 0, toBeat = null) {
   if (!P.chords.length || h.C.intro) return;
-  const p = progNotes(0, countIn, fromBeat);
+  const p = progNotes(0, countIn, fromBeat, toBeat);
   h.playQ(p.notes, p.len);   // 울리는 동안 큰 ▶는 ■ (chord1.js)
-  follow(p.start, p.beat, fromBeat);
+  follow(p.start, p.beat, fromBeat, toBeat);
 }
 
 /** ③④ 재생 중 지금 박 따라가기 (소리가 바뀌면 — chord1.js seq — 멈춤). start = 지금부터 진행이 시작되는 초 */
-export function follow(start, beat, fromBeat) {
-  const my = h.seq(), t0 = performance.now() + start * 1000, total = totalBeats();
+export function follow(start, beat, fromBeat, toBeat = null) {
+  const my = h.seq(), t0 = performance.now() + start * 1000, total = toBeat ?? totalBeats();
   const step = () => {
     if (h.seq() !== my) { P.playAt = -1; drawPlay(); return; }
     const b = fromBeat + Math.floor((performance.now() - t0) / (beat * 1000));
@@ -237,11 +237,13 @@ function showRow(cell) {
 }
 /** 코드 i가 시작하는 박 */
 const beatOf = i => P.chords.slice(0, i).reduce((a, c) => a + c.beats, 0);
-/** ③④ 칸을 누르면 그 코드부터 바로(카운트인 없이) 재생 — 재생 중이어도 그 자리에서 다시 (2026-12-04, 재생 막대 대신) */
+/** ③④ 칸을 누르면 그 코드만 바로(카운트인 없이) 재생 — 재생 중이어도 그 자리에서 다시
+ *  (2026-12-04 그 코드부터 끝까지 → 2026-12-05 그 코드만) */
 function initCellPlay() {
   $("earC3Sheet").addEventListener("click", e => {
     const cell = e.target.closest("[data-chord]");
     if (!cell || !P.chords.length || h.C.intro) return;
-    playAll(false, beatOf(+cell.dataset.chord));
+    const i = +cell.dataset.chord;
+    playAll(false, beatOf(i), beatOf(i) + P.chords[i].beats);
   });
 }

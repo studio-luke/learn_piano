@@ -40,12 +40,13 @@ export const tonicNotes = at => ({ notes: [{ m: scaleMidis(key())[0], at, dur: T
  * qAt = 잠금을 풀 시각 = 마지막 음이 시작될 때(①은 문제 음, ②는 멜로디의 마지막 음 — 2026-11-24), shown = 건반을 칠하고 악보에 보여 줄 앞 음들(② 앞 3음, 순서 번호 idx),
  * marks = "?"가 나타날 시각들(② 숨은 음마다 — 그 음이 울리기 시작할 때)
  * from = 단음 ②·③에서 악보의 그 자리(②는 음 순서, ③은 토큰 순서)부터 들려줄 때 (2026-12-04 — 악보를 눌러 그 자리부터 재생)
+ * only = from 자리 하나만 (2026-12-05 — 악보를 누르면 그 뒤로 쭉이 아니라 누른 음만)
  */
-export function questionNotes(at, from = null) {
-  if (dictation()) return dictationNotes(at, from);
+export function questionNotes(at, from = null, only = false) {
+  if (dictation()) return dictationNotes(at, from, only);
   if (!melodic()) return { notes: [{ m: N.q.midi, at, dur: Q_DUR, vel: 0.55 }], end: at + Q_DUR, qAt: at, shown: [], marks: [], slots: [] };
   const step = melStep(), last = N.melody.length - 1, f = from ?? 0;
-  const notes = N.melody.slice(f).map((n, k) => ({ m: n.midi, at: at + k * step, dur: f + k === last ? Q_DUR : step + 0.05, vel: 0.55, i: f + k }));
+  const notes = N.melody.slice(f, only ? f + 1 : undefined).map((n, k) => ({ m: n.midi, at: at + k * step, dur: only || f + k === last ? Q_DUR : step + 0.05, vel: 0.55, i: f + k }));
   const end = notes[notes.length - 1].at;
   return {
     notes, end: end + Q_DUR, qAt: end,   // 잠금은 마지막 음이 울리기 시작할 때 풀림 (맞힐 음이 2개여도 끝까지 듣게)
@@ -60,7 +61,7 @@ export function questionNotes(at, from = null) {
  * 음은 표기된 길이만큼만 울리고(조금 짧게 — 다음 음과 이어 붙지 않게) 쉼표에서는 소리가 없음.
  * count = 카운트인 글자를 바꿀 시각들, plays = 악보에서 파랗게 칠할 토큰과 시각, qAt = 마지막 음이 시작될 때(잠금을 풂)
  */
-export function dictationNotes(at, from = null) {
+export function dictationNotes(at, from = null, only = false) {
   const beat = 60 / S.bpm, u = beat / 4;   // 박 길이·16분 길이(초)
   // 악보를 눌러 그 자리부터 들을 때(from)는 카운트인 없이 바로 — m0은 문제 처음(0박)이 있었을 시각 (2026-12-04)
   const p0 = from === null ? 0 : N.dict[from].pos;
@@ -68,11 +69,12 @@ export function dictationNotes(at, from = null) {
   const notes = from === null ? [{ click: true, accent: false, at }, { click: true, accent: false, at: at + beat }] : [];
   // 마디 수는 지금 문제의 것 (출제 설정을 바꿔도 지금 문제는 그대로 — 2026-11-24 버그: 2마디 문제에서 1마디로 바꾸면 메트로놈이 1마디만)
   const bars = N.dictBars;
-  for (let b = Math.ceil(p0 / 4); b < bars * 4; b++) notes.push({ click: true, accent: b % 4 === 0, at: m0 + b * beat });
+  // 음 하나만 들을 때(only)는 메트로놈 없이 그 음만
+  if (!only) for (let b = Math.ceil(p0 / 4); b < bars * 4; b++) notes.push({ click: true, accent: b % 4 === 0, at: m0 + b * beat });
   const plays = [];
   let lastAt = at;
   N.dict.forEach((x, i) => {
-    if (i < (from ?? 0)) return;
+    if (i < (from ?? 0) || (only && i !== from)) return;
     const t0 = m0 + x.pos * u, len = x.dur * u;
     plays.push({ at: t0, off: t0 + len, idx: i });
     if (x.rest) return;
@@ -80,7 +82,7 @@ export function dictationNotes(at, from = null) {
     lastAt = t0;
   });
   return {
-    notes, end: m0 + bars * 4 * beat, qAt: lastAt, shown: [], marks: [], slots: [],
+    notes, end: only ? plays[0].off : m0 + bars * 4 * beat, qAt: lastAt, shown: [], marks: [], slots: [],
     count: from === null ? [{ at, text: "Ready" }, { at: at + beat, text: "Start" }, { at: m0, text: "" }] : [], plays,
   };
 }
@@ -108,7 +110,7 @@ export function stopListening() {
 
 /**
  * 순서대로 들려주기.
- * @param parts     [{ kind: "scale" | "tonic" | "question", from? }] — 사이에 GAP초 쉼 (from: questionNotes 참고)
+ * @param parts     [{ kind: "scale" | "tonic" | "question", from?, only? }] — 사이에 GAP초 쉼 (from · only: questionNotes 참고)
  * @param required  필수 재생인지 — 그러면 스케일·기준음 동안 잠금 + 그 문구, 문제 음이 시작되면 풀림
  */
 export function listen(parts, required = false) {
@@ -123,7 +125,7 @@ export function listen(parts, required = false) {
   const slotPlays = [];   // 단음 ②: 악보에서 파랗게 칠할 자리와 시각 [{ at, off, slot }]
   const counts = [], tokPlays = [];   // 단음 ③: 카운트인 글자, 악보에서 칠할 토큰
   for (const [pi, p] of parts.entries()) {
-    const seg = p.kind === "scale" ? scaleNotes(at) : p.kind === "tonic" ? tonicNotes(at) : questionNotes(at, p.from ?? null);
+    const seg = p.kind === "scale" ? scaleNotes(at) : p.kind === "tonic" ? tonicNotes(at) : questionNotes(at, p.from ?? null, !!p.only);
     notes.push(...seg.notes);
     if (p.kind === "question") {
       dots.push(...seg.shown);
@@ -206,9 +208,10 @@ export function toggleReplay() {
   listen([{ kind: "question" }]);
   setReplaying(true);
 }
-/** 악보에서 누른 자리부터 다시 듣기 (단음 ②: 음 순서, ③: 토큰 순서) — 큰 ▶는 ■로 (2026-12-04) */
+/** 악보에서 누른 자리의 음 하나만 듣기 (단음 ②: 음 순서, ③: 토큰 순서) — 큰 ▶는 ■로
+ *  (2026-12-04 그 자리부터 끝까지 → 2026-12-05 누른 음만, 쉼표 칸이면 소리 없이 그 길이만큼 파랗게) */
 export function listenFrom(from) {
-  listen([{ kind: "question", from }]);
+  listen([{ kind: "question", from, only: true }]);
   setReplaying(true);
 }
 /** 들려주는 동안(스케일·기준음·문제 모두) 악기 고르기를 끔 — 도중에 바꾸면 소리가 섞여서 (2026-11-24) */

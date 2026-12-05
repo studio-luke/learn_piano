@@ -44,7 +44,7 @@ let onPick = () => {};
 /**
  * 악보 만들기와 입력 연결 (한 번).
  * @param pick({ l, oct })  줄·칸을 눌렀을 때 — 변화표는 페이지가 붙임
- * @param slotTap  { can(slot, mouse), play(slot) } — 음표 자리를 눌러 그 자리부터 듣기 (단음 ②, 2026-12-04).
+ * @param slotTap  { can(slot, mouse), play(slot) } — 음표 자리를 눌러 그 음만 듣기 (단음 ②, 2026-12-04 — 2026-12-05부터 그 뒤로 쭉이 아니라 그 음만).
  *                 can이 true인 자리는 고르기 대신 재생, 마우스를 올려도 흐린 음표 대신 손가락 모양
  */
 export function initStaff(pick, slotTap = null) {

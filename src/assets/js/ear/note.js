@@ -270,7 +270,7 @@ initStaff(({ l, oct }) => {
   if (m < LOW - 1 || m > HIGH + 1) return;   // F3 아래 F♭3 등 건반 밖 (반음까지만 허용)
   pick(m, note);
 }, {
-  // 단음 ②: 음표 자리를 누르면 그 음부터 멜로디를 다시 들려줌 (2026-12-04)
+  // 단음 ②: 음표 자리를 누르면 그 음만 들려줌 (2026-12-04 그 음부터 멜로디 → 2026-12-05 그 음만)
   // 문제를 푸는 중에는 지금 맞힐 자리까지만 — 컴퓨터는 이미 보이는 음(지금 자리는 고르기), 폰은 지금 자리("?")까지. 끝난 문제는 모든 자리
   can(slot, mouse) {
     if (!melodic() || !N.melody || N.phase === "idle" || V.refText || slot >= N.revealed) return false;
