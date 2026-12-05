@@ -147,7 +147,7 @@ function playMine() {
   if (!C.q || !C.wrong || C.intro) return;
   const a = answerNow();
   if (a.notRelated) return;   // Related II 자리가 아니라 들려줄 코드가 없음
-  const r = a.error ? a : keyed() ? readAnswer(a.text, key2()) : judgeChord(a.text, C.q, { tenOmit: S.tens && S.tenOmit });
+  const r = a.error ? a : keyed() ? readAnswer(a.text, key2()) : judgeChord(a.text, C.q, opt1());
   if (r.error) { toast(t(ERR_KEY[r.error]), 2000); return; }
   // 7alt는 문제의 텐션에 맞춰 바꾼 alt 텐션으로 들려줌 (diatonic.js altPlayTens, 2026-12-02)
   const chord = r.chord.alt ? { ...r.chord, alt: false, tens: altPlayTens(C.q.tens) } : r.chord;
@@ -327,6 +327,9 @@ function skipIntro() {
   playQuestion();
 }
 
+/** 코드 ①의 채점 설정 (채점 · 내 답 듣기가 같이 씀) */
+const opt1 = () => ({ tenOmit: S.tens && S.tenOmit });
+
 function submit() {
   if (C.phase !== "ask" || C.intro) return;
   const a = answerNow();
@@ -336,7 +339,8 @@ function submit() {
     render();
     return;
   }
-  const r = a.error ? a : keyed() ? judgeNow(a.text) : judgeChord(a.text, C.q);
+  // 코드 ①: "텐션을 입력하지 않아도 정답 인정"을 채점에도 넘김 (2026-12-05 — 전에는 내 답 듣기에만 넘겨서 텐션을 빼면 오답이었음)
+  const r = a.error ? a : keyed() ? judgeNow(a.text) : judgeChord(a.text, C.q, opt1());
   if (r.error) {
     setFeedback("info", esc(t(ERR_KEY[r.error])));
     return;   // 시도로 치지 않음

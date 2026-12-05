@@ -218,6 +218,19 @@ test("ear chords: judging with tensions — the tension must be written; hear-my
   assert.ok(v3.upper.at(-1) > up.at(-1) && mod12(v3.upper.at(-1) - q.rootPc) === 9);
 });
 
+// 텐션 생략 인정 (2026-12-05 — 코드 ①의 [제출]이 이 설정을 넘기지 않아 텐션을 빼면 오답이었음): 쓴 텐션이 모두 맞으면 빠진 것은 괜찮음
+test("ear chords: judging with tenOmit — leaving tensions out is right, a wrong tension is still wrong", () => {
+  for (let i = 0; i < 40; i++) {
+    const q = C.makeChord({ types: ["dom7", "m7", "M7"], inv: true, tens: true, tenMax: 2 }, Math.random);
+    if (!q.tens.length || q.slash) continue;
+    const head = { dom7: "7", m7: "m7", M7: "M7" }[q.type];
+    assert.ok(C.judgeChord(head, q, { tenOmit: true }).correct, q.name);
+    assert.strictEqual(C.judgeChord(head, q).correct, false, q.name);
+    assert.ok(C.judgeChord(`${head}(${E.tenText(q.tens[0])})`, q, { tenOmit: true }).correct, q.name);   // 텐션 하나만 써도
+    assert.strictEqual(C.judgeChord(head + "(13)", { ...q }, { tenOmit: true }).correct, q.tens.includes("13"), q.name);
+  }
+});
+
 // 유명한 보이싱 (2026-11-26): 텐션 + 자리바꿈 허용에서 일정 비율, 텐션은 모양이 정함, 답은 그 텐션까지
 test("ear chords: famous voicings appear with tensions and inversions, spelled as the shape says", () => {
   const seen = new Map();   // 코드 종류 → 나온 모양 묶음
