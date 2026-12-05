@@ -44,30 +44,51 @@ let onPick = () => {};
 /**
  * 악보 만들기와 입력 연결 (한 번).
  * @param pick({ l, oct })  줄·칸을 눌렀을 때 — 변화표는 페이지가 붙임
+ * @param slotTap  { can(slot, mouse), play(slot) } — 음표 자리를 눌러 그 자리부터 듣기 (단음 ②, 2026-12-04).
+ *                 can이 true인 자리는 고르기 대신 재생, 마우스를 올려도 흐린 음표 대신 손가락 모양
  */
-export function initStaff(pick) {
+export function initStaff(pick, slotTap = null) {
   onPick = pick;
   const box = $("earStaff");
-  const toStep = e => {
+  const svgPoint = e => {
     const svg = box.querySelector("svg");
     const ctm = svg && svg.getScreenCTM();
-    if (!ctm) return null;
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+    return ctm ? new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse()) : null;
+  };
+  const toStep = e => {
+    const p = svgPoint(e);
+    if (!p) return null;
     if (p.x < SIG_X - 6) return null;   // 음자리표 위는 고르지 않음
     const s = stepOfY(p.y);
     return s >= STEP_LOW - 1 && s <= STEP_HIGH + 1 ? Math.min(STEP_HIGH, Math.max(STEP_LOW, s)) : null;
   };
+  // 누른 x에 가장 가까운 음표 자리 (자리 사이 간격의 절반 안, 없으면 -1)
+  const toSlot = e => {
+    const p = svgPoint(e);
+    if (!p) return -1;
+    const i = Math.round((p.x - FIRST_X) / GAP);
+    return i >= 0 && i < slots && Math.abs(p.x - xOf(i)) <= GAP / 2 ? i : -1;
+  };
+  const playable = (e, mouse) => {
+    if (!slotTap) return -1;
+    const i = toSlot(e);
+    return i >= 0 && slotTap.can(i, mouse) ? i : -1;
+  };
   box.addEventListener("pointermove", e => {
     if (e.pointerType !== "mouse") return;
-    const s = toStep(e);
+    const play = playable(e, true) >= 0;
+    box.classList.toggle("can-play", play);
+    const s = play ? null : toStep(e);
     if (s !== ghost) { ghost = s; draw(); }
   });
-  box.addEventListener("pointerleave", () => { if (ghost !== null) { ghost = null; draw(); } });
+  box.addEventListener("pointerleave", () => { box.classList.remove("can-play"); if (ghost !== null) { ghost = null; draw(); } });
   // 누르기: 마우스는 누르는 순간, 터치는 손을 뗄 때(10px 넘게 움직이면 스크롤) — 건반과 같은 규칙
   let touch = null;
   box.addEventListener("pointerdown", e => {
     if (e.pointerType === "mouse") {
       if (e.button !== 0) return;
+      const i = playable(e, true);
+      if (i >= 0) { e.preventDefault(); slotTap.play(i); return; }
       const s = toStep(e);
       if (s !== null) { e.preventDefault(); onPick({ l: s % 7, oct: Math.floor(s / 7) }); }
     } else touch = { x: e.clientX, y: e.clientY, e };
@@ -76,6 +97,8 @@ export function initStaff(pick) {
   box.addEventListener("pointerup", e => {
     if (!touch || e.pointerType === "mouse") return;
     touch = null;
+    const i = playable(e, false);
+    if (i >= 0) { slotTap.play(i); return; }
     const s = toStep(e);
     if (s !== null) onPick({ l: s % 7, oct: Math.floor(s / 7) });
   });

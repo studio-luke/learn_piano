@@ -189,7 +189,18 @@
             </div>
             <div class="keypad" id="keypad"></div>
           </div>
-          <div class="keyboard wide ear-c-kb" id="earCKeyboard" role="img" aria-label="피아노 건반 (F3–A5)" data-i18n-aria="earCKbAria"></div>
+          <!-- 건반에서 고른 음: [지우기] · [눌린 건반 재생] (ear/chord1.js, 2026-12-04) — 건반 오른쪽 위에 작은 글자 버튼, 폰 가로에서는 건반 오른쪽에 아이콘(지우개 · 헤드셋) -->
+          <div class="ear-c-kbtools">
+            <button class="btn" id="btnCKbClear" type="button" disabled aria-label="지우기" data-i18n-aria="earCKbClear" title="지우기" data-i18n-title="earCKbClear">
+              <span class="kt-text" data-i18n="earCKbClear">지우기</span>
+              <svg class="kt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 4.2a1.6 1.6 0 0 1 2.3 0l4 4a1.6 1.6 0 0 1 0 2.3L12.2 19.2H7.6l-3.7-3.7a1.6 1.6 0 0 1 0-2.3z"/><path d="M8.8 10l6.3 6.3"/><path d="M12.2 19.2H20"/></svg>
+            </button>
+            <button class="btn" id="btnCKbPlay" type="button" disabled aria-label="눌린 건반 재생" data-i18n-aria="earCKbPlay" title="눌린 건반 재생" data-i18n-title="earCKbPlay">
+              <span class="kt-text" data-i18n="earCKbPlay">눌린 건반 재생</span>
+              <svg class="kt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-4a8 8 0 0 1 16 0v4"/><rect x="3" y="14" width="4.5" height="7" rx="1.6"/><rect x="16.5" y="14" width="4.5" height="7" rx="1.6"/></svg>
+            </button>
+          </div>
+          <div class="keyboard wide ear-c-kb" id="earCKeyboard" role="img" aria-label="피아노 건반 (F2–A4)" data-i18n-aria="earCKbAria"></div>
           <div class="ear-actions">
             <!-- 맞힐 칸이 여럿일 때(코드 ③ 빈칸 2개 · ④): [정답(1개)](지금 칸만 보여 주고 다음 칸으로) — [정답 확인] 자리는 [전체 정답] (2026-12-04) -->
             <button class="btn" id="btnCRevealOne" type="button" disabled hidden data-i18n="revealOne">정답(1개)🥲</button>

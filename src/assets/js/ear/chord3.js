@@ -5,7 +5,7 @@
 //   - 지금 맞힐 빈칸 하나를 chord1.js의 문제(C.q · C.item)로 두어서 채점 · 내 답 듣기 · 펼쳐 듣기 · 큰보표는 코드 ②와 같은 길로.
 //     빈칸이 여럿이면 앞 빈칸부터 — 맞히면 다음 빈칸으로(advance). ④는 모든 칸이 빈칸, [이 칸 정답]도 다음 칸으로
 //   - 소리: 카운트인 두 박 → 진행을 BPM대로 (메트로놈을 켜면 박마다 클릭). 시작 · 조 바꿈 때만 앞에 스케일(조성 없이는 없음)
-//   - ④ 칸을 누르면 그 코드부터 바로(카운트인 없이) 재생, 재생 중에는 소리 나는 칸을 표시 (2026-12-04 재생 막대를 없애고)
+//   - ③④ 칸을 누르면 그 코드부터 바로(카운트인 없이) 재생, 재생 중에는 소리 나는 칸을 표시 (2026-12-04 — ④는 재생 막대 대신, ③도 같게)
 //   - 빈칸 뒤 코드가 그 V7이면 "Related IIm7"도 정답 (item.related — blanks.js isRelated · readRelated, 2026-12-04)
 //   - ③: 빈칸에만 텐션(코드 ②와 같은 규칙) · 분수코드(전위형만 — 하이브리드는 진행의 화성이 바뀌어서 쓰지 않음).
 //     ④: 텐션 · 분수코드는 생성기가 정한 그대로
@@ -104,11 +104,16 @@ export function newQuestion3(intro) {
   Object.assign(P, { chords, bars: r.bars, blanks: r.blanks, cur: 0, playAt: -1 });
   Object.assign(C, { phase: "ask", wrong: null, tries: 0, solved: false, intro: false });
   focusBlank();
-  if (intro && h.tonal()) { h.playIntro([["scale", "earPlayingScale"]]); return true; }
-  h.render();
-  playAll();
+  // 문제 진행은 필수 재생 — 끝까지 듣는 동안 입력을 잠그고 울리는 칸에 밑줄 (2026-12-04, 전에는 진행이 시작되면 바로 풀렸음)
+  h.playIntro(intro && h.tonal() ? [["scale", "earPlayingScale"], [progPart, "earPlayingProg"]] : [[progPart, "earPlayingProg"]]);
   return true;
 }
+/** 필수 재생의 진행 묶음 (chord1.js playIntro) — isProg: 문제 소리를 따로 붙이지 않고, 울리는 칸을 따라감(follow) */
+function progPart(at) {
+  const p = progNotes(at);
+  return { notes: p.notes, len: p.len, start: p.start, beat: p.beat };
+}
+progPart.isProg = true;
 
 /** 지금 빈칸을 chord1.js의 문제로 */
 function focusBlank() {
@@ -143,11 +148,11 @@ export function playAll(countIn = true, fromBeat = 0) {
   if (!P.chords.length || h.C.intro) return;
   const p = progNotes(0, countIn, fromBeat);
   h.playQ(p.notes, p.len);   // 울리는 동안 큰 ▶는 ■ (chord1.js)
-  if (four()) follow(p.start, p.beat, fromBeat);
+  follow(p.start, p.beat, fromBeat);
 }
 
-/** ④ 재생 중 지금 박 따라가기 (소리가 바뀌면 — chord1.js seq — 멈춤) */
-function follow(start, beat, fromBeat) {
+/** ③④ 재생 중 지금 박 따라가기 (소리가 바뀌면 — chord1.js seq — 멈춤). start = 지금부터 진행이 시작되는 초 */
+export function follow(start, beat, fromBeat) {
   const my = h.seq(), t0 = performance.now() + start * 1000, total = totalBeats();
   const step = () => {
     if (h.seq() !== my) { P.playAt = -1; drawPlay(); return; }
@@ -188,7 +193,7 @@ export const moreBlanks = () => P.blanks.length > 1 && P.cur < P.blanks.length -
 
 /**
  * 칸 악보: 마디마다 칸(박 수만큼 넓게) — 코드 이름 + 도수, 빈칸은 "?"(지금 빈칸은 테두리), 맞힌 빈칸은 초록.
- * ④는 한 줄에 4마디(폰 2마디 — ear-chord.css), 재생 중인 칸은 표시, 칸을 누르면 그 코드부터 재생.
+ * ④는 한 줄에 4마디(폰 2마디 — ear-chord.css). 재생 중인 칸은 표시, 칸을 누르면 그 코드부터 재생(③④).
  * 폰에서는 악보가 두 줄 높이로 고정되고 칸 안에서 스크롤 — 지금 칸 · 재생 중인 칸이 있는 줄을 보여 줌 (2026-12-04, showRow)
  */
 export function renderSheet3(on, done) {
@@ -205,13 +210,13 @@ export function renderSheet3(on, done) {
     const body = open ? `<span class="nm">?</span>` : `<span class="nm">${esc(x.name)}</span>${x.romanName ? `<span class="rn">${esc(shownRoman(x))}</span>` : ""}`;
     return `<div class="${cls}" data-chord="${i - 1}" style="flex-grow:${c.beats}"${open ? ` aria-label="${esc(t("earC3Blank"))}"` : ""}>${body}</div>`;
   }).join("") + `</div>`).join("");
-  if (four()) drawPlay();
+  drawPlay();
 }
 
-// ---------- ④ 재생 위치 ----------
+// ---------- ③④ 재생 위치 ----------
 /** 재생 중인 칸 표시 다시 그리기 + 그 칸(없으면 지금 빈칸)이 있는 줄 보이기 */
 function drawPlay() {
-  if (!four() || !P.chords.length) return;
+  if (!P.chords.length) return;
   const at = chordAtBeat(P.playAt), sheet = $("earC3Sheet");
   sheet.querySelectorAll("[data-chord]").forEach(el => el.classList.toggle("play", +el.dataset.chord === at));
   showRow(sheet.querySelector(`[data-chord="${at}"]`) || sheet.querySelector(".cur"));
@@ -232,11 +237,11 @@ function showRow(cell) {
 }
 /** 코드 i가 시작하는 박 */
 const beatOf = i => P.chords.slice(0, i).reduce((a, c) => a + c.beats, 0);
-/** ④ 칸을 누르면 그 코드부터 바로(카운트인 없이) 재생 — 재생 중이어도 그 자리에서 다시 (2026-12-04, 재생 막대 대신) */
+/** ③④ 칸을 누르면 그 코드부터 바로(카운트인 없이) 재생 — 재생 중이어도 그 자리에서 다시 (2026-12-04, 재생 막대 대신) */
 function initCellPlay() {
   $("earC3Sheet").addEventListener("click", e => {
     const cell = e.target.closest("[data-chord]");
-    if (!cell || !four() || !P.chords.length || h.C.intro) return;
+    if (!cell || !P.chords.length || h.C.intro) return;
     playAll(false, beatOf(+cell.dataset.chord));
   });
 }

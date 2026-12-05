@@ -222,6 +222,30 @@ export function pedal(on) {
   for (const m of pedalHeld) noteStop(m, PLAY_RELEASE);
   pedalHeld.clear();
 }
+// ---------- 골라 두는 건반 (코드 갈래, 2026-12-04): 고르면 1.2초 울리고, 풀면 그 음만 바로 끔 (앞 음은 끄지 않음) ----------
+const latched = new Map();   // MIDI 번호 → 목소리 (피아노 말고 다른 악기 — 피아노는 Sound.stop이 음높이로 찾아 끔)
+/** 건반을 골랐을 때 그 음 */
+export function latchOn(id, m) {
+  latchOff(m);
+  const ins = byId(id);
+  if (!ins.dir) { Sound.note(m, 0, 1.2, 0.5); return; }
+  load(ins.id);
+  ready(ins).then(ctx => {
+    if (!ctx) return;
+    const sm = FILES.reduce((a, [f]) => Math.abs(f - m) < Math.abs(a - m) ? f : a, FILES[0][0]);
+    const buf = buffers.get(ins.id + "/" + sm);
+    if (!buf) { Sound.note(m, 0, 1.2, 0.5); return; }
+    const v = voice(ctx, ins, buf, m - sm, ctx.currentTime + 0.02, 1.2, 0.5);
+    latched.set(m, v);
+    v.src.addEventListener("ended", () => { if (latched.get(m) === v) latched.delete(m); });
+  });
+}
+/** 건반을 풀었을 때: 울리던 그 음을 짧게 줄여 끔 */
+export function latchOff(m) {
+  Sound.stop(m);
+  const v = latched.get(m);
+  if (v) { fadeOut([v], PICK_FADE); latched.delete(m); }
+}
 /** 터치로 한 번 누름: 앞 음을 끄지 않고 짧게(1.2초) 울림 */
 export function tap(id, m) { play(id, [{ m, at: 0, dur: 1.2, vel: 0.5 }]); }
 function noteStop(m, fade) {

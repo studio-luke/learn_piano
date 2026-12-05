@@ -41,6 +41,12 @@
 .pad-key.ear-c-mine:not([hidden]) { animation: ear-c-mine-in .22s ease-out; }
 @keyframes ear-c-mine-in { from { width: 0; opacity: 0; border-width: 0; } }
 /* 코드 ②: ▶ 양옆의 버튼이 여럿 — 세로로 쌓음 (왼쪽 [▶ IM7]·[▶ 펼쳐 듣기], 오른쪽 [▶ 스케일]·[▶ 1-6-2-5]·[▶ 다이아토닉]) */
+/* 건반에서 고른 음 [지우기] · [눌린 건반 재생] (2026-12-04): 건반 오른쪽 위에 작은 글자 버튼 — 폰 가로는 아래에서 건반 오른쪽 아이콘으로 */
+.ear-c-kbtools { display: flex; justify-content: flex-end; gap: 6px; margin-block: -5px -3px; }   /* 위아래 줄 사이를 조금 먹어서 한 줄을 얇게 */
+.ear-c-kbtools .btn { padding: 2px 9px; font-size: 11.5px; line-height: 1.35; min-height: 0; }
+.ear-c-kbtools .kt-icon { display: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* 코드 갈래는 폰 세로를 권하므로 "가로로 돌리면 건반이 커져요" 안내는 숨김 (2026-12-04 — 가로로 돌리면 ear/chord1.js가 세로 권유 알림) */
+#panelChord .rotate-tip { display: none; }
 .ear-c-side { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
 .ear-c-side:last-child { align-items: flex-start; }
 .ear-c-side .btn[hidden] { display: none; }
@@ -108,7 +114,7 @@
 .ear-c3-sheet.c4 .ear-c3-cell .nm { font-size: 17px; }
 .ear-c3-sheet.c4 .ear-c3-cell .rn { font-size: 12px; }
 .ear-c3-cell.play { box-shadow: inset 0 -3px 0 var(--accent); }   /* 지금 소리 나는 칸 */
-.ear-c3-sheet.c4 .ear-c3-cell { cursor: pointer; user-select: none; -webkit-user-select: none; }   /* 누르면 그 코드부터 재생 (ear/chord3.js initCellPlay) */
+.ear-c3-cell { cursor: pointer; user-select: none; -webkit-user-select: none; }   /* 누르면 그 코드부터 재생 (ear/chord3.js initCellPlay) */
 /* 조성 없이(코드 ④): 화성 범위 글자도 회색 */
 .ear-range-labels.off { opacity: .45; pointer-events: none; }
 
@@ -138,7 +144,7 @@
   .ear-c-staff { grid-column: 3; grid-row: 2; }
   .ear-chord .answer { grid-row: 4; }
   .ear-chord .scroll-tip { grid-row: 5; }
-  .ear-chord .rotate-tip { grid-row: 6; }
+  .ear-chord .rotate-tip, .ear-chord .ear-c-kbtools { grid-row: 6; }   /* [지우기] 줄은 숨긴 가로 권유 자리에 */
   .ear-c-kb { grid-row: 7; }
   .ear-chord .ear-actions { grid-row: 8; }
   .ear-chord .pad-key[data-k="♯"], .ear-chord .pad-key[data-k="♭"] { font-size: 19px; line-height: 1; }
@@ -153,7 +159,7 @@
   .ear-c-staff svg { height: 100px; }
   .ear-chord .answer-input { min-height: 34px; }
   .ear-chord .pad-key { min-height: 29px; }
-  .keyboard.ear-c-kb { height: 76px; }
+  .keyboard.ear-c-kb { height: 64px; }   /* 76 → 64px: 건반 위 [지우기] 줄이 생긴 만큼 (2026-12-04) */
 }
 
 /* ---------- 코드 ①: 폰 가로 (높이 520px 이하, 2026-11-25) ----------
@@ -208,7 +214,7 @@
   .ear-chord.c3 .feedback { grid-row: 4; }
   .ear-chord.c3 .answer { grid-row: 5; }
   .ear-chord.c3 .scroll-tip { grid-row: 6; }
-  .ear-chord.c3 .rotate-tip { grid-row: 7; }
+  .ear-chord.c3 .rotate-tip, .ear-chord.c3 .ear-c-kbtools { grid-row: 7; }
   .ear-chord.c3 .ear-c-kb { grid-row: 8; }
   .ear-chord.c3 .ear-actions { grid-row: 9; }
   .ear-c3-bar { min-height: 52px; }
@@ -246,7 +252,7 @@
   /* 맞음 · 틀림이 맨 위(1줄)로 가서 빈 줄이 생기지 않게 한 줄씩 당김 (③④ — 2026-12-04부터 ③도) */
   .ear-chord.c3 .answer { grid-row: 4; }
   .ear-chord.c3 .scroll-tip { grid-row: 5; }
-  .ear-chord.c3 .rotate-tip { grid-row: 6; }
+  .ear-chord.c3 .rotate-tip, .ear-chord.c3 .ear-c-kbtools { grid-row: 6; }
   .ear-chord.c3 .ear-c-kb { grid-row: 7; }
   .ear-chord.c3 .ear-actions { grid-row: 8; }
 }
@@ -345,3 +351,12 @@
 @media (orientation: landscape) and (max-height: 520px) { #panelChord:not(.c3) .ear-c-staff svg { height: 140px; } }
 @media (orientation: landscape) and (max-height: 380px) { #panelChord:not(.c3) .ear-c-staff svg { height: 122px; } }
 @media (orientation: landscape) and (max-height: 340px) { #panelChord:not(.c3) .ear-c-staff svg { height: 100px; } }
+
+/* 폰 가로: [지우기] · [눌린 건반 재생]은 건반 오른쪽에 아이콘(지우개 · 헤드셋)으로 세로로 — 건반은 그만큼 오른쪽을 비움 (2026-12-04) */
+@media (orientation: landscape) and (max-height: 520px) {
+  #panelChord .ear-c-kbtools { grid-column: -2 / -1; grid-row: 4; justify-self: end; align-self: stretch; flex-direction: column; justify-content: center; gap: 6px; margin: 0; }
+  #panelChord .ear-c-kbtools .btn { flex: 1 1 0; max-height: 44px; width: 44px; padding: 0; display: grid; place-items: center; }
+  #panelChord .ear-c-kbtools .kt-text { display: none; }
+  #panelChord .ear-c-kbtools .kt-icon { display: block; }
+  #panelChord .keyboard.ear-c-kb { width: auto; margin-right: 54px; }   /* width 100%(practice.css)면 여백만큼 넘쳐서 버튼을 덮음 */
+}

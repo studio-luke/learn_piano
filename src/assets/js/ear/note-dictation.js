@@ -8,6 +8,7 @@ import { judgeToken } from "./rhythm.js";
 import { signature, spellMidi, midiOf, sigAcc } from "./theory.js";
 import { IS_PC, revealNextButton } from "./shared.js";
 import { N, V, dictation, key } from "./note-state.js";
+import { listenFrom } from "./note-sound.js";
 import { octHint, pick, playPicked, renderDebug, renderNoteButtons, setAcc, setFeedback } from "./note.js";
 /**
  * 단음 ③ 악보 그리기 — 지금까지 맞힌 것(초록)만 보여 주고, 다음 자리에 세로선과 방금 틀린 입력(빨강).
@@ -26,7 +27,8 @@ export function drawScore() {
     if (done || answered) toks.push({ ...x, cls: ref || (answered && !N.gave.has(i) ? "good" : "") });   // [정답(1개)]로 본 칸은 보통 색
     // 음높이만: 아직 안 맞힌 칸은 흐리게, 지금 칸에 틀린 입력이 있으면 그것으로 (2026-12-04 — 예전엔 흐린 음표와 함께 넣어서
     // 같은 자리 토큰이 둘이 되어 틀린 입력이 마디 끝에 그려졌음)
-    else if (N.write === "pitch") toks.push(tryHere && i === N.dAns ? N.dTry : { ...x, note: undefined, cls: ref || (x.rest ? "" : "hint") });
+    // 지금 칸의 흐린 음표는 "?"로 가림 (2026-12-04 — ear.css .ear-score .cur)
+    else if (N.write === "pitch") toks.push(tryHere && i === N.dAns ? N.dTry : { ...x, note: undefined, cls: (ref || (x.rest ? "" : "hint")) + (i === N.dAns ? " cur" : "") });
   });
   if (N.dTry && !done && !tryHere) toks.push(N.dTry);
   const perLine = scorePerLine();
@@ -35,7 +37,9 @@ export function drawScore() {
   const ghost = cursor !== null && V.scoreGhost !== null && !V.refText && N.write !== "rhythm"
     ? { pos: cursor, dur: ghostDur(), step: V.scoreGhost, a: V.acc === "key" ? null : V.acc } : null;
   const solved = done && N.dAns >= N.dict.length && !N.gave.size;   // 정답 확인 · [정답(1개)] 없이 끝까지 맞힘
-  renderScore($("earScore"), toks, { bars: N.dictBars, sig: signature(key()), perLine, cursor, ghost, solved, compact: !IS_PC });
+  // "?": 지금 맞힐 칸 — 틀린 입력이 그 자리에 있으면 안 그림, 울리는 중이면 파랗게
+  const qmark = cursor !== null && !N.dTry && (N.playTok === N.dAns ? "ref" : true);
+  renderScore($("earScore"), toks, { bars: N.dictBars, sig: signature(key()), perLine, cursor, ghost, solved, compact: !IS_PC, qmark });
 }
 export const scorePerLine = () => (window.innerWidth < 600 ? 1 : 2);   // 폰은 한 줄에 1마디
 // 화면을 돌리면(세로 ↔ 가로) 한 줄의 마디 수가 바뀔 수 있음 → 그때 바로 다시 그림
@@ -71,23 +75,54 @@ export function scorePick(st) {
   setAcc("key");
   pick(midiOf({ l, a, oct: Math.floor(st / 7) }), { l, a, oct: Math.floor(st / 7) });
 }
+// ---------- 단음 ③ 악보를 눌러 그 자리부터 듣기 (2026-12-04) ----------
+// 문제를 푸는 중에는 지금 맞힐 칸까지만 — 컴퓨터는 이미 맞힌 칸(지금 칸·빈자리를 누르면 지금처럼 입력), 폰은 지금 칸("?")까지.
+// 끝난 문제는 모든 칸. 카운트인 없이 바로 그 칸부터(메트로놈은 다음 박부터)
+/** 누른 자리의 토큰 순서(N.dict) — 같은 줄에서 머리 x가 가장 가까운 것(14 안), 없으면 -1 */
+export function tokenAt(e) {
+  const box = $("earScore"), svg = box.querySelector("svg"), ctm = svg && svg.getScreenCTM();
+  if (!ctm || !box.heads || !N.dict) return -1;
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+  const line = Math.floor(p.y / box.lineStep);
+  let best = null;
+  for (const h of box.heads) if (h.line === line && (!best || Math.abs(h.x - p.x) < Math.abs(best.x - p.x))) best = h;
+  if (!best || Math.abs(best.x - p.x) > 14) return -1;
+  return N.dict.findIndex(x => x.pos === best.tok.pos);
+}
+function playableTok(e, mouse) {
+  if (!dictation() || !N.dict || N.phase === "idle" || V.refText) return -1;
+  const i = tokenAt(e);
+  if (i < 0) return -1;
+  if (N.phase === "done") return i;
+  return (mouse ? i < N.dAns : i <= N.dAns) ? i : -1;
+}
 {
   const box = $("earScore");
   box.addEventListener("pointermove", e => {
-    if (e.pointerType !== "mouse" || !dictation() || N.phase !== "ask" || N.write === "rhythm") return;   // 리듬만이면 악보에서 음을 고르지 않음
-    const st = scoreStep(e);
+    if (e.pointerType !== "mouse") return;
+    const play = playableTok(e, true) >= 0;
+    box.classList.toggle("can-play", play);
+    if (!dictation() || N.phase !== "ask" || N.write === "rhythm") return;   // 리듬만이면 악보에서 음을 고르지 않음
+    const st = play ? null : scoreStep(e);
     if (st !== V.scoreGhost) { V.scoreGhost = st; drawScore(); }
   });
-  box.addEventListener("pointerleave", () => { if (V.scoreGhost !== null) { V.scoreGhost = null; drawScore(); } });
+  box.addEventListener("pointerleave", () => { box.classList.remove("can-play"); if (V.scoreGhost !== null) { V.scoreGhost = null; drawScore(); } });
   let touch = null;
   box.addEventListener("pointerdown", e => {
-    if (e.pointerType === "mouse") { if (e.button === 0) { const st = scoreStep(e); if (st !== null) { e.preventDefault(); scorePick(st); } } }
-    else touch = { x: e.clientX, y: e.clientY };
+    if (e.pointerType === "mouse") {
+      if (e.button !== 0) return;
+      const i = playableTok(e, true);
+      if (i >= 0) { e.preventDefault(); listenFrom(i); return; }
+      const st = scoreStep(e);
+      if (st !== null) { e.preventDefault(); scorePick(st); }
+    } else touch = { x: e.clientX, y: e.clientY };
   });
   box.addEventListener("pointermove", e => { if (touch && Math.hypot(e.clientX - touch.x, e.clientY - touch.y) > 10) touch = null; });
   box.addEventListener("pointerup", e => {
     if (!touch || e.pointerType === "mouse") return;
     touch = null;
+    const i = playableTok(e, false);
+    if (i >= 0) { listenFrom(i); return; }
     const st = scoreStep(e);
     if (st !== null) scorePick(st);
   });

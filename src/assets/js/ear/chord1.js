@@ -31,7 +31,7 @@ import { makeChordKeys } from "./chord-keys.js";
 import { initKeypad, setKeypadMode, answerText, clearAnswer, setPadEnabled, type, backspace, deleteForward, moveCaret, extendCaret, caretTo, caretAtEnd, selectAll, undo, redo } from "../naming/keypad.js";
 import { menuOpen } from "../naming/answer-menu.js";
 import { relatedIIs, readRelated, shownRoman } from "./blanks.js";   // 코드 ③의 빈칸엔 Related II도 (오답 안내 "범위에 없는 코드"를 따질 때)
-import { initChord3, resetChord3, newQuestion3, progNotes, playAll, advance3, revealAll3, moreBlanks, renderSheet3, blankCount } from "./chord3.js";
+import { initChord3, resetChord3, newQuestion3, playAll, follow, advance3, revealAll3, renderSheet3, blankCount } from "./chord3.js";
 import { initChordSettings, useKeyedSettings, S, S2, saveS2, key2, keyLabel2, renderSettings2, warn2, setPad2 } from "./chord-settings.js";   // 출제 설정 (2026-12-04 나눔)
 
 const DUR = 2.2, VEL = 0.42, BASS_VEL = 0.5;   // 코드 한 번 "짠"의 길이(초)·세기
@@ -221,11 +221,12 @@ function render() {
   $("earCKeyboard").classList.toggle("locked", C.intro);
   if (active()) ctx.setInstLocked(C.intro);   // 다른 단계에서는 그 단계가 정함 (언어를 바꿔 다시 그릴 때 단음 재생 중 잠금을 풀지 않게)
   $("earCHintText").textContent = C.intro ? t(C.introKey, { key: keyLabel2() })
-    : four() ? (!started ? t(tonal() ? "earC4Intro" : "earC4IntroAtonal") : done ? "" : t(tonal() ? "earC4Ask" : "earC4AskAtonal"))
-    : three() ? (!started ? t("earC3Intro") : done ? "" : t(moreBlanks() ? "earC3Ask2" : "earC3Ask"))
-    : two() ? (!started ? t("earC2Intro") : done ? "" : t("earC2Ask"))
+    // 문제를 푸는 동안(재생 중이 아닐 때)은 입력을 이끄는 짧은 질문 (2026-12-04): ①② "이 코드는 무엇일까요?", ③④ "다음에 올 코드를 입력해주세요."
+    : four() ? (!started ? t(tonal() ? "earC4Intro" : "earC4IntroAtonal") : done ? "" : t("earAskChordNext"))
+    : three() ? (!started ? t("earC3Intro") : done ? "" : t("earAskChordNext"))
+    : two() ? (!started ? t("earC2Intro") : done ? "" : t("earAskChord"))
     // 메이저 3화음이 나올 수 있으면 "그대로 [제출]" 안내도 (빈칸 = 메이저 3화음)
-    : !started ? t("earC1Intro") : done ? "" : t(S.types.includes("maj") ? "earC1AskMaj" : "earC1Ask");
+    : !started ? t("earC1Intro") : done ? "" : t(S.types.includes("maj") ? "earAskChordMaj" : "earAskChord");
   $("panelChord").classList.toggle("c2", keyed());
   $("panelChord").classList.toggle("c3", prog());   // ④도 ③의 배치를 씀
   $("panelChord").classList.toggle("c4", four());
@@ -233,10 +234,10 @@ function render() {
   if (keyed()) $("earKeyName").textContent = tonal() ? keyLabel2() : t("earNoKey");
   if (keyed()) { $("earKeyNowLabel").hidden = !tonal(); $("earOtherKey").hidden = !tonal(); }   // 조성 없이: "조성 없음"만
   renderSheet3(prog(), done);
-  // 정답 표시: 끝난 뒤에만 (큰보표·건반). 그전에는 빈 오선과 칠하지 않은 건반. 코드 ②는 조표도
+  // 정답 표시: 끝난 뒤에만 (큰보표·건반). 그전에는 빈 오선과 점 없는 건반. 코드 ②는 조표도
   const cls = C.solved ? "good" : "";
   drawGrand($("earCStaff"), done ? C.q.upper : [], done ? C.q.bass : null, cls, tonal() ? signature(key2()) : null);
-  keys.draw(done ? C.q.upper : [], C.solved ? "good" : "sel");
+  keys.draw(done ? C.q.upper : []);   // 정답 음에 초록 점 (고른 건반 색과 함께 보이게 — 2026-12-04)
 }
 
 /**
@@ -244,6 +245,7 @@ function render() {
  * @param intro  코드 ②: 기준 소리를 처음부터(스케일 → 다이아토닉 상행 → 1-6-2-5-1) — 시작·조 바꿈
  */
 function newQuestion(intro = false) {
+  clearKeys();   // 고른 건반은 문제마다 지움 (2026-12-04)
   if (prog()) {   // 코드 ③ · ④: 진행 (ear/chord3.js)
     // 입력칸 · 안내를 먼저 비움 (2026-12-04 — 예전엔 ③에서 비우지 않아 앞 문제의 답이 남았음)
     clearAnswer();
@@ -290,11 +292,22 @@ function newQuestion(intro = false) {
 function playIntro(parts) {
   let at = 0;
   const notes = [], marks = [];
-  parts.forEach(([make], i) => { marks.push(at); const p = make(at); notes.push(...p.notes); at += p.len + (i < parts.length - 1 ? PART_GAP : 0); });
-  at += parts.length > 1 ? 0.7 : 0.5;
-  notes.push(...(prog() ? progNotes(at).notes : notesOf(C.q, at)));   // 코드 ③ · ④는 진행(카운트인부터)
+  let progAt = null;   // 코드 ③④: 진행 묶음(필수 재생 — chord3.js progPart)의 { start, beat } — 울리는 칸에 밑줄
+  parts.forEach(([make], i) => {
+    marks.push(at);
+    const p = make(at);
+    notes.push(...p.notes);
+    if (make.isProg) progAt = p;
+    at += p.len + (i < parts.length - 1 ? PART_GAP : 0);
+  });
+  // 코드 ③④는 진행까지가 필수 재생이라 끝까지 잠금 (2026-12-04). ①②는 기준 소리 뒤에 문제 코드 — 문제 소리가 시작되면 풀림
+  if (!progAt) {
+    at += parts.length > 1 ? 0.7 : 0.5;
+    notes.push(...notesOf(C.q, at));
+  }
   Object.assign(C, { intro: true, introParts: parts.slice(), introKey: parts[0][1] });
   play(notes, at, () => { C.intro = false; render(); });
+  if (progAt) follow(progAt.start, progAt.beat, 0);
   const my = seq;
   marks.slice(1).forEach((t0, i) => timers.push(setTimeout(() => {
     if (my !== seq) return;
@@ -307,7 +320,9 @@ function skipIntro() {
   if (!C.intro) return;
   const rest = C.introParts.slice(1);
   if (rest.length) { playIntro(rest); return; }
+  const wasProg = C.introParts[0]?.[0].isProg;
   C.intro = false;
+  if (wasProg) { stopSound(); render(); return; }   // 코드 ③④ 진행을 건너뛰면 멈추고 입력을 풂 (다시 듣기는 큰 ▶)
   render();
   playQuestion();
 }
@@ -465,12 +480,14 @@ export function initChord1(c) {
   initKeypad(() => {}, { noRoot: true });
   initChord3({ C, S2: () => S2, key2, tonal, level: () => level, seq: () => seq, chordAt, play, playQ, render, lowest: () => Ins.lowest(ctx.inst()),
     playIntro: parts => playIntro(parts.map(([k, txt]) => [k === "scale" ? scalePart : k, txt])) });
-  // 건반 연주: 코드 초견과 같이 앞 음을 끄지 않음 — 마우스는 누르는 동안, 터치는 한 번 (2026-11-25)
+  // 건반: 누르면 골라지고 그 음이 한 번 울림(앞 음을 끄지 않음), 다시 누르면 풀림 — 랜덤 코드 연습과 같음 (2026-12-04)
   keys = makeChordKeys($("earCKeyboard"), {
-    down: m => { Ins.noteOn(ctx.inst(), m, 90); keys.hold(m, true); },
-    up: m => { Ins.noteOff(m); keys.hold(m, false); },
-    tap: m => { Ins.tap(ctx.inst(), m); keys.flash(m); },
+    // 풀면 울리던 그 음을 끔 (2026-12-04)
+    toggle: (m, on) => { if (!fromMidi) on ? Ins.latchOn(ctx.inst(), m) : Ins.latchOff(m); renderKbTools(); },
   });
+  $("btnCKbClear").onclick = clearKeys;
+  $("btnCKbPlay").onclick = playKeys;
+  renderKbTools();
   $("btnCStart").onclick = start;
   $("btnCReplay").onclick = toggleQuestion;
   $("btnCArp").onclick = playArp;
@@ -485,6 +502,7 @@ export function initChord1(c) {
   $("btnCSubmit").onclick = submit;
   placeSubmit();
   PHONE_LANDSCAPE.addEventListener?.("change", placeSubmit);
+  PHONE_LANDSCAPE.addEventListener?.("change", portraitTip);
   $("btnCReveal").onclick = reveal;
   $("btnCRevealOne").onclick = revealOne;
   $("btnCNext").onclick = next;
@@ -503,11 +521,14 @@ export function initChord1(c) {
 export function setChordLevel(lv) {
   if (lv === level) return;
   if (C.intro) ctx.setInstLocked(false);   // 기준 소리 중에 다른 단계로 가면 악기 잠금을 풂
+  const entering = lv && !level;
   level = lv;
+  if (entering) portraitTip();   // 코드 갈래에 들어올 때 폰 가로면 세로 권유
   stopSound();
   Object.assign(C, { q: null, item: null, phase: "idle", wrong: null, tries: 0, solved: false, intro: false });
   // 코드 ②는 근음 글자 + Ⅰ Ⅴ(화성 범위를 넓히면 Sub · /도), 코드 ①은 근음 글자 없음
   resetChord3();
+  clearKeys();
   useKeyedSettings(lv);   // ②·③은 설정 화면은 같고 값은 따로 (2026-12-04)
   if (lv === "chord2" || lv === "chord3" || lv === "chord4") setPad2(); else if (lv) setKeypadMode("noRoot");
   renderSettings2();   // ②·③이 같은 설정 화면을 쓰되 보이는 줄이 다름
@@ -522,12 +543,37 @@ export function chord2OtherKey() {
   keyChanged2();
 }
 
-/** MIDI 건반 (pages/ear.js가 넘겨줌): 코드 초견과 같이 세기·떼기·서스테인 페달 — kind "on" | "off" | "pedal". 코드 단계에서는 소리만 */
+// 폰 가로: 코드 갈래는 세로를 권함 — 가로로 돌릴 때마다(코드 갈래에 있을 때) 잠깐 알림 (2026-12-04).
+// 가로 배치는 그대로 두되 권하지는 않음(건반 위 "가로로 돌리면…" 안내도 코드 갈래에서는 숨김 — ear-chord.css). 화면 회전을 막는 방법은 없음
+function portraitTip() { if (level && PHONE_LANDSCAPE.matches) toast(t("earCPortrait"), 3000); }
+
+// ---------- 건반에서 고른 음: [지우기] · [눌린 건반 재생] (2026-12-04 — 건반 오른쪽 위, 폰 가로는 건반 오른쪽에 아이콘) ----------
+let fromMidi = false;   // MIDI 건반으로 고를 때는 고르기 소리(Ins.tap)를 내지 않음 — 건반을 누르는 소리(noteOn)가 따로 나서
+function renderKbTools() {
+  const none = !keys || !keys.selected.size;
+  $("btnCKbClear").disabled = none;
+  $("btnCKbPlay").disabled = none;
+}
+/** 고른 건반을 모두 풀기 — 다음 문제·다른 단계로 갈 때도 */
+function clearKeys() {
+  if (!keys) return;
+  for (const m of keys.selected) Ins.latchOff(m);   // 울리던 고른 음도 끔
+  keys.clear();
+  renderKbTools();
+}
+/** 고른 건반을 한꺼번에 들려줌 (문제 소리처럼 다른 소리는 멈춤) */
+function playKeys() {
+  if (!keys.selected.size || C.intro) return;
+  play([...keys.selected].sort((a, b) => a - b).map(m => ({ m, at: 0, dur: DUR, vel: VEL })));
+}
+
+/** MIDI 건반 (pages/ear.js가 넘겨줌): 코드 초견과 같이 세기·떼기·서스테인 페달 — kind "on" | "off" | "pedal".
+ *  누르면 화면 건반처럼 고르기 ↔ 풀기도 (2026-12-04 — 떼어도 골라진 채로) */
 export function chord1Midi(kind, m, vel) {
   if (!active()) return false;
   if (C.intro && kind !== "off") return true;   // 필수 재생 중에는 소리 없음 (떼기는 받아서 누르던 음을 끔)
   if (kind === "pedal") Ins.pedal(m);
-  else if (kind === "on") { Ins.noteOn(ctx.inst(), m, vel); keys.hold(m, true); }
+  else if (kind === "on") { Ins.noteOn(ctx.inst(), m, vel); keys.hold(m, true); fromMidi = true; keys.toggle(m); fromMidi = false; }
   else { Ins.noteOff(m); keys.hold(m, false); }
   return true;
 }

@@ -15,7 +15,7 @@ import { melodyOverOne } from "./melody-chord.js";
 import { LOW, HIGH, signature, pickNote, judgeNote, spellMidi, midiOf, sigAcc, fullName } from "./theory.js";
 import { IS_PC, cardTopIntoView, revealNextButton } from "./shared.js";
 import { N, S, SHOWN, V, ctx, atonal, dictation, isNoteMode, key, keyLabel, melodic } from "./note-state.js";
-import { listen, setCount, toggleReplay } from "./note-sound.js";
+import { listen, listenFrom, setCount, toggleReplay } from "./note-sound.js";
 import { applyWriteMode, drawScore, renderDurs, skipRests, submitToken } from "./note-dictation.js";
 // ---------- 디버그 모드 (관리자만, 기기에 저장 chordoven.earDebug) (2026-11-24) ----------
 // 켜면: 정답을 글자로 바로 보여 줌(③은 코드 진행도), [다음 문제]·단축키는 문제를 안 끝내도 늘 됨
@@ -114,10 +114,10 @@ export function renderNoteButtons() {
   renderDebug();
   setGhostEnabled(N.phase !== "done");   // 끝난 문제(맞힘·정답 확인)에서는 악보에 마우스를 올려도 흐린 음표를 안 보임
   const lv = dictation() ? "earN3" : melodic() ? "earN2" : "earN1";
-  // 단음 ②에서 맞힐 음이 2개인 문제는 "숨은 두 음을 순서대로…"
-  const ask = melodic() && N.melody && N.melody.length - SHOWN > 1 ? "earN2Ask2" : lv + "Ask";
-  // ③은 문제를 푸는 동안 안내 문구를 비움 — 폰에서 세로 공간이 모자라서 (2026-11-25, 줄 높이는 남김)
-  $("earHintText").textContent = V.refText || (!started ? t(atonal() ? "earN3IntroAtonal" : lv + "Intro") : dictation() ? "" : t(ask));
+  // 문제를 푸는 동안(재생 중이 아닐 때)은 입력을 이끄는 짧은 질문 (2026-12-04): ① "이 음은 무엇일까요?", ②③ "다음에 올 음을 건반으로 입력해주세요."
+  // (③은 2026-11-25부터 비워 두었으나 — 폰 세로 공간 — 줄 높이는 남겨 두었으므로 한 줄 문구는 그대로 들어감)
+  const ask = lv === "earN1" ? "earAskNote" : "earAskNoteNext";
+  $("earHintText").textContent = V.refText || (!started ? t(atonal() ? "earN3IntroAtonal" : lv + "Intro") : t(ask));
   $("btnSkip").hidden = !V.refSkip;
   setHintWidth(lv);
 }
@@ -125,7 +125,7 @@ export function renderNoteButtons() {
 /**
  * 폰 가로: 안내 문구 칸의 최소 폭 = 이 단계에서 문제를 푸는 동안 나올 수 있는 문구 중 가장 긴 것 (CSS 변수 --hint-w, ear.css).
  * 문구가 바뀔 때마다 가운데 칸 폭이 달라져 재생 버튼이 좌우로 움직이던 것을 막음 (2026-11-25).
- * 후보: 단계의 질문 문구(③은 없음) · "멜로디를 재생 중이에요." · 스케일·첫 음 재생 문구 + [생략하기]. 글자 폭은 canvas로 잼
+ * 후보: 단계의 질문 문구 · "멜로디를 재생 중이에요." · 스케일·첫 음 재생 문구 + [생략하기]. 글자 폭은 canvas로 잼
  */
 // (상태는 함수 자체에 둠 — renderNoteButtons가 이 파일의 let 선언보다 먼저 불릴 수 있어서)
 export function setHintWidth(lv) {
@@ -137,7 +137,7 @@ export function setHintWidth(lv) {
   const ctx = (setHintWidth.ctx ||= document.createElement("canvas").getContext("2d"));
   const w = (text, st) => { ctx.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`; return ctx.measureText(text).width; };
   const skipW = w(" ", cs) + w(t("earSkip"), ss) + 4;   // 띄어쓰기 + [생략하기](왼쪽 여백 4px)
-  const asks = lv === "earN3" ? [] : lv === "earN2" ? ["earN2Ask", "earN2Ask2"] : ["earN1Ask"];
+  const asks = [lv === "earN1" ? "earAskNote" : "earAskNoteNext"];
   const plain = [...asks.map(k => t(k)), t("earPlayingMelody")].map(s => w(s, cs));
   const withSkip = ["earPlayingScale", "earPlayingTonic"].map(k => w(t(k, { key: keyLabel() }), cs) + skipW);
   $("panelNote").style.setProperty("--hint-w", Math.ceil(Math.max(...plain, ...withSkip)) + 2 + "px");
@@ -265,6 +265,16 @@ initStaff(({ l, oct }) => {
   const m = midiOf(note);
   if (m < LOW - 1 || m > HIGH + 1) return;   // F3 아래 F♭3 등 건반 밖 (반음까지만 허용)
   pick(m, note);
+}, {
+  // 단음 ②: 음표 자리를 누르면 그 음부터 멜로디를 다시 들려줌 (2026-12-04)
+  // 문제를 푸는 중에는 지금 맞힐 자리까지만 — 컴퓨터는 이미 보이는 음(지금 자리는 고르기), 폰은 지금 자리("?")까지. 끝난 문제는 모든 자리
+  can(slot, mouse) {
+    if (!melodic() || !N.melody || N.phase === "idle" || V.refText || slot >= N.revealed) return false;
+    if (N.phase === "done") return true;
+    const cur = SHOWN + N.ans;
+    return mouse ? slot < cur : slot <= cur;
+  },
+  play: listenFrom,
 });
 
 export function setAcc(v) {

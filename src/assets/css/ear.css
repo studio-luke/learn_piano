@@ -203,12 +203,17 @@ button, select, label, .chip, .ear-c3-cell,
 .ear-score svg.solved { color: var(--ok); }
 /* 폰: 마지막 줄 아래 낮은 음(B3~F3)은 그림 밖으로 삐져나와 그림 (score.js compact) — 맞음/틀림 안내 상자보다 위에 */
 .ear-score.compact { position: relative; z-index: 1; pointer-events: none; }
+.ear-score.compact svg { pointer-events: auto; }   /* 악보 그림은 눌러서 그 자리부터 듣기 (2026-12-04) — 상자의 나머지는 아래 안내로 */
 .ear-score.compact svg { overflow: visible; }   /* 끝까지 다 맞힘: 오선·마디줄 등 currentColor로 그린 것 모두 초록 */
 .ear-score .bad { fill: var(--warn); stroke: var(--warn); }
 .ear-score .ref { fill: var(--ref); stroke: var(--ref); }
 .ear-score .ghost { fill: var(--muted); stroke: var(--muted); opacity: 0.5; }   /* 마우스를 올린 자리의 흐린 음표 */
 .ear-score svg { cursor: pointer; touch-action: manipulation; }
 .ear-score .hint { fill: var(--muted); stroke: var(--muted); opacity: 0.55; }   /* 음높이만 받아쓸 때 보여 주는 리듬 (음높이는 없음) */
+.ear-score .st-q { font-size: 22px; font-weight: 700; fill: var(--muted); }   /* 지금 맞힐 칸 "?" (2026-12-04) */
+.ear-score .st-q.ref { fill: var(--ref); }
+.ear-score .cur { opacity: 0; }   /* 음높이만: 지금 칸의 흐린 음표는 "?"가 대신 */
+.ear-staff.can-play, .ear-score.can-play { cursor: pointer; }   /* 누르면 그 자리부터 재생 */
 .ear-score .st-cursor { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 3 2; }   /* 다음에 적을 자리 */
 .ear .group[hidden] { display: none; }
 

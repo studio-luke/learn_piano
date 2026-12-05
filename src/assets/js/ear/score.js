@@ -9,7 +9,7 @@
 //   - 폭: 시간에 비례 — 마디 폭은 늘 같고 음표는 박 위치에 놓임(받아쓰는 중에 아직 안 적은 음의 길이·개수가 간격으로 드러나지
 //     않게, 2026-11-24). 다만 임시표·점·꼬리가 앞 음과 겹치면 그만큼 밀어 놓음 — 앞에서부터 차례로 정해서 이미 적은 음은 안 움직임
 //     (layout.js, 2026-11-25). 한 줄에 perLine마디 — 폰은 1마디씩
-//   - 입력 자리 표시(cursor): 다음에 적을 박 위치에 세로선
+//   - 입력 자리 표시(cursor): 다음에 적을 박 위치에 "?"(qmark — 흐린 음표·틀린 입력이 있으면 세로선)
 // 화면 크기는 ear.css의 .ear-score (높이 = 줄 수 × 한 줄 높이). 색은 토큰마다 cls(good·bad·ref)로.
 import { ACC_PATH } from "../naming/staff.js";
 import { SHARP_STEPS, FLAT_STEPS, NATURAL_PATH } from "./staff.js";
@@ -62,16 +62,18 @@ const REST_PATH = {
  * @param opt     { bars, sig: theory.js signature(), perLine: 한 줄 마디 수, cursor: 입력 자리(문제 처음부터 16분 단위, 없으면 null),
  *                  ghost: 마우스를 올린 자리의 흐린 음표 { pos, dur, step, a? } (없으면 null — a가 없으면 조표대로, 빔 없이 혼자),
  *                  solved: 끝까지 다 맞혔는지 — 오선·마디줄·음자리표·조표·박자표까지 모두 초록으로,
- *                  compact: 폰 — 줄 간격·마지막 줄 아래 빈칸을 줄임 (위 LINE_STEP_COMPACT) }
+ *                  compact: 폰 — 줄 간격·마지막 줄 아래 빈칸을 줄임 (위 LINE_STEP_COMPACT),
+ *                  qmark: 입력 자리에 "?"도 그릴지 (true, 또는 지금 울리는 중이면 "ref" — 파랗게) }
+ * 그린 뒤 el.heads = [{ tok, x, line }] (그림 단위, 입력 자리 포함) — 악보를 눌러 그 자리부터 듣기에 씀 (note-dictation.js tokenAt)
  */
-export function renderScore(el, tokens, { bars = 1, sig = { a: 0, count: 0, letters: new Set() }, perLine = 2, cursor = null, ghost = null, solved = false, compact = false } = {}) {
+export function renderScore(el, tokens, { bars = 1, sig = { a: 0, count: 0, letters: new Set() }, perLine = 2, cursor = null, ghost = null, solved = false, compact = false, qmark = false } = {}) {
   lineStep = compact ? LINE_STEP_COMPACT : LINE_H;
   const head = solved ? " good" : "";   // 끝까지 다 맞히면 음자리표·조표·박자표도 초록 (끝난 느낌 — 2026-11-25)
   const lines = Math.ceil(bars / perLine);
   // 마디별 토큰과 폭
   const byBar = Array.from({ length: bars }, (_, b) => tokens.filter(t => Math.floor(t.pos / BAR) === b));
   const headX = new Map();   // 토큰 → 머리 x
-  let svgBody = "", maxW = 0;
+  let svgBody = "", maxW = 0, cursorHead = null;
   for (let line = 0; line < lines; line++) {
     const first = line * perLine, last = Math.min(bars, first + perLine) - 1;
     // 줄 머리: 음자리표 · 조표 · (첫 줄만) 박자표
@@ -87,10 +89,12 @@ export function renderScore(el, tokens, { bars = 1, sig = { a: 0, count: 0, lett
     for (let b = first; b <= last; b++) {
       const lay = layoutBar(byBar[b], sig);
       for (const t of byBar[b]) headX.set(t, x + lay.x.get(t));
-      // 입력 자리 세로선 (이 마디 안이면)
+      // 입력 자리: "?" (이 마디 안이면 — 마우스를 올려 흐린 음표가 뜨거나 틀린 입력이 있으면 "?" 대신 세로선, 2026-12-04)
       if (cursor !== null && Math.floor(cursor / BAR) === b && cursor < bars * BAR) {
         const cx = x + lay.at(cursor);
-        svgBody += `<line class="st-cursor" x1="${cx}" x2="${cx}" y1="${yOf(40, line)}" y2="${yOf(27, line)}"/>`;
+        cursorHead = { tok: { pos: cursor }, x: cx, line };
+        if (qmark && !ghost) svgBody += `<text class="st-q${qmark === "ref" ? " ref" : ""}" x="${cx}" y="${yOf(34, line) + 8}" text-anchor="middle">?</text>`;
+        else svgBody += `<line class="st-cursor" x1="${cx}" x2="${cx}" y1="${yOf(40, line)}" y2="${yOf(27, line)}"/>`;
       }
       x += BAR_W;
       // 마디줄 (마지막 마디는 겹세로줄)
@@ -117,6 +121,9 @@ export function renderScore(el, tokens, { bars = 1, sig = { a: 0, count: 0, lett
   el.style.setProperty("--score-lines", H / LINE_H);   // CSS 높이는 "줄 수 × 한 줄 높이" — 줄인 만큼 소수로
   el.classList.toggle("compact", compact);
   // 끝까지 다 맞히면 오선·마디줄까지 악보 전체를 초록으로 (2026-11-25 — ear.css .ear-score svg.solved)
+  el.heads = [...headX].filter(([tok]) => tok.cls !== "ghost").map(([tok, hx]) => ({ tok, x: hx, line: Math.floor(Math.floor(tok.pos / BAR) / perLine) }))
+    .concat(cursorHead ? [cursorHead] : []);   // 입력 자리("?")도 누를 수 있게
+  el.lineStep = lineStep;
   el.innerHTML = `<svg viewBox="0 0 ${maxW} ${H}" aria-hidden="true"${solved ? ' class="solved"' : ""}>${svgBody}</svg>`;
 }
 
