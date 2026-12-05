@@ -33,13 +33,7 @@
   db.review_queue.push({ user_id: "u-admin", symbol: "FM7", quality: "M7", spec: { l: 3, a: 0, type: "M7", tens: [], alt: false, head: "M7", items: [] }, hits: 0, added_at: 5 });
   db.practice_stats.push({ user_id: "u-s1", total: 300, first_correct: 210, streak: 3, best_streak: 14 });
   window.__db = db; window.__calls = [];
-  const rec = { question: "default", custom_text: null, answer: "1234" };
-  const presets = ["teacher6", "friend", "pet", "town", "concert", "academy", "default"];
   const rpcs = {
-    my_recovery() { return { question: rec.question, custom_text: rec.custom_text }; },
-    set_recovery({ p_question, p_custom, p_answer }) { Object.assign(rec, { question: p_question, custom_text: p_custom, answer: p_answer.replace(/\s/g, "").toLowerCase() }); return null; },
-    reset_question({ p_email }) { if (p_email === me.email) return { question: rec.question, custom_text: rec.custom_text }; let h = 0; for (const c of p_email.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0; return { question: presets[h % 7], custom_text: null }; },
-    check_reset_answer({ p_email, p_answer }) { window.__wrong = window.__wrong || 0; if (window.__wrong >= 5) throw { message: "too_many" }; const ok = p_email === me.email && p_answer.replace(/\s/g, "").toLowerCase() === rec.answer; if (!ok) window.__wrong++; return { ok, wrong: window.__wrong }; },
     complete_signup({ p_full_name, p_nickname, p_lang }) { Object.assign(db.profiles[0], { full_name: p_full_name, nickname: p_nickname, preferred_lang: p_lang, age14_confirmed: true, terms_version: "2026-11-05" }); return null; },
     record_attempt(a) {
       const uid = me.id;

@@ -26,7 +26,6 @@ dialog.auth::backdrop { background: rgba(40,25,15,.45); }
 /* 칸 제목 옆 작은 안내 (본인 확인 답변의 "암호화되어 저장…") */
 .field-note { font-size: 12px; font-weight: 400; color: var(--muted); }
 /* 비밀번호 찾기 2단계: 그 이메일의 질문 (읽기만) */
-.reset-question { margin: 0; padding: 9px 12px; border-radius: 10px; background: var(--sunken); font-size: 14px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
 /* 칸 제목 줄: 제목 + (비밀번호 확인 칸이면) 오른쪽 옆에 일치 여부 */
 .field-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .pw-match { font-size: 12px; font-weight: 600; }
