@@ -138,10 +138,26 @@ function sitemapXml() {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
 }
 
-/** src/ → out 폴더로 사이트 만들기 */
+/**
+ * src/ → out 폴더로 사이트 만들기. 옆의 임시 폴더에 다 만든 뒤 마지막에 바꿔 넣음 (2026-12-06 — 예전에는 out을 먼저 지우고
+ * 그 자리에 복사해서, 빌드가 둘 겹치면(테스트 서버 두 개 · 테스트 서버 + npm run audit) 파일이 빠진 채 남고 빌드 중에 연 페이지는 404였음)
+ */
 export async function build(out = DIST) {
+  const id = `${process.pid}-${Date.now()}`, tmp = `${out}.tmp-${id}`, old = `${out}.old-${id}`;
+  try { await buildInto(tmp); } catch (e) { fs.rmSync(tmp, { recursive: true, force: true }); throw e; }
+  try { fs.renameSync(out, old); } catch { /* 처음 빌드 · 다른 빌드가 막 옮김 */ }
+  try { fs.renameSync(tmp, out); }
+  catch (e) {   // 겹친 다른 빌드가 먼저 넣었으면 그것도 완전한 결과라 이건 버림
+    fs.rmSync(tmp, { recursive: true, force: true });
+    if (!fs.existsSync(out)) throw e;
+  }
+  fs.rmSync(old, { recursive: true, force: true });
+  return out;
+}
+
+/** 빈 폴더 out에 사이트 파일을 만듦 (build가 임시 폴더로 부름) */
+async function buildInto(out) {
   const S = await loadStrings();
-  fs.rmSync(out, { recursive: true, force: true });
   // 1) 모든 파일 복사 (숨김 파일 제외). 언어별 페이지의 원본 자리는 아래에서 입구 페이지로 덮어씀
   fs.cpSync(SRC, out, { recursive: true, filter: f => !path.basename(f).startsWith(".") });
   for (const page of PAGES) {
@@ -162,7 +178,6 @@ export async function build(out = DIST) {
   }
   fs.writeFileSync(path.join(out, "sitemap.xml"), sitemapXml());
   fs.writeFileSync(path.join(out, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
-  return out;
 }
 
 // npm run build 로 실행했을 때
