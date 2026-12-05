@@ -347,6 +347,34 @@
   #panelChord.c3 .ear-play-row > .ear-c-side:first-child { grid-column: 2 / 4; justify-self: start; }
   #panelChord.c3 .ear-play-row > .ear-c-side:last-child { grid-column: 2 / 4; justify-self: end; }
 }
+/* ①② 폰 가로 (2026-12-05): ▶ 밑에 [▶ IM7] · [▶ 펼쳐 듣기]를 세로로 쌓아 큰보표 옆 빈 곳을 쓰고,
+   [▶ 스케일] · [▶ 1-6-2-5](해결 듣기 · 다이아토닉)는 ▶ · 큰보표 밑 한 줄 — 둘뿐이라 늘 한 줄에 들어감.
+   예전에는 묶음마다 제 칸 밑에 가로로 두어서 채점 뒤 [▶ 펼쳐 듣기] · [▶ 해결 듣기]가 생기면 칸이 넓어지고(▶ 칸 60 → 138px)
+   ▶ 좌우가 비고 키패드가 좁아졌음.
+   ┌ (빈) │ ▶          │ 큰보표 │ 입력칸 / 키패드 │ (빈) │ 제출·정답·다음 ┐
+   │      │ IM7·펼쳐 듣기 │        │                 │      │               │
+   │      │ 스케일 · 1-6-2-5 ──── │                 │      │               │
+   └ 건반 ────────────────────────────────────────────────────────────────┘ */
+@media (orientation: landscape) and (max-height: 520px) {
+  #panelChord:not(.c3) .ear-play-row > .ear-start, #panelChord:not(.c3) .ear-play-row > .ear-replay { align-self: end; }
+  #panelChord:not(.c3) .ear-play-row > .ear-c-side:first-child { grid-column: 2; grid-row: 3; justify-self: stretch; align-self: start;
+    flex-direction: column; align-items: stretch; gap: 5px; }
+  #panelChord:not(.c3) .ear-play-row > .ear-c-side:last-child { grid-column: 2 / 4; grid-row: 4; justify-self: start; }
+  /* [▶ 펼쳐 듣기]는 채점 뒤에 나타남 — 처음부터 자리(폭·높이)를 잡아 두어 나타날 때 ▶ 칸이 넓어지지 않게 */
+  #panelChord:not(.c3) #btnCArp[hidden] { display: block !important; visibility: hidden; }   /* !important: base.css [hidden] { display: none !important }보다 앞서려고 */
+  /* 코드 ② 아랫줄도 [▶ 스케일](틀린 뒤에 나타남 — ①에는 없음) 자리를 잡아 두어 줄 높이가 그대로 — 안 그러면 나타날 때 건반이 한 줄 내려감 */
+  #panelChord.c2 #btnC2Scale[hidden] { display: block !important; visibility: hidden; }
+  #panelChord:not(.c3) .ear-c-staff { grid-row: 2 / 4; }
+  #panelChord:not(.c3) .answer, #panelChord:not(.c3) .ear-actions { grid-row: 2 / 5; }
+  #panelChord:not(.c3) .keyboard.ear-c-kb, #panelChord:not(.c3) .ear-c-kbtools { grid-row: 5; }
+}
+/* 키 작은 폰 가로(높이 340px 이하): 큰보표가 100px라 ▶를 줄여 왼쪽 묶음(▶ + 작은 버튼 둘)을 큰보표 높이에 맞춤 */
+@media (orientation: landscape) and (max-height: 340px) {
+  #panelChord:not(.c3) .ear-replay { width: 40px; height: 40px; }
+  #panelChord:not(.c3) .ear-replay svg { width: 20px; height: 20px; }
+  #panelChord:not(.c3) .ear-play-row > .ear-c-side:first-child { gap: 3px; }
+  #panelChord:not(.c3) .ear-c-side .btn { padding-block: 2px; }
+}
 /* ①② 큰보표: 밑에 버튼 줄이 생긴 만큼 낮춤 — 큰보표 + 버튼 줄 ≈ 입력칸 + 키패드 높이 (2026-12-04, 예전 168 · 150 · 132 → 140 · 122 · 100) */
 @media (orientation: landscape) and (max-height: 520px) { #panelChord:not(.c3) .ear-c-staff svg { height: 140px; } }
 @media (orientation: landscape) and (max-height: 380px) { #panelChord:not(.c3) .ear-c-staff svg { height: 122px; } }

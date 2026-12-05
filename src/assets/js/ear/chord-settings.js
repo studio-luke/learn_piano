@@ -154,6 +154,12 @@ function buildSettings2() {
     S2.degs = box.checked ? [...new Set([...S2.degs, d])].sort((a, b) => a - b) : S2.degs.filter(x => x !== d);
     saveS2(); renderSettings2();
   });
+  // 도수 [전체]: I~VII를 모두 켬 (2026-12-05). 도수는 두 개 이상이어야 해서 코드 ①의 [전체]처럼 모두 끄지는 않음 — 이미 다 켜져 있으면 그대로
+  $("earC2DegsAll").onclick = () => {
+    if (S2.degs.length === ROMAN.length) return;
+    S2.degs = ROMAN.map((_, i) => i + 1);
+    saveS2(); renderSettings2();
+  };
   // 화성 범위: 세컨더리 이상은 7화음 칩이 있어야 함 — 없으면 그대로 두고 안내 + 7화음 칩에 테두리
   const setRange = v => {
     if (v && !h.four() && !S2.cats.includes("7")) { toast(t("earC2Need7")); flash7(); renderSettings2(); return; }
