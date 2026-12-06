@@ -285,6 +285,16 @@ test("db: ear training levels (ear_note1 … ear_chord4) — records, 청음 tab
   r = await as(S1, "select public.wrong_answers($1, 'custom', current_date, current_date - 30, current_date, 'ear_note2') s", [S1]);
   ok(r.rows[0].s.total === 11 && r.rows[0].s.items[0].answer === "1/2 · E4", "단계 전체 오답 " + JSON.stringify(r.rows[0].s.total));
   e = null; try { await as(S1, "select public.practice_summary($1, '7d', current_date, null, null, 'nope')", [S1]); } catch (x) { e = x; } ok(e, "없는 탭은 거절");
+  // 틀린 문제 다시 풀기 (2026-12-06): 문제 전체(spec)를 넣으면 그 단계 목록에 들어가고, 다시 풀기에서 2번 맞히면 빠짐 — spec은 16KB까지
+  const recS = (mode, sym, first, review, spec) => as(S1, "select public.record_attempt('dia', $1, $2, current_date, $3, $4::jsonb, null, null, $5, false, 'x')", [sym, first, review, spec, mode]);
+  const big = JSON.stringify({ chords: Array(60).fill({ name: "C7(♭9,♯11,13)", notes: [36, 43, 52, 58, 61, 66, 69] }) });
+  ok(big.length > 800 && big.length < 12000, "큰 spec 크기 " + big.length);
+  await recS("ear_chord4", "C:C7 F", false, false, big);
+  r = await as(S1, "select mode, symbol, hits from public.review_queue"); ok(r.rows.length === 1 && r.rows[0].mode === "ear_chord4", "청음 오답 → 그 단계 다시 풀기 목록 " + JSON.stringify(r.rows));
+  e = null; try { await recS("play", "Cm", false, false, big); } catch (x) { e = x; } ok(e, "청음이 아니면 spec 800 바이트까지");
+  e = null; try { await recS("ear_chord4", "C:D", false, false, JSON.stringify({ x: "가".repeat(9000) })); } catch (x) { e = x; } ok(e, "청음 spec 16KB 넘으면 거절");
+  await recS("ear_chord4", "C:C7 F", true, true, null); await recS("ear_chord4", "C:C7 F", true, true, null);
+  r = await db.query("select count(*)::int n from public.review_queue"); ok(r.rows[0].n === 0, "청음 다시 풀기 2번 맞히면 빠짐");
 });
 
 test("db: full name rules, lock after sign-up, admin edit", async () => {

@@ -62,6 +62,8 @@
           </div>
           <label class="ear-inst"><span data-i18n="earInstrument">악기</span> <select id="earInst"></select></label>
         </div>
+        <!-- 틀린 문제 다시 풀기 중일 때만 보임 (ear/review.js) -->
+        <div class="review-bar" id="earReviewBar" hidden><span id="earReviewText"></span><button class="linkbtn" id="earReviewStop" type="button" data-i18n="reviewStop">그만하기</button></div>
 
         <!-- 아직 만들지 않은 단계 -->
         <div class="ear-soon" id="earSoon" hidden>
@@ -217,6 +219,9 @@
            단계에 맞지 않는 묶음·구분선은 pages/ear.js renderSettings가 hidden으로 -->
       <aside class="sheet" id="sheetNote" aria-label="출제 설정" data-i18n-aria="settings">
         <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2></div>
+        <!-- 다시 풀기 중 잠금 (ear/review.js) -->
+        <p class="lock-note" hidden></p>
+        <button class="sheet-lock" type="button" hidden tabindex="-1" aria-hidden="true"></button>
         <!-- 조성 + (③만) 오른쪽에 BPM -->
         <div class="ear-key-bpm">
           <div class="opt">
@@ -305,6 +310,9 @@
       <!-- 코드 ①의 출제 설정 (기기에 저장 chordoven.ear.chord1.v1 — ear/chord1.js) -->
       <aside class="sheet" id="sheetChord" aria-label="출제 설정" data-i18n-aria="settings" hidden>
         <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2></div>
+        <!-- 다시 풀기 중 잠금 (ear/review.js) -->
+        <p class="lock-note" hidden></p>
+        <button class="sheet-lock" type="button" hidden tabindex="-1" aria-hidden="true"></button>
         <!-- 코드 종류 칩: 3화음 · 7화음 · 기타화음((add9)·m(add9)·6화음 — 2026-11-28) (처음 켜짐: aug 계열을 뺀 7화음 + 6화음) -->
         <div class="group" id="earCTypes" style="gap: 16px"></div>
         <hr class="divider">
@@ -336,6 +344,9 @@
            도수 I~VII(♯·♭ 없이, 두 개 이상) ─ 자리바꿈 허용 · 문제마다 기준 코드 재생 · 텐션 허용(처음 꺼짐) -->
       <aside class="sheet" id="sheetChord2" aria-label="출제 설정" data-i18n-aria="settings" hidden>
         <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2></div>
+        <!-- 다시 풀기 중 잠금 (ear/review.js) -->
+        <p class="lock-note" hidden></p>
+        <button class="sheet-lock" type="button" hidden tabindex="-1" aria-hidden="true"></button>
         <div class="opt">
           <h3 data-i18n="earKeyH">조성</h3>
           <div class="key-pick">

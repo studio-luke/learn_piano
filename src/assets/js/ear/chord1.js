@@ -30,8 +30,9 @@ import { makeChordKeys } from "./chord-keys.js";
 import { initKeypad, setKeypadMode, answerText, clearAnswer, setPadEnabled, type, backspace, deleteForward, moveCaret, extendCaret, caretTo, caretAtEnd, selectAll, undo, redo } from "../naming/keypad.js";
 import { menuOpen } from "../naming/answer-menu.js";
 import { relatedIIs, readRelated, shownRoman } from "./blanks.js";   // 코드 ③의 빈칸엔 Related II도 (오답 안내 "범위에 없는 코드"를 따질 때)
-import { initChord3, resetChord3, newQuestion3, playAll, follow, advance3, revealAll3, renderSheet3, blankCount, blankNames } from "./chord3.js";
+import { initChord3, resetChord3, newQuestion3, playAll, follow, advance3, revealAll3, renderSheet3, blankCount, blankNames, snapshot3 } from "./chord3.js";
 import * as Rec from "./record.js";
+import { reviewing, nextSpec, useKey } from "./review.js";
 import { initChordSound, DUR, VEL, PART_GAP, isReplaying, seqNow, after, stopSound, play, playQ, chordAt, notesOf, playChord,
   arpNotes, scalePart, ascPart, cadPart, tonicPart, resolveNotes, bassNear, movedTo } from "./chord-sound.js";   // 소리 (2026-12-06 나눔)
 import { initChordSettings, useKeyedSettings, S, S2, saveS2, key2, keyLabel2, renderSettings2, warn2, setPad2 } from "./chord-settings.js";   // 출제 설정 (2026-12-04 나눔)
@@ -200,24 +201,33 @@ function render() {
  * ③④ symbol = 조 + 빈칸 코드들("C:Dm7 G7", 조성 없이는 "-:…"), quality = 화성 범위 r0~r5 · 조성 없이 atonal
  */
 function recBegin() {
+  // 마지막 인자 = 틀린 문제 다시 풀기용 문제 전체 (2026-12-06, ear/review.js) — 조(②③④) + 배치까지 (newQuestion이 그대로 되살림)
+  const k = keyed() ? { root: S2.root, minor: S2.minor, atonal: !tonal() } : undefined;
   if (prog()) {
     const names = blankNames();
-    Rec.begin(level, tonal() ? "r" + S2.range : "atonal", `${tonal() ? S2.root + (S2.minor ? "m" : "") : "-"}:${names.join(" ")}`, names.map((_, i) => i));
-  } else Rec.begin(level, C.q.alt ? "7alt" : C.q.type, C.q.name, [0]);   // 칸 하나라도 "#1 정답→입력" (2026-12-06)
+    Rec.begin(level, tonal() ? "r" + S2.range : "atonal", `${tonal() ? S2.root + (S2.minor ? "m" : "") : "-"}:${names.join(" ")}`, names.map((_, i) => i), { k, ...snapshot3() });
+  } else Rec.begin(level, C.q.alt ? "7alt" : C.q.type, C.q.name, [0], { k, q: C.q, item: C.item });   // 칸 하나라도 "#1 정답→입력" (2026-12-06)
 }
 
 function newQuestion(intro = false) {
   clearKeys();   // 고른 건반은 문제마다 지움 (2026-12-04)
+  // 틀린 문제 다시 풀기 (2026-12-06, ear/review.js): 저장해 둔 문제를 그 조로 — 조가 바뀌면 기준 소리를 처음부터. 다 풀었으면 끝
+  let rv = null;
+  if (reviewing()) {
+    if (!(rv = nextSpec())) return false;
+    if (rv.k && useKey(S2, rv.k)) intro = true;
+  }
   if (prog()) {   // 코드 ③ · ④: 진행 (ear/chord3.js)
     // 입력칸 · 안내를 먼저 비움 (2026-12-04 — 예전엔 ③에서 비우지 않아 앞 문제의 답이 남았음)
     clearAnswer();
     setFeedback("", "");
-    const ok = newQuestion3(intro);
+    const ok = newQuestion3(intro, rv);
     if (ok) recBegin();
     return ok;
   }
   let q, item = null;
-  if (two()) {
+  if (rv) ({ q, item } = rv);
+  else if (two()) {
     item = pickInRange(key2(), S2, C.item);
     if (!item) { toast(warn2() || t("earC2NeedDeg")); return false; }
     // 분수코드 (2026-12-02): 전위형 90 : 하이브리드 10 — 맞는 것이 없거나 배치를 못 찾으면 기본형 그대로. 분수코드에는 텐션을 붙이지 않음

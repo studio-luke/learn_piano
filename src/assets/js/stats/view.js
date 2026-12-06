@@ -342,20 +342,27 @@ export const modeClicked = e => { const b = e.target.closest("[data-mode]"); ret
  * withButton: [다시 풀기] 버튼 (마이페이지만) — 버튼의 data-review-mode = 이동할 연습
  */
 export function reviewHTML(data, withButton, mode) {
-  if (isEar(mode)) return "";   // 청음 연습은 틀린 문제 다시 풀기가 아직 없음 (2026-12-06)
   const rv = data.review || [];
-  const chips = list => list.map(r => `<span class="st-chip" title="${esc(typeName(r.q))}">${chordHTML(r.symbol)}<i aria-hidden="true">${"●".repeat(r.hits)}${"○".repeat(Math.max(0, 2 - r.hits))}</i></span>`).join("");
+  // 칩: 코드 이름, 청음은 "조 | 음·코드들" (2026-12-06 — 청음 단계도 다시 풀기). 툴팁은 코드 종류 · 단음 ①은 도수
+  const chips = list => list.map(r => {
+    const m = r.mode || "play", tip = isEar(m) ? qualityName(r.q, m) : typeName(r.q);
+    return `<span class="st-chip"${tip ? ` title="${esc(tip)}"` : ""}>${questionHTML({ symbol: r.symbol, mode: m })}<i aria-hidden="true">${"●".repeat(r.hits)}${"○".repeat(Math.max(0, 2 - r.hits))}</i></span>`;
+  }).join("");
   const button = m => `<button class="btn primary" type="button" data-review-mode="${m}">${esc(t("reviewStart"))}</button>`;
+  // 여러 연습(단계)이 섞인 탭은 연습별로 나눠 [다시 풀기] — 청음 전체 탭은 단계별 (다시 풀기는 단계마다 그 페이지에서)
+  const ears = EAR_LEVELS.map(l => "ear_" + l);
+  const groups = mode === "all" ? ["play", "name2", "name", ...ears] : mode === "name_all" ? ["name2", "name"] : mode === "ear" ? ears : null;
+  const groupName = m => (isEar(m) ? `${t("navEar")} · ${earLevelName(m.slice(4))}` : modeName(m));
   let inner;
   if (!rv.length) inner = `<p class="st-empty">${esc(t("reviewEmpty"))}</p>`;
-  else if (mixedMode(mode)) {   // 연습(탭)별로 나눠 [다시 풀기]
-    inner = `<p class="note">${esc(t("reviewNote"))}</p>` + (mode === "all" ? ["play", "name2", "name"] : ["name2", "name"]).map(m => {
+  else if (groups) {
+    inner = `<p class="note">${esc(t("reviewNote"))}</p>` + groups.map(m => {
       const list = rv.filter(r => (r.mode || "play") === m);
       if (!list.length) return "";
-      return `<div class="st-review-group"><div class="st-head"><h4>${esc(modeName(m))} <span class="st-count">${list.length}</span></h4>${withButton ? button(m) : ""}</div><div class="st-chips">${chips(list)}</div></div>`;
+      return `<div class="st-review-group"><div class="st-head"><h4>${esc(groupName(m))} <span class="st-count">${list.length}</span></h4>${withButton ? button(m) : ""}</div><div class="st-chips">${chips(list)}</div></div>`;
     }).join("");
   } else inner = `<p class="note">${esc(t("reviewNote"))}</p><div class="st-chips">${chips(rv)}</div>`;
-  const headBtn = withButton && rv.length && !mixedMode(mode) ? button(mode) : "";
+  const headBtn = withButton && rv.length && !groups ? button(mode) : "";
   return `<section class="st-card"><div class="st-head"><h3>${esc(t("reviewH"))} <span class="st-count">${rv.length}</span></h3>${headBtn}</div>${inner}</section>`;
 }
 

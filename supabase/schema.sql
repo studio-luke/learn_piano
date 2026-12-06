@@ -538,7 +538,8 @@ do $$ begin
 end $$;
 
 -- 2026-12-06, 청음 연습 records: one mode per level — 'ear_note1' … 'ear_chord4' (the ?mode of /trainer/ear/ with 'ear_' in front).
--- No timer and no 틀린 문제 list for them yet, so timer_sessions and review_queue keep 'play' / 'name' only.
+-- No timer for them, so timer_sessions keeps 'play' / 'name' / 'name2'. 틀린 문제 다시 풀기 (2026-12-06): review_queue takes every level —
+-- spec is the whole question (key, notes, voicing, rhythm) so it plays the same again, up to 16 KB (record_attempt).
 create or replace function public.is_practice_mode(m text)
 returns boolean language sql immutable set search_path = '' as $$
   select m in ('play', 'name', 'name2', 'ear_note1', 'ear_note2', 'ear_note3', 'ear_chord1', 'ear_chord2', 'ear_chord3', 'ear_chord4');
@@ -564,7 +565,7 @@ alter table public.practice_stats add constraint practice_stats_mode_check check
 alter table public.timer_sessions drop constraint if exists timer_sessions_mode_check;
 alter table public.timer_sessions add constraint timer_sessions_mode_check check (mode in ('play', 'name', 'name2'));
 alter table public.review_queue drop constraint if exists review_queue_mode_check;
-alter table public.review_queue add constraint review_queue_mode_check check (mode in ('play', 'name', 'name2'));
+alter table public.review_queue add constraint review_queue_mode_check check (public.is_practice_mode(mode));
 
 -- 2026-11-10: add9 chords are now written with parentheses — Cadd9 → C(add9), Cmadd9 → Cm(add9), C-add9 → C-(add9)
 -- (the part in parentheses is shown small and raised, like a tension). Rename the old records so each chord keeps one name
@@ -645,7 +646,7 @@ begin
     raise exception 'bad day';
   end if;
   if p_first is null or coalesce(p_quality, '') !~ '^[A-Za-z0-9]{1,8}$' or char_length(coalesce(p_symbol, '')) not between 1 and (case when p_mode like 'ear\_%' then 300 else 40 end)
-     or (p_spec is not null and pg_column_size(p_spec) > 800) or (p_ms is not null and p_ms not between 0 and 300000) then
+     or (p_spec is not null and pg_column_size(p_spec) > (case when p_mode like 'ear\_%' then 16000 else 800 end)) or (p_ms is not null and p_ms not between 0 and 300000) then
     raise exception 'bad record';
   end if;
   if (select count(*) from public.practice_log where user_id = uid and day = p_day) >= 1000 then

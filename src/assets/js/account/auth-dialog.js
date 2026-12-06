@@ -23,11 +23,13 @@ const here = () => location.origin + location.pathname;
 const fmtDate = d => new Date(d).toLocaleDateString(locale(), { year: "numeric", month: "long", day: "numeric" });
 
 /**
- * 틀린 문제 다시 풀기를 누르면 할 일. mode = "play"(랜덤 코드 연습) | "name"(코드 추론하기 오른손만) | "name2"(코드 추론하기 양손, 2026-12-06).
+ * 틀린 문제 다시 풀기를 누르면 할 일. mode = "play"(랜덤 코드 연습) | "name"(코드 추론하기 오른손만) | "name2"(코드 추론하기 양손, 2026-12-06)
+ * | "ear_<단계>"(청음 연습 — 그 단계로, 2026-12-06 마이페이지에서만).
  * 기본: 그 연습 페이지로 이동(?review=1). 연습 페이지는 자기 연습이면 바로 시작하도록 바꿔 끼움
  */
 const REVIEW_URL = { play: () => pageUrl(ROUTES.trainer) + "?review=1", name: () => pageUrl(ROUTES.nameTrainer) + "?mode=right&review=1", name2: () => pageUrl(ROUTES.nameTrainer) + "?mode=both&review=1" };
-export const hooks = { startReview: (mode = "play") => { location.href = (REVIEW_URL[mode] || REVIEW_URL.play)(); } };
+const reviewUrl = mode => (/^ear_/.test(mode) ? pageUrl(ROUTES.ear) + `?mode=${mode.slice(4)}&review=1` : (REVIEW_URL[mode] || REVIEW_URL.play)());
+export const hooks = { startReview: (mode = "play") => { location.href = reviewUrl(mode); } };
 
 // 구글 공식 버튼 그리기 (지금 보이는 화면의 슬롯만 — 숨겨진 칸은 폭을 잴 수 없어서)
 function drawGoogle() {

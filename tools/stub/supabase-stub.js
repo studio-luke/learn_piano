@@ -35,6 +35,11 @@
     ["chord1","m7","Dm7",true,null],["chord1","dom7","G7(9)",false,"M7"],["chord4","r2","C:Dm7 G7 CM7 A7",false,"2/4 · Am7"],["note3","dia","C:C4 D4 E4 r",true,null],["note2","chro","Am:A4 G♯4 B4",false,"1/2 · G4"],["chord2","M7","FM7",true,null],["chord3","r1","G:Am7 D7",false,"1/2 · D7sus4"]])
     db.practice_log.push({ user_id: "u-s1", mode: "ear_" + lv, day: day(2), quality: q, symbol: sym, first_try: ok, review: false, duration_ms: null, hinted: false, answer: ans });
   db.review_queue.push({ user_id: "u-admin", symbol: "FM7", quality: "M7", spec: { l: 3, a: 0, type: "M7", tens: [], alt: false, head: "M7", items: [] }, hits: 0, added_at: 5 });
+  // 청음 틀린 문제 다시 풀기 (2026-12-06): 관리자 — 단음 ①(E♭ 장조), 코드 ① (spec = 문제 전체, ear/review.js)
+  db.review_queue.push({ user_id: "u-admin", mode: "ear_note1", symbol: "E♭:F4", quality: "2", spec: { k: { root: "E♭", minor: false, atonal: false }, q: { l: 3, a: 0, oct: 4, midi: 65 } }, hits: 1, added_at: 7 });
+  db.review_queue.push({ user_id: "u-admin", mode: "ear_chord1", symbol: "AM7", quality: "M7", spec: { q: { type: "M7", tens: [], root: { l: 5, a: 0 }, rootPc: 9, shape: null, bass: { midi: 45, l: 5, a: 0, oct: 2, name: "A", deg: 1 },
+    upper: [{ midi: 57, l: 5, a: 0, oct: 3, name: "A", deg: 1 }, { midi: 61, l: 0, a: 1, oct: 4, name: "C♯", deg: 3 }, { midi: 64, l: 2, a: 0, oct: 4, name: "E", deg: 5 }, { midi: 68, l: 4, a: 1, oct: 4, name: "G♯", deg: 7 }],
+    pcs: { $set: [9, 1, 4, 8] }, name: "AM7" }, item: null }, hits: 0, added_at: 8 });
   db.practice_stats.push({ user_id: "u-s1", total: 300, first_correct: 210, streak: 3, best_streak: 14 });
   window.__db = db; window.__calls = [];
   // 통계 탭이 어느 기록을 보는지 (schema.sql mode_in · chord_mode와 같게 — 2026-12-06): "all" 전부, "ear" 청음 단계 전부
@@ -45,17 +50,19 @@
     record_attempt(a) {
       const uid = me.id;
       db.practice_log.push({ user_id: uid, day: a.p_day, quality: a.p_quality, symbol: a.p_symbol, first_try: a.p_first, review: a.p_review, duration_ms: a.p_ms, mode: a.p_mode || "play", hinted: !!a.p_hint, answer: a.p_first ? null : (a.p_answer ?? null) });
-      let s = db.practice_stats.find(x => x.user_id === uid);
-      if ((a.p_mode || "play") !== "play") return null;   // 흉내: 계정 합계는 랜덤 코드 연습만 (다른 연습은 기록에서 셈)
-      if (!s) db.practice_stats.push(s = { user_id: uid, total: 0, first_correct: 0, streak: 0, best_streak: 0 });
-      s.total++; s.first_correct += a.p_first ? 1 : 0; s.streak = a.p_first ? s.streak + 1 : 0; s.best_streak = Math.max(s.best_streak, s.streak);
+      // 틀린 문제 목록은 연습(mode)마다 따로 (DB review_queue 기본 키 user_id·mode·symbol)
+      const M = a.p_mode || "play", same = x => x.user_id === uid && (x.mode || "play") === M && x.symbol === a.p_symbol;
       if (a.p_review) {
-        const q = db.review_queue.find(x => x.user_id === uid && x.symbol === a.p_symbol);
+        const q = db.review_queue.find(same);
         if (q && a.p_first) { q.hits++; if (q.hits >= 2) db.review_queue.splice(db.review_queue.indexOf(q), 1); }
       } else if (!a.p_first && a.p_spec) {
-        const q = db.review_queue.find(x => x.user_id === uid && x.symbol === a.p_symbol);
-        if (q) { q.hits = 0; q.spec = a.p_spec; } else db.review_queue.push({ user_id: uid, symbol: a.p_symbol, quality: a.p_quality, spec: a.p_spec, hits: 0, added_at: Date.now() });
+        const q = db.review_queue.find(same);
+        if (q) { q.hits = 0; q.spec = a.p_spec; } else db.review_queue.push({ user_id: uid, mode: M, symbol: a.p_symbol, quality: a.p_quality, spec: a.p_spec, hits: 0, added_at: Date.now() });
       }
+      let s = db.practice_stats.find(x => x.user_id === uid);
+      if (M !== "play") return null;   // 흉내: 계정 합계는 랜덤 코드 연습만 (다른 연습은 기록에서 셈)
+      if (!s) db.practice_stats.push(s = { user_id: uid, total: 0, first_correct: 0, streak: 0, best_streak: 0 });
+      s.total++; s.first_correct += a.p_first ? 1 : 0; s.streak = a.p_first ? s.streak + 1 : 0; s.best_streak = Math.max(s.best_streak, s.streak);
       return null;
     },
     practice_summary({ p_user, p_range, p_today, p_from, p_to, p_mode }) {

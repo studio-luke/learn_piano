@@ -5,6 +5,7 @@
 //     단계를 바꿀 때 useKeyedSettings가 S2를 그 단계의 것으로 바꿔 끼움. ④는 코드 모양 · 도수 · 기준 코드 · 맞힐 코드 개수 대신
 //     한 마디 코드 수 · 조성 없이 연습하기 (2026-12-04, 4마디 고정)
 //   - 지금 단계(②·③ 어느 쪽인지)와 조를 바꿨을 때의 처리(새 문제)는 chord1.js가 initChordSettings로 넘겨줌
+import { reviewing } from "./review.js";
 import { $, esc, toast, chipHTML } from "../common/dom.js";
 import { t } from "../i18n/index.js";
 import { Engine as E } from "../core/engine.js";
@@ -42,9 +43,7 @@ let h = null;            // chord1.js가 넘겨주는 것 { three(), four(), pro
 export function initChordSettings(hooks) {
   h = hooks;
   S = loadS();
-  S2only = loadS2(STORE2);
-  S3 = loadS2(STORE3, { inv: true });   // 코드 ③은 자리바꿈 허용이 처음 켜짐 (2026-12-04)
-  S4 = loadS2(STORE4, { inv: true, c3bpm: 120 });   // 코드 ④도 자리바꿈 허용이 처음 켜짐, BPM은 처음 120 (4마디 진행이라 조금 빠르게, 2026-12-04)
+  loadKeyed();
   S2 = S2only;
   buildSettings();
   renderSettings();
@@ -80,7 +79,19 @@ function loadS2(key, own = {}) {
   if (s.range && !s.cats.includes("7")) s.range = 0;   // 세컨더리부터는 7화음이 꼭 있어야 함
   return s;
 }
-export const saveS2 = () => store.setJSON(S2 === S4 ? STORE4 : S2 === S3 ? STORE3 : STORE2, S2);
+/** 코드 ② · ③ · ④ 설정을 기기에서 읽음 */
+function loadKeyed() {
+  S2only = loadS2(STORE2);
+  S3 = loadS2(STORE3, { inv: true });   // 코드 ③은 자리바꿈 허용이 처음 켜짐 (2026-12-04)
+  S4 = loadS2(STORE4, { inv: true, c3bpm: 120 });   // 코드 ④도 자리바꿈 허용이 처음 켜짐, BPM은 처음 120 (4마디 진행이라 조금 빠르게, 2026-12-04)
+}
+/** 틀린 문제 다시 풀기가 끝나면 (ear/review.js — 조를 문제마다 바꿔 두었음) 저장된 설정으로 되돌림 */
+export function reloadKeyed() {
+  const lv = S2 === S4 ? "chord4" : S2 === S3 ? "chord3" : "chord2";
+  loadKeyed(); useKeyedSettings(lv); renderSettings2();
+}
+// 다시 풀기 중에는 저장하지 않음 — 조가 그 문제의 것으로 바뀌어 있음 (2026-12-06)
+export const saveS2 = () => { if (!reviewing()) store.setJSON(S2 === S4 ? STORE4 : S2 === S3 ? STORE3 : STORE2, S2); };
 /** 단계를 바꿀 때: S2를 그 단계(코드 ③이면 ③, ④면 ④, 아니면 ②)의 설정으로 */
 export function useKeyedSettings(lv) { S2 = lv === "chord4" ? S4 : lv === "chord3" ? S3 : S2only; }
 export const key2 = () => ({ root: S2.root, minor: S2.minor });

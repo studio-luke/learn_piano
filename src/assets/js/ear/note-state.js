@@ -1,11 +1,12 @@
 // ===== 청음 연습 — 단음 화면의 상태 (지금 단계·악기, 출제 설정 S, 문제 N, 화면 상태 V) =====
 // 2026-12-03 pages/ear.js에서 나눔 (코드는 옮기기만 함). 단음 조각(ear/note*.js)과 pages/ear.js가 같은 객체를 읽고 바꿈.
-// 이 파일은 다른 조각을 import하지 않음 — 맨 아래층이라 어느 파일이 먼저 불려도 값이 준비돼 있음
+// 이 파일은 다른 조각을 import하지 않음(다시 풀기 여부 review.js만 — 그 파일도 맨 아래층) — 어느 파일이 먼저 불려도 값이 준비돼 있음
 import { t } from "../i18n/index.js";
 import { $ } from "../common/dom.js";
 import { store } from "../common/storage.js";
 import { NO_KEY } from "./atonal.js";
 import { KEY_ROOTS } from "./theory.js";
+import { reviewing } from "./review.js";
 
 // 지금 단계(주소 ?mode — pages/ear.js가 정함)와 고른 악기
 export const ctx = { mode: "note1", inst: "piano" };
@@ -38,8 +39,9 @@ export function reloadS() {
   for (const k of Object.keys(S)) delete S[k];
   Object.assign(S, s);
 }
-// 단음 단계일 때만 (2026-12-04 — 코드 단계에서도 불려 "ear.chord1.v1" 등에 단음 설정이 섞여 들어갔음)
-export const saveS = () => { if (isNoteMode()) store.setJSON(`ear.${ctx.mode}.v1`, S); };
+// 단음 단계일 때만 (2026-12-04 — 코드 단계에서도 불려 "ear.chord1.v1" 등에 단음 설정이 섞여 들어갔음).
+// 틀린 문제 다시 풀기 중에도 저장하지 않음 — 조가 그 문제의 것으로 바뀌어 있음 (2026-12-06, ear/review.js)
+export const saveS = () => { if (isNoteMode() && !reviewing()) store.setJSON(`ear.${ctx.mode}.v1`, S); };
 // 조성 없이 연습하기(단음 ③만): 조표 없는 자리(NO_KEY)를 씀 — 스케일·기준음은 들려주지 않음 (2026-12-03)
 export const atonal = () => ctx.mode === "note3" && !!S.atonal;
 export const key = () => (atonal() ? NO_KEY : { root: S.root, minor: S.minor });

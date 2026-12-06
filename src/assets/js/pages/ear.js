@@ -34,6 +34,9 @@ import { renderSettings } from "../ear/note-settings.js";
 import { setSounding, stopListening } from "../ear/note-sound.js";
 import { renderDurs } from "../ear/note-dictation.js";
 import { pick, renderNoteButtons, resetNote } from "../ear/note.js";
+import { Account } from "../account/account.js";
+import { reviewing, startReview, stopReview, renderReview, initReview } from "../ear/review.js";
+import { reloadKeyed } from "../ear/chord-settings.js";
 startPage({ title: "navEar" });
 
 // ---------- 갈래·단계 ----------
@@ -112,6 +115,7 @@ function renderLevels() {
 
 function goMode(m) {
   if (m === ctx.mode) return;
+  if (reviewing()) stopReview(false);   // 다시 풀기는 그 단계 것 — 단계를 바꾸면 끝냄
   stopListening();
   ctx.mode = m;
   setModeInUrl(m);
@@ -264,7 +268,27 @@ setModeInUrl(ctx.mode);   // 주소에 mode가 없거나 모르는 값이면 지
 // 코드 ① 화면 (ear/chord1.js) — 악기·로그인 창·스크롤은 이 페이지 것을 함께 씀
 initChord1({ inst: () => ctx.inst, authOpen, cardTopIntoView, revealNextButton: () => revealNextButton($("btnCNext")), setInstLocked: setSounding });
 renderInst(); renderSettings(); renderLevels(); resetNote(); renderMidi(); renderDurs();
-onLangChange(() => { renderInst(); renderLevels(); renderNoteButtons(); renderMidi(); chord1Lang(); });
+onLangChange(() => { renderInst(); renderLevels(); renderNoteButtons(); renderMidi(); chord1Lang(); renderReview(); });
+
+// ---------- 틀린 문제 다시 풀기 (2026-12-06, ear/review.js) ----------
+// 마이페이지의 [다시 풀기] → ?mode=<단계>&review=1. 로그인 상태를 안 뒤(profile 이벤트) 그 단계의 목록을 받아 두고,
+// 소리는 [▶ 시작]부터(브라우저가 누르기 전에는 소리를 막음). 끝나거나 그만두면 기기에 저장된 출제 설정으로 되돌리고 시작 전으로
+function afterReview() {
+  stopListening();
+  reloadS(); renderSettings();
+  reloadKeyed();
+  if (isChordPanel()) { setChordLevel(null); setChordLevel(ctx.mode); }   // 코드 단계도 시작 전으로
+  resetNote();
+}
+initReview();
+let reviewFromUrl = new URLSearchParams(location.search).get("review") === "1";
+Account.on("profile", async () => {
+  if (!reviewFromUrl) return;
+  reviewFromUrl = false;
+  const u = new URL(location.href); u.searchParams.delete("review");
+  history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+  if (!startReview(await Account.reviewItems("ear_" + ctx.mode), afterReview)) toast(t("reviewNone"));
+});
 
 // ---------- 폰 세로 안내 (2026-11-25 — 다른 연습 페이지와 같게, 건반 바로 위) ----------
 // 보이는 곳(폰 세로)은 CSS(practice.css)가 정함. 랜덤 코드 연습과 따로 기억: chordoven.earRotateTip · chordoven.earScrollTip

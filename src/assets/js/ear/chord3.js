@@ -75,8 +75,10 @@ function voiceFixed(x, s, low) {
  * @param intro  시작 · 조 바꿈 — 스케일부터 (조성 없이는 스케일 없이 바로)
  * @returns 냈으면 true
  */
-export function newQuestion3(intro) {
+export function newQuestion3(intro, saved = null) {
   const s = h.S2(), C = h.C;
+  // 틀린 문제 다시 풀기 (2026-12-06, ear/review.js): 저장해 둔 진행 그대로 — 배치 · Related II 표시까지 들어 있음
+  if (saved) return start3(saved.chords.map(c => ({ ...c, state: null })), saved.bars, saved.blanks, intro);
   let r;
   if (four()) r = makeProg4(h.key2(), { range: s.range, split: s.c4split, tens: s.tens, tenMax: s.tenMax, slash: s.slash, atonal: s.atonal });
   else {
@@ -101,13 +103,21 @@ export function newQuestion3(intro) {
   });
   // 다음 코드가 그 V7이면 Related II로도 답할 수 있음 (2026-12-04, blanks.js readRelated) — 조성 없이는 없음
   if (h.tonal()) for (const b of r.blanks) if (isRelated(chords, b, h.key2())) chords[b].item = markRelated(chords[b].item, h.key2());
-  Object.assign(P, { chords, bars: r.bars, blanks: r.blanks, cur: 0, playAt: -1 });
+  return start3(chords, r.bars, r.blanks, intro);
+}
+/** 만든(또는 되살린) 진행으로 문제 시작 */
+function start3(chords, bars, blanks, intro) {
+  const C = h.C;
+  Object.assign(P, { chords, bars, blanks, cur: 0, playAt: -1 });
   Object.assign(C, { phase: "ask", wrong: null, tries: 0, solved: false, intro: false });
   focusBlank();
   // 문제 진행은 필수 재생 — 끝까지 듣는 동안 입력을 잠그고 울리는 칸에 밑줄 (2026-12-04, 전에는 진행이 시작되면 바로 풀렸음)
   h.playIntro(intro && h.tonal() ? [["scale", "earPlayingScale"], [progPart, "earPlayingProg"]] : [[progPart, "earPlayingProg"]]);
   return true;
 }
+/** 다시 풀기용 문제 전체 (chord1.js recBegin → record.js) — 푸는 중에 바뀌는 state는 빼고 */
+export const snapshot3 = () => ({ chords: P.chords.map(c => ({ ...c, state: null })), bars: P.bars, blanks: P.blanks });
+
 /** 필수 재생의 진행 묶음 (chord1.js playIntro) — isProg: 문제 소리를 따로 붙이지 않고, 울리는 칸을 따라감(follow) */
 function progPart(at) {
   const p = progNotes(at);

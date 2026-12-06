@@ -14,6 +14,7 @@ import { makeDictation, BAR } from "./rhythm.js";
 import { melodyOverOne } from "./melody-chord.js";
 import { LOW, HIGH, signature, pickNote, judgeNote, spellMidi, midiOf, sigAcc, fullName, parseName, pcOf } from "./theory.js";
 import * as Rec from "./record.js";
+import { reviewing, nextSpec, useKey } from "./review.js";
 import { IS_PC, cardTopIntoView, revealNextButton } from "./shared.js";
 import { N, S, SHOWN, V, ctx, atonal, dictation, isNoteMode, key, keyLabel, melodic } from "./note-state.js";
 import { listen, listenFrom, setCount, toggleReplay, setReplaying } from "./note-sound.js";
@@ -65,22 +66,31 @@ export const playPicked = m => Ins.pick(ctx.inst, m);
 const recSym = notes => `${atonal() ? "-" : S.root + (S.minor ? "m" : "")}:${notes.join(" ")}`;
 const recRange = () => (atonal() ? "atonal" : S.chromatic ? "chro" : "dia");
 function recBegin() {
+  // 틀린 문제 다시 풀기용 문제 전체 (2026-12-06, ear/review.js) — 조 + ③ 받아쓰기 · ② 멜로디 · ① 음 (newQuestion이 그대로 되살림)
+  const k = { root: S.root, minor: S.minor, atonal: atonal() };
   if (dictation()) {
     // 적을 자리: 음높이만 받아쓸 때는 쉼표를 건너뛰니 음표만 (note-dictation.js skipRests). ② 자리는 보여 준 첫 음들 다음부터
     const slots = N.dict.map((x, i) => (N.write !== "pitch" || !x.rest ? i : -1)).filter(i => i >= 0);
-    Rec.begin("note3", recRange(), recSym(N.dict.map(x => recTok(x, x.rest ? "" : fullName(x.note)))), slots);
-  } else if (melodic()) Rec.begin("note2", recRange(), recSym(N.melody.map(fullName)), N.melody.slice(SHOWN).map((_, i) => SHOWN + i));
-  else Rec.begin("note1", String((((N.q.midi - pcOf(parseName(S.root))) % 12) + 12) % 12), recSym([fullName(N.q)]), [0]);
+    Rec.begin("note3", recRange(), recSym(N.dict.map(x => recTok(x, x.rest ? "" : fullName(x.note)))), slots, { k, dict: N.dict, bars: N.dictBars, write: N.write });
+  } else if (melodic()) Rec.begin("note2", recRange(), recSym(N.melody.map(fullName)), N.melody.slice(SHOWN).map((_, i) => SHOWN + i), { k, melody: N.melody });
+  else Rec.begin("note1", String((((N.q.midi - pcOf(parseName(S.root))) % 12) + 12) % 12), recSym([fullName(N.q)]), [0], { k, q: N.q });
 }
 
 /** 새 문제. withScale = 스케일을 먼저 들려줌 (시작, 조를 바꿨을 때) */
 export function newQuestion(withScale) {
+  // 틀린 문제 다시 풀기 (2026-12-06, ear/review.js): 저장해 둔 문제를 그 조로 — 조가 바뀌면 스케일부터. 다 풀었으면 끝(시작 전으로)
+  let rv = null;
+  if (reviewing()) {
+    if (!(rv = nextSpec())) return;
+    if (useKey(S, rv.k)) withScale = true;
+    $("earKeyName").textContent = keyLabel();
+  }
   N.ans = 0; N.gave = new Set();
   if (dictation()) {
     // 단음 ③: 문제를 만들고 처음 자리부터 순서대로 받아씀
-    N.dict = makeDictation(key(), { chromatic: S.chromatic, atonal: atonal() }, { bars: S.bars, min: S.min, chance: S.chance });
-    N.dictBars = S.bars;   // 이 문제의 마디 수 (재생·악보는 이것을 씀)
-    N.write = S.write;     // 이 문제의 받아쓸 것
+    N.dict = rv ? rv.dict : makeDictation(key(), { chromatic: S.chromatic, atonal: atonal() }, { bars: S.bars, min: S.min, chance: S.chance });
+    N.dictBars = rv ? rv.bars : S.bars;   // 이 문제의 마디 수 (재생·악보는 이것을 씀)
+    N.write = rv ? rv.write : S.write;     // 이 문제의 받아쓸 것
     N.melody = null; N.q = null;
     // 조성 없이: 기준 소리 없이 바로 멜로디 — 첫 오답은 기준음을 끈 문제처럼 봐줌 (2026-12-03)
     const ref = !atonal();
@@ -94,11 +104,11 @@ export function newQuestion(withScale) {
   }
   if (melodic()) {
     // 코드 하나를 먼저 고르고 그 위의 멜로디 (2026-12-04, melody-chord.js) — 코드는 보여 주지 않음
-    N.melody = melodyOverOne(key(), !!S.chromatic, Math.random, SHOWN + S.count).notes;
+    N.melody = rv ? rv.melody : melodyOverOne(key(), !!S.chromatic, Math.random, SHOWN + S.count).notes;
     N.q = N.melody[SHOWN];
     setSlots(N.melody.length, true);   // 맞힐 음 개수가 바뀌었을 수 있어서 자리 수를 다시
     setAnswerSlot(SHOWN);
-  } else { N.melody = null; N.q = pickNote(key(), { chromatic: S.chromatic }, N.q && N.q.midi); }
+  } else { N.melody = null; N.q = rv ? rv.q : pickNote(key(), { chromatic: S.chromatic }, N.q && N.q.midi); }
   N.phase = "ask"; N.wrong = false; N.life = !S.tonicEach; N.revealed = 0;
   recBegin();
   markKeys(); drawStaff(null);
