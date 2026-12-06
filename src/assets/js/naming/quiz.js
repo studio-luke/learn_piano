@@ -177,7 +177,8 @@ export function draw() {
 export function renderPrompt() {
   const cd = $("countdown");
   cd.hidden = !countdown;
-  $("btnStart").hidden = state.started || !!countdown;   // 시작 전: 빈 악보 위에 [▶ 시작] (2026-12-06)
+  $("btnStart").hidden = state.started || !!countdown;   // 시작 전: 악보 자리에 [▶ 시작] (2026-12-06)
+  $("staff").style.visibility = state.started ? "" : "hidden";   // 시작 전에는 빈 악보를 숨김 — 자리(높이)는 그대로 두어 시작할 때 화면이 움직이지 않게
   $("staff").hidden = !!countdown;
   if (countdown) { cd.textContent = String(countdown.n); cd.classList.remove("pop"); void cd.offsetWidth; cd.classList.add("pop"); }
   $("nameMsg").hidden = !state.err || !!countdown;
@@ -227,7 +228,7 @@ function renderAll() { renderPrompt(); renderFeedback(); renderHint(); renderNex
 
 // ---------- 문제 흐름 ----------
 
-/** 페이지를 열 때(탭을 바꿀 때도 새로 열림): 문제 대신 빈 악보 + [▶ 시작] (2026-12-06 — 들어가거나 탭만 바꿔도
+/** 페이지를 열 때(탭을 바꿀 때도 새로 열림): 악보 대신 [▶ 시작] (2026-12-06 — 들어가거나 탭만 바꿔도
  *  문제가 나와 비회원 하루 문제 수가 줄던 것을 막음). 첫 문제는 시작을 누르거나, 다시 풀기·타이머가 시작될 때 */
 export function showStart() {
   setPadEnabled(false);
