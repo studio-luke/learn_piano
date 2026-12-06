@@ -12,7 +12,8 @@ import { initKeys, markKeys } from "./keys.js";
 import { initStaff, showNotes, setSlots, setAnswerSlot, setGhostEnabled } from "./staff.js";
 import { makeDictation, BAR } from "./rhythm.js";
 import { melodyOverOne } from "./melody-chord.js";
-import { LOW, HIGH, signature, pickNote, judgeNote, spellMidi, midiOf, sigAcc, fullName } from "./theory.js";
+import { LOW, HIGH, signature, pickNote, judgeNote, spellMidi, midiOf, sigAcc, fullName, parseName, pcOf } from "./theory.js";
+import * as Rec from "./record.js";
 import { IS_PC, cardTopIntoView, revealNextButton } from "./shared.js";
 import { N, S, SHOWN, V, ctx, atonal, dictation, isNoteMode, key, keyLabel, melodic } from "./note-state.js";
 import { listen, listenFrom, setCount, toggleReplay } from "./note-sound.js";
@@ -58,6 +59,20 @@ export const octHint = (r, mine, answer) => t((r === "octUp" ? "earOctUp" : "ear
 // 건반·오선지·MIDI로 고른 음 소리 — 앞에 고른 음은 짧게 사라짐 (겹쳐 들리지 않게, 2026-11-25 — ear/instruments.js pick)
 export const playPicked = m => Ins.pick(ctx.inst, m);
 
+// ---------- 기록 (2026-12-06, ear/record.js) ----------
+// symbol = 조 + 문제 음들("D:F♯4", 조성 없이는 "-:…", ③ 쉼표는 r), quality = ① 으뜸음에서 반음 몇 개(0~11 — 통계의 도수 표),
+// ②③ 출제 범위(dia 조 안의 음만 · chro 조 밖의 음 포함 · atonal 조성 없이)
+const recSym = notes => `${atonal() ? "-" : S.root + (S.minor ? "m" : "")}:${notes.join(" ")}`;
+const recRange = () => (atonal() ? "atonal" : S.chromatic ? "chro" : "dia");
+function recBegin() {
+  if (dictation()) {
+    // 적을 자리 수: 음높이만 받아쓸 때는 쉼표를 건너뛰니 음표만 (note-dictation.js skipRests)
+    const total = N.dict.filter(x => N.write !== "pitch" || !x.rest).length;
+    Rec.begin("note3", recRange(), recSym(N.dict.map(x => (x.rest ? "r" : fullName(x.note)))), total);
+  } else if (melodic()) Rec.begin("note2", recRange(), recSym(N.melody.map(fullName)), N.melody.length - SHOWN);
+  else Rec.begin("note1", String((((N.q.midi - pcOf(parseName(S.root))) % 12) + 12) % 12), recSym([fullName(N.q)]));
+}
+
 /** 새 문제. withScale = 스케일을 먼저 들려줌 (시작, 조를 바꿨을 때) */
 export function newQuestion(withScale) {
   N.ans = 0; N.gave = new Set();
@@ -70,6 +85,7 @@ export function newQuestion(withScale) {
     // 조성 없이: 기준 소리 없이 바로 멜로디 — 첫 오답은 기준음을 끈 문제처럼 봐줌 (2026-12-03)
     const ref = !atonal();
     N.phase = "ask"; N.wrong = false; N.life = !ref || !S.tonicEach; N.playTok = -1; N.dAns = 0; N.dTry = null;
+    recBegin();
     skipRests(); V.dotOn = false; renderDurs();
     applyWriteMode();   // 받아쓸 것을 바꿨을 수 있어서
     markKeys(); setFeedback("", ""); drawScore();
@@ -84,6 +100,7 @@ export function newQuestion(withScale) {
     setAnswerSlot(SHOWN);
   } else { N.melody = null; N.q = pickNote(key(), { chromatic: S.chromatic }, N.q && N.q.midi); }
   N.phase = "ask"; N.wrong = false; N.life = !S.tonicEach; N.revealed = 0;
+  recBegin();
   markKeys(); drawStaff(null);
   setFeedback("", "");
   // 문제마다 기준음을 먼저 (2026-11-24), 시작·조를 바꿨을 때는 그 앞에 스케일
@@ -227,6 +244,7 @@ export function pick(m, spelled) {
     if (melodic()) N.revealed = N.melody.length;
     // 단음 ②에서 맞힐 음이 더 남았으면 다음 자리로 (2026-11-24 — 순서대로 한 음씩 바로 채점)
     if (melodic() && SHOWN + N.ans + 1 < N.melody.length) {
+      Rec.item();
       N.ans++;
       N.q = N.melody[SHOWN + N.ans];
       setAnswerSlot(SHOWN + N.ans);
@@ -234,6 +252,7 @@ export function pick(m, spelled) {
       setFeedback("ok", t("earRightNext", { name: fullName(N.melody[SHOWN + N.ans - 1]) }));
     } else {
       N.phase = "done";
+      Rec.finish();
       drawStaff({ note: N.q, cls: "good" });
       setFeedback("ok", t("earRight", { name: fullName(N.q) }));
       revealNextButton();
@@ -250,6 +269,7 @@ export function pick(m, spelled) {
       setFeedback("no", t("earLife") + (oct ? " " + oct : dir));
     } else {
       N.wrong = true;
+      Rec.miss(fullName(note));
       setFeedback("no", oct || t("earWrong") + dir);
     }
   }
@@ -305,6 +325,7 @@ $("btnReveal").onclick = () => {
   if (dictation()) {
     // 단음 ③: 정답 악보를 모두 보여 주고 다시 들려줌
     N.phase = "done"; N.dTry = null;
+    Rec.finish(true);
     markKeys(); drawScore();
     setFeedback("info", t("earN3Reveal"));
     listen([{ kind: "question" }]);
@@ -312,6 +333,7 @@ $("btnReveal").onclick = () => {
     return;
   }
   N.phase = "done";
+  Rec.finish(true);
   // 남은 숨은 음을 모두 보여 줌 (단음 ②에서 맞힐 음이 2개면 아직 안 맞힌 것 전부)
   const rest = melodic() ? N.melody.slice(SHOWN + N.ans) : [N.q];
   markKeys(answeredMarks(rest.map(n => [n.midi, "ans"])));
@@ -335,6 +357,7 @@ $("btnRevealOne").onclick = () => {
   if (dictation()) {
     const target = N.dict[N.dAns];
     N.gave.add(N.dAns); N.dAns++; N.dTry = null;
+    Rec.item(true);
     skipRests();
     if (N.dAns >= N.dict.length) { $("btnReveal").onclick(); return; }
     markKeys(target.rest ? undefined : new Map([[target.note.midi, "ans"]]));
@@ -346,6 +369,7 @@ $("btnRevealOne").onclick = () => {
   if (SHOWN + N.ans + 1 >= N.melody.length) { $("btnReveal").onclick(); return; }
   const shown = N.q;
   N.gave.add(SHOWN + N.ans);
+  Rec.item(true);
   N.revealed = N.melody.length;
   N.ans++;
   N.q = N.melody[SHOWN + N.ans];

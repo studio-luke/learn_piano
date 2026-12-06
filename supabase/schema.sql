@@ -536,6 +536,28 @@ do $$ begin
   end if;
 end $$;
 
+-- 2026-12-06, 청음 연습 records: one mode per level — 'ear_note1' … 'ear_chord4' (the ?mode of /trainer/ear/ with 'ear_' in front).
+-- No timer and no 틀린 문제 list for them yet, so timer_sessions and review_queue keep 'play' / 'name' only.
+create or replace function public.is_practice_mode(m text)
+returns boolean language sql immutable set search_path = '' as $$
+  select m in ('play', 'name', 'ear_note1', 'ear_note2', 'ear_note3', 'ear_chord1', 'ear_chord2', 'ear_chord3', 'ear_chord4');
+$$;
+-- which rows a stats tab covers: one practice, 'all' every practice, 'ear' every 청음 level
+create or replace function public.mode_in(p_mode text, m text)
+returns boolean language sql immutable set search_path = '' as $$
+  select p_mode = 'all' or m = p_mode or (p_mode = 'ear' and m like 'ear\_%');
+$$;
+-- practices whose symbol is a chord name, so the 코드 종류 · 베이스 · 텐션 tables can read it
+-- (청음 코드 ①② record the chord they played; the other 청음 levels record notes or a progression)
+create or replace function public.chord_mode(m text)
+returns boolean language sql immutable set search_path = '' as $$
+  select m in ('play', 'name', 'ear_chord1', 'ear_chord2');
+$$;
+alter table public.practice_log drop constraint if exists practice_log_mode_check;
+alter table public.practice_log add constraint practice_log_mode_check check (public.is_practice_mode(mode));
+alter table public.practice_stats drop constraint if exists practice_stats_mode_check;
+alter table public.practice_stats add constraint practice_stats_mode_check check (public.is_practice_mode(mode));
+
 -- 2026-11-10: add9 chords are now written with parentheses — Cadd9 → C(add9), Cmadd9 → Cm(add9), C-add9 → C-(add9)
 -- (the part in parentheses is shown small and raised, like a tension). Rename the old records so each chord keeps one name
 -- in the stats and the 틀린 문제 list. Safe to run again: only names that still end in a bare "add9" change.
@@ -585,7 +607,8 @@ drop function if exists public.record_attempt(text, text, boolean, date, boolean
 -- p_ms / p_session: time and timer session when the timer was on. A time is kept only with the user's own session
 -- that is still on (or ended in the last 2 minutes — the last record may arrive after the timer was turned off).
 -- p_mode: which practice ('play' 랜덤 코드 연습 / 'name' 코드 추론하기, 2026-11-08); the timer session must be of the same
--- practice. p_hint: the 힌트 button was used. p_answer (2026-11-09): the first wrong answer (see practice_log.answer) —
+-- practice ('ear_…' 청음 연습 levels, 2026-12-06 — their symbol may be a melody or progression, up to 200 characters).
+-- p_hint: the 힌트 button was used. p_answer (2026-11-09): the first wrong answer (see practice_log.answer) —
 -- a value that doesn't look right is dropped (kept as null), the question itself is still recorded.
 create or replace function public.record_attempt(p_quality text, p_symbol text, p_first boolean, p_day date,
   p_review boolean default false, p_spec jsonb default null, p_ms integer default null, p_session bigint default null,
@@ -604,7 +627,7 @@ begin
   end if;
   -- the time counts only with the user's own timer session, and (outside 틀린 문제 다시 풀기) only for a question
   -- the session's settings could have asked — so a doctored page cannot time easy chords outside the saved settings
-  if coalesce(p_mode, '') not in ('play', 'name') then
+  if not coalesce(public.is_practice_mode(p_mode), false) then
     raise exception 'bad mode';
   end if;
   select id into sess from public.timer_sessions
@@ -613,7 +636,7 @@ begin
   if p_day is null or p_day not between current_date - 1 and current_date + 1 then
     raise exception 'bad day';
   end if;
-  if p_first is null or coalesce(p_quality, '') !~ '^[A-Za-z0-9]{1,8}$' or char_length(coalesce(p_symbol, '')) not between 1 and 40
+  if p_first is null or coalesce(p_quality, '') !~ '^[A-Za-z0-9]{1,8}$' or char_length(coalesce(p_symbol, '')) not between 1 and (case when p_mode like 'ear\_%' then 200 else 40 end)
      or (p_spec is not null and pg_column_size(p_spec) > 800) or (p_ms is not null and p_ms not between 0 and 300000) then
     raise exception 'bad record';
   end if;
@@ -768,25 +791,27 @@ begin
 end;
 $$;
 
--- 전체 통계 (2026-11-09): totals over both practices. total / first add up; the streaks are counted again from the log in
+drop function if exists public.all_totals(uuid);   -- before p_mode (2026-12-06)
+-- 전체 통계 (2026-11-09): totals over every practice ('ear': every 청음 level, 2026-12-06). total / first add up; the streaks are counted again from the log in
 -- answer order (practice_log.id), because two separate per-practice streaks can't simply be added
-create or replace function public.all_totals(p_user uuid)
+create or replace function public.all_totals(p_user uuid, p_mode text default 'all')
 returns jsonb language sql stable security definer set search_path = '' as $$
   with seq as (
     select first_try, count(*) filter (where not first_try) over (order by id) as g   -- g = misses so far = which run of right answers
-    from public.practice_log where user_id = p_user),
+    from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode)),
   runs as (select g, count(*) filter (where first_try) as len from seq group by g)
-  select case when exists (select 1 from public.practice_stats where user_id = p_user) then jsonb_build_object(
-    'total', (select sum(total) from public.practice_stats where user_id = p_user),
-    'first', (select sum(first_correct) from public.practice_stats where user_id = p_user),
+  select case when exists (select 1 from public.practice_stats where user_id = p_user and public.mode_in(p_mode, mode)) then jsonb_build_object(
+    'total', (select sum(total) from public.practice_stats where user_id = p_user and public.mode_in(p_mode, mode)),
+    'first', (select sum(first_correct) from public.practice_stats where user_id = p_user and public.mode_in(p_mode, mode)),
     'streak', coalesce((select len from runs order by g desc limit 1), 0),
     'best', coalesce((select max(len) from runs), 0)) end;
 $$;
-revoke execute on function public.all_totals(uuid) from public, anon, authenticated;   -- only practice_summary calls it
+revoke execute on function public.all_totals(uuid, text) from public, anon, authenticated;   -- only practice_summary calls it
 
 drop function if exists public.practice_summary(uuid, text, date);   -- before the custom range was added
 drop function if exists public.practice_summary(uuid, text, date, date, date);   -- before p_mode (2026-11-08)
--- p_mode: which practice ('play' 랜덤 코드 연습 / 'name' 코드 추론하기 / 'all' 둘을 합친 전체 통계 — 2026-11-09) — shown on separate tabs
+-- p_mode: which practice ('play' 랜덤 코드 연습 / 'name' 코드 추론하기 / 'ear_…' 청음 연습 levels / 'all' every practice /
+-- 'ear' every 청음 level — 2026-11-09, ear 2026-12-06) — shown on separate tabs
 create or replace function public.practice_summary(p_user uuid, p_range text, p_today date,
   p_from date default null, p_to date default null, p_mode text default 'play')
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
@@ -799,7 +824,7 @@ begin
   if auth.uid() is null or (p_user <> auth.uid() and not public.is_admin()) then
     raise exception 'not allowed';
   end if;
-  if coalesce(p_mode, '') not in ('play', 'name', 'all') then
+  if not coalesce(p_mode in ('all', 'ear') or public.is_practice_mode(p_mode), false) then
     raise exception 'bad mode';
   end if;
   if today is null or today not between current_date - 1 and current_date + 1 then
@@ -810,34 +835,35 @@ begin
   return jsonb_build_object(
     'since', since,
     'until', until,
-    'firstDay', (select min(day) from public.practice_log where user_id = p_user and (p_mode = 'all' or mode = p_mode)),
+    'firstDay', (select min(day) from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode)),
     'practiceDays', coalesce((select jsonb_agg(d order by d) from (
-      select distinct day as d from public.practice_log where user_id = p_user and (p_mode = 'all' or mode = p_mode)) pd), '[]'::jsonb),
-    'totals', case when p_mode = 'all' then public.all_totals(p_user) else (select jsonb_build_object('total', total, 'first', first_correct, 'streak', streak, 'best', best_streak)
+      select distinct day as d from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode)) pd), '[]'::jsonb),
+    'totals', case when p_mode in ('all', 'ear') then public.all_totals(p_user, p_mode) else (select jsonb_build_object('total', total, 'first', first_correct, 'streak', streak, 'best', best_streak)
       from public.practice_stats where user_id = p_user and mode = p_mode) end,
     -- average time per question (all time), over the questions that have a time
     -- review (틀린 문제 다시 풀기) times are kept but left out of every average: those few questions repeat
     'time', (select jsonb_build_object('ms', round(avg(duration_ms) filter (where not review)), 't', count(duration_ms) filter (where not review))
-      from public.practice_log where user_id = p_user and (p_mode = 'all' or mode = p_mode)),
+      from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode)),
     -- per row: n questions, ok right first try, ms average time, t questions with a time
     'byQuality', coalesce((select jsonb_agg(jsonb_build_object('q', quality, 'n', n, 'ok', ok, 'ms', ms, 't', tc)) from (
       select quality, count(*) as n, count(*) filter (where first_try) as ok, round(avg(duration_ms) filter (where not review)) as ms, count(duration_ms) filter (where not review) as tc
-      from public.practice_log where user_id = p_user and (p_mode = 'all' or mode = p_mode) and day between since and until group by quality) x), '[]'::jsonb),
+      from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode) and (p_mode not in ('all', 'ear') or public.chord_mode(mode))
+        and day between since and until group by quality) x), '[]'::jsonb),
     'byRoot', coalesce((select jsonb_agg(jsonb_build_object('r', r, 'n', n, 'ok', ok, 'ms', ms, 't', tc)) from (
       select public.chord_root(symbol) as r, count(*) as n, count(*) filter (where first_try) as ok, round(avg(duration_ms) filter (where not review)) as ms, count(duration_ms) filter (where not review) as tc
-      from public.practice_log where user_id = p_user and (p_mode = 'all' or mode = p_mode) and day between since and until group by 1) x), '[]'::jsonb),
+      from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode) and public.chord_mode(mode) and day between since and until group by 1) x), '[]'::jsonb),
     -- per chord type and tension (M7's 9 apart from m7's 9); src/stats.js folds M9 / 13 … into their seventh chord
     'byTension', coalesce((select jsonb_agg(jsonb_build_object('q', quality, 'x', x, 'n', n, 'ok', ok, 'ms', ms, 't', tc)) from (
       select quality, x, count(*) as n, count(*) filter (where first_try) as ok, round(avg(duration_ms) filter (where not review)) as ms, count(duration_ms) filter (where not review) as tc
       from public.practice_log, unnest(public.chord_tensions(quality, symbol)) as x
-      where user_id = p_user and (p_mode = 'all' or mode = p_mode) and day between since and until group by quality, x) x), '[]'::jsonb),
+      where user_id = p_user and public.mode_in(p_mode, mode) and public.chord_mode(mode) and day between since and until group by quality, x) x), '[]'::jsonb),
     'byDay', coalesce((select jsonb_agg(jsonb_build_object('d', d, 'n', n, 'ok', ok) order by d) from (
       select case when monthly then date_trunc('month', day)::date else day end as d,
         count(*) as n, count(*) filter (where first_try) as ok
-      from public.practice_log where user_id = p_user and (p_mode = 'all' or mode = p_mode) and day between since and until group by 1) y), '[]'::jsonb),
+      from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode) and day between since and until group by 1) y), '[]'::jsonb),
     -- mode: which practice the wrong question belongs to (the 전체 통계 tab lists the two practices apart)
     'review', coalesce((select jsonb_agg(jsonb_build_object('symbol', symbol, 'q', quality, 'hits', hits, 'mode', mode) order by added_at)
-      from public.review_queue where user_id = p_user and (p_mode = 'all' or mode = p_mode)), '[]'::jsonb)
+      from public.review_queue where user_id = p_user and public.mode_in(p_mode, mode)), '[]'::jsonb)
   );
 end;
 $$;
@@ -855,7 +881,7 @@ begin
   if not public.is_admin() then
     raise exception 'not allowed';
   end if;
-  if coalesce(p_mode, '') not in ('play', 'name', 'all') then
+  if not coalesce(p_mode in ('all', 'ear') or public.is_practice_mode(p_mode), false) then
     raise exception 'bad mode';
   end if;
   if today is null or today not between current_date - 1 and current_date + 1 then
@@ -866,26 +892,27 @@ begin
     'full_name', (select full_name from public.profiles where id = p_user),
     'name_confirmed', (select name_confirmed from public.profiles where id = p_user),
     'joined', (select created_at from public.profiles where id = p_user),
-    'sessions', (select count(*) from public.timer_sessions where user_id = p_user and (p_mode = 'all' or mode = p_mode)),
-    'abandoned', (select coalesce(sum(abandoned), 0) from public.timer_sessions where user_id = p_user and (p_mode = 'all' or mode = p_mode)),
+    'sessions', (select count(*) from public.timer_sessions where user_id = p_user and public.mode_in(p_mode, mode)),
+    'abandoned', (select coalesce(sum(abandoned), 0) from public.timer_sessions where user_id = p_user and public.mode_in(p_mode, mode)),
     'byQuality', coalesce((select jsonb_agg(jsonb_build_object('q', quality, 'n', n, 'ok', ok)) from (
       select quality, count(*) as n, count(*) filter (where first_try) as ok
-      from public.practice_log where user_id = p_user and (p_mode = 'all' or mode = p_mode) group by quality) x), '[]'::jsonb),
+      from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode) and (p_mode not in ('all', 'ear') or public.chord_mode(mode))
+      group by quality) x), '[]'::jsonb),
     'byRoot', coalesce((select jsonb_agg(jsonb_build_object('r', r, 'n', n, 'ok', ok)) from (
       select public.chord_root(symbol) as r, count(*) as n, count(*) filter (where first_try) as ok
-      from public.practice_log where user_id = p_user and (p_mode = 'all' or mode = p_mode) group by 1) x), '[]'::jsonb),
+      from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode) and public.chord_mode(mode) group by 1) x), '[]'::jsonb),
     'byTension', coalesce((select jsonb_agg(jsonb_build_object('q', quality, 'x', x, 'n', n, 'ok', ok)) from (
       select quality, x, count(*) as n, count(*) filter (where first_try) as ok
       from public.practice_log, unnest(public.chord_tensions(quality, symbol)) as x
-      where user_id = p_user and (p_mode = 'all' or mode = p_mode) group by quality, x) x), '[]'::jsonb),
-    'days', (select count(distinct day) from public.practice_log where user_id = p_user and (p_mode = 'all' or mode = p_mode)),
-    'lastDay', (select max(day) from public.practice_log where user_id = p_user and (p_mode = 'all' or mode = p_mode)),
+      where user_id = p_user and public.mode_in(p_mode, mode) and public.chord_mode(mode) group by quality, x) x), '[]'::jsonb),
+    'days', (select count(distinct day) from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode)),
+    'lastDay', (select max(day) from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode)),
     'week', coalesce((select jsonb_agg(jsonb_build_object('d', day, 'n', n) order by day) from (
       select day, count(*) as n from public.practice_log
-      where user_id = p_user and (p_mode = 'all' or mode = p_mode) and day between today - 6 and today group by day) w), '[]'::jsonb),
+      where user_id = p_user and public.mode_in(p_mode, mode) and day between today - 6 and today group by day) w), '[]'::jsonb),
     'recent', coalesce((select jsonb_agg(jsonb_build_object('d', day, 'symbol', symbol, 'q', quality, 'first', first_try, 'review', review, 'ms', duration_ms, 'hint', hinted, 'mode', mode, 'answer', answer) order by id desc) from (
       select id, day, symbol, quality, first_try, review, duration_ms, hinted, mode, answer from public.practice_log
-      where user_id = p_user and (p_mode = 'all' or mode = p_mode) order by id desc limit 50) r), '[]'::jsonb)
+      where user_id = p_user and public.mode_in(p_mode, mode) order by id desc limit 50) r), '[]'::jsonb)
   );
 end;
 $$;
@@ -909,7 +936,7 @@ begin
   if auth.uid() is null or (p_user <> auth.uid() and not public.is_admin()) then
     raise exception 'not allowed';
   end if;
-  if coalesce(p_mode, '') not in ('play', 'name', 'all') then
+  if not coalesce(p_mode in ('all', 'ear') or public.is_practice_mode(p_mode), false) then
     raise exception 'bad mode';
   end if;
   if today is null or today not between current_date - 1 and current_date + 1 then
@@ -919,7 +946,8 @@ begin
   return (
     with w as (
       select id, day, symbol, quality, review, hinted, mode, answer from public.practice_log
-      where user_id = p_user and (p_mode = 'all' or mode = p_mode) and not first_try and day between since and until
+      where user_id = p_user and public.mode_in(p_mode, mode) and not first_try and day between since and until
+        and (p_mode not in ('all', 'ear') or public.chord_mode(mode))
         and (p_quals is null or quality = any(p_quals))
         and (p_root is null or public.chord_root_pc(symbol) = p_root)
         and (p_tension is null or p_tension = any(public.chord_tensions(quality, symbol))))
@@ -939,11 +967,11 @@ create or replace function public.student_list(p_mode text default 'play')
 returns table (id uuid, nickname text, full_name text, name_confirmed boolean, total integer, first_correct integer, last_day date)
 language sql stable security definer set search_path = '' as $$
   select p.id, p.nickname, p.full_name, p.name_confirmed, coalesce(s.total, 0)::integer, coalesce(s.first_correct, 0)::integer,
-    (select max(l.day) from public.practice_log l where l.user_id = p.id and (p_mode = 'all' or l.mode = p_mode))
+    (select max(l.day) from public.practice_log l where l.user_id = p.id and public.mode_in(p_mode, l.mode))
   from public.profiles p left join (
     -- 'all': the two practices added up (2026-11-09)
     select x.user_id, sum(x.total) as total, sum(x.first_correct) as first_correct from public.practice_stats x
-    where p_mode = 'all' or x.mode = p_mode group by x.user_id) s on s.user_id = p.id
+    where public.mode_in(p_mode, x.mode) group by x.user_id) s on s.user_id = p.id
   where public.is_admin() and p.role = 'student' and p.deleted_at is null
   order by p.nickname;
 $$;

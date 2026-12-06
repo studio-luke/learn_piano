@@ -224,6 +224,18 @@ export const Account = {
     const s = ms != null && timer.promise;
     if (s) s.then(id => { args.p_session = id; send(); }); else send();
   },
+  /**
+   * 청음 연습 문제 하나를 기록 (2026-12-06, ear/record.js가 부름). 타이머·다시 풀기는 없어서 시간·spec 없이.
+   * @param level  청음 단계 "note1" … "chord4" → DB mode "ear_note1" …
+   * @param r      { quality: 영문·숫자 8자 이내, symbol: 문제(200자까지), first: 처음에 맞혔는지, answer: 오답일 때 남길 글자 }
+   */
+  recordEar(level, r) {
+    if (!Account.active()) return;
+    const symbol = r.symbol.slice(0, 200), answer = r.first || r.answer == null ? null : String(r.answer).slice(0, 40);
+    sb.rpc("record_attempt", {
+      p_quality: r.quality, p_symbol: symbol, p_first: r.first, p_day: localDay(), p_mode: "ear_" + level, p_answer: answer,
+    }).then(({ error }) => { if (error) console.warn("record", error); });
+  },
 
   // ---------- 타이머 세션 ----------
   // 타이머를 켤 때마다 그때의 출제 설정을 timer_sessions에 저장해요(DB가 켜는 조건도 다시 검사).

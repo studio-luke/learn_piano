@@ -4,6 +4,7 @@
 //               근음별·텐션별 통계, 타이머 세션 규칙, fits_settings(설정 밖 기록의 시간 버림), 중단된 문제
 // 두 번째 test: 연습 구분 mode('play' / 'name') — 연습별 누적·다시 풀기, 힌트 기록, 연습이 다른 세션의 시간 버림,
 //               코드 추론의 C♯ 근음 허용, 연습별 통계·선생님 화면, name_settings 저장
+// 세 번째 test: 청음 연습 단계 mode('ear_note1' …) — 단계별 누적, 청음·전체 탭 합계, 코드 표에 단음 기록이 섞이지 않음 (2026-12-06)
 // 새 DB 기능을 만들면 여기에 검사를 추가하세요. 실패 메시지의 JSON은 실제로 나온 값이에요.
 // (예전 schema에서 업그레이드하는 경우는 검사하지 않음 — 큰 변경 때는 그때의 예전 schema.sql로 따로 확인)
 import test from "node:test";
@@ -207,6 +208,42 @@ test("db: two practices kept apart by mode (play / name)", async () => {
 });
 
 // 성명 규칙 (2026-11-10): 화면(names.js checkName)과 DB(name_hard_ok)의 "확실한 오류" 판정이 같은지, 가입 뒤 잠금, 관리자 수정
+test("db: ear training levels (ear_note1 … ear_chord4) — records, 청음 tab totals, chord tables stay chords", async () => {
+  const db = await bootDb();
+  await addUsers(db, [[A, "admin"], [S1, "s1"]]);
+  await db.query("update public.profiles set age14_confirmed=true, terms_version='x'");
+  const as = (uid, sql, params) => asUser(db, uid, sql, params);
+  // record_attempt(quality, symbol, first, day, review, spec, ms, session, mode, hint, answer) — 청음은 시간·spec 없이 (account.js recordEar)
+  const rec = (mode, q, sym, first, ans = null) => as(S1, "select public.record_attempt($1, $2, $3, current_date, false, null, null, null, $4, false, $5)", [q, sym, first, mode, ans]);
+  await rec("play", "min", "Cm", true);
+  await rec("ear_note1", "3", "C:E♭4", false, "E4"); await rec("ear_note1", "4", "C:E4", true);
+  await rec("ear_chord1", "dom7", "G7", false, "M7");
+  const long = "C:" + Array(40).fill("C4").join(" ");   // 멜로디·진행은 40자를 넘을 수 있음 (200자까지)
+  await rec("ear_note3", "dia", long, false, "3/40 · D4");
+  let e = null; try { await rec("ear_note9", "x", "x", true); } catch (x) { e = x; } ok(e, "없는 청음 단계는 거절");
+  e = null; try { await rec("play", "min", long, true); } catch (x) { e = x; } ok(e, "청음이 아니면 코드 이름은 40자까지");
+  e = null; try { await as(S1, "select public.start_timer_session('{}'::jsonb, 'ear_note1')"); } catch (x) { e = x; } ok(e, "청음은 타이머 세션 없음");
+  let r = await db.query("select mode, total, first_correct from public.practice_stats order by mode");
+  ok(JSON.stringify(r.rows.map(x => x.mode)) === JSON.stringify(["ear_chord1", "ear_note1", "ear_note3", "play"]), "단계마다 누적 " + JSON.stringify(r.rows));
+  r = await db.query("select answer from public.practice_log where mode = 'ear_note3'"); ok(r.rows[0].answer === "3/40 · D4", "청음 답은 글자 그대로");
+  // 청음 전체 탭: 청음 단계만 합산, 표는 코드 이름이 남는 단계(코드 ①)만
+  r = await as(S1, "select public.practice_summary($1, '7d', current_date, null, null, 'ear') s", [S1]); let s = r.rows[0].s;
+  ok(s.totals.total === 4 && s.totals.first === 1 && s.byDay[0].n === 4, "청음 탭 합계 " + JSON.stringify(s.totals));
+  ok(JSON.stringify(s.byQuality.map(x => x.q)) === '["dom7"]' && JSON.stringify(s.byRoot.map(x => x.r)) === '["G"]', "청음 탭 표는 코드만 " + JSON.stringify([s.byQuality, s.byRoot]));
+  // 단음 ① 탭: 도수(quality) 표, 베이스 표는 없음
+  r = await as(S1, "select public.practice_summary($1, '7d', current_date, null, null, 'ear_note1') s", [S1]); s = r.rows[0].s;
+  ok(s.totals.total === 2 && JSON.stringify(s.byQuality.map(x => x.q).sort()) === '["3","4"]' && s.byRoot.length === 0, "단음 ① " + JSON.stringify(s));
+  // 전체 탭: 모든 연습 합계, 코드 표에는 단음 기록이 섞이지 않음
+  r = await as(S1, "select public.practice_summary($1, '7d', current_date, null, null, 'all') s", [S1]); s = r.rows[0].s;
+  ok(s.totals.total === 5 && !s.byQuality.some(x => /^\d+$|dia/.test(x.q)) && JSON.stringify(s.byRoot.map(x => x.r).sort()) === '["C","G"]', "전체 탭 " + JSON.stringify([s.totals, s.byQuality, s.byRoot]));
+  r = await as(S1, "select public.wrong_answers($1, '7d', current_date, null, null, 'ear_note1', array['3']) s", [S1]);
+  ok(r.rows[0].s.total === 1 && r.rows[0].s.items[0].answer === "E4", "단음 ① 도수 줄의 오답 목록");
+  r = await as(A, "select public.student_overview($1, current_date, 'ear') s", [S1]);
+  ok(r.rows[0].s.recent.length === 4 && r.rows[0].s.byRoot.length === 1, "선생님 화면 청음 탭");
+  r = await as(A, "select total from public.student_list('ear')"); ok(r.rows.find(x => x.total === 4), "학생 목록 청음 합계");
+  e = null; try { await as(S1, "select public.practice_summary($1, '7d', current_date, null, null, 'nope')", [S1]); } catch (x) { e = x; } ok(e, "없는 탭은 거절");
+});
+
 test("db: full name rules, lock after sign-up, admin edit", async () => {
   const { checkName } = await import("../src/assets/js/account/names.js");
   const db = await bootDb();

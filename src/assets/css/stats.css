@@ -143,7 +143,9 @@
 .st-mode { border: none; background: none; color: var(--muted); font-size: 14px; font-weight: 600; padding: 8px 16px; border-radius: 9px; white-space: nowrap; }
 .st-mode:hover { color: var(--ink); }
 .st-mode[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(40,20,10,.15); }
-@media (max-width: 420px) { .st-modes { width: 100%; } .st-mode { flex: 1; padding-inline: 6px; font-size: 13px; white-space: normal; line-height: 1.25; } }   /* 탭 3개: 좁으면 두 줄로 */
+@media (max-width: 420px) { .st-modes { width: 100%; } .st-mode { flex: 1; padding-inline: 6px; font-size: 13px; white-space: normal; line-height: 1.25; } }   /* 탭 4개: 좁으면 두 줄로 */
+/* 청음 연습 탭 아래 단계 버튼 줄 (2026-12-06) — 좁으면 여러 줄로 */
+.st-levels { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
 
 /* ---------- 오답 목록 (2026-11-09): 표의 오답 숫자 버튼 + 가운데 창 (stats/view.js wrongDialog) ---------- */
 /* 오답 숫자: 숫자 모양 그대로, 밑줄로 누를 수 있다는 것만 보여줌 */

@@ -30,15 +30,23 @@
   for (const [uid, sym, q, ok, h] of [["u-s1","Dm7(♭5)","m7b5",true,true],["u-s1","CM7","M7",false,false],["u-s1","F♯m","min",true,false],["u-admin","E♭7(♭9)","dom7",true,true],["u-admin","Gsus4","sus4",false,false]])
     db.practice_log.push({ user_id: uid, mode: "name", day: day(1), quality: q, symbol: sym, first_try: ok, review: false, duration_ms: ok ? 7000 : null, hinted: h, answer: ok ? null : { CM7: "Cm7", Gsus4: "Gsus2" }[sym] });
   db.review_queue.push({ user_id: "u-admin", mode: "name", symbol: "Dm7(♭5)", quality: "m7b5", spec: { l: 1, a: 0, type: "m7b5", tens: [], alt: false, head: "m7", items: ["♭5"], inv: true, notes: [[56, "A♭"], [60, "C"], [62, "D"], [65, "F"]] }, hits: 0, added_at: 6 });
+  // 청음 연습 기록 몇 개 (2026-12-06): 학생 u-s1 — 단음 ①(quality = 으뜸음에서 반음 수), 코드 ①(코드 이름), 코드 ④(진행)
+  for (const [lv, q, sym, ok, ans] of [["note1","4","C:E4",true,null],["note1","3","C:E♭4",false,"E4"],["note1","10","D:C5",false,"B4"],["note1","7","G:D4",true,null],
+    ["chord1","m7","Dm7",true,null],["chord1","dom7","G7(9)",false,"M7"],["chord4","r2","C:Dm7 G7 CM7 A7",false,"2/4 · Am7"],["note3","dia","C:C4 D4 E4 r",true,null]])
+    db.practice_log.push({ user_id: "u-s1", mode: "ear_" + lv, day: day(2), quality: q, symbol: sym, first_try: ok, review: false, duration_ms: null, hinted: false, answer: ans });
   db.review_queue.push({ user_id: "u-admin", symbol: "FM7", quality: "M7", spec: { l: 3, a: 0, type: "M7", tens: [], alt: false, head: "M7", items: [] }, hits: 0, added_at: 5 });
   db.practice_stats.push({ user_id: "u-s1", total: 300, first_correct: 210, streak: 3, best_streak: 14 });
   window.__db = db; window.__calls = [];
+  // 통계 탭이 어느 기록을 보는지 (schema.sql mode_in · chord_mode와 같게 — 2026-12-06): "all" 전부, "ear" 청음 단계 전부
+  const modeIn = (M, m) => M === "all" || (m || "play") === M || (M === "ear" && /^ear_/.test(m || ""));
+  const chordMode = m => ["play", "name", "ear_chord1", "ear_chord2"].includes(m || "play");
   const rpcs = {
     complete_signup({ p_full_name, p_nickname, p_lang, p_signup_source = null, p_signup_source_other = null }) { Object.assign(db.profiles[0], { full_name: p_full_name, nickname: p_nickname, preferred_lang: p_lang, age14_confirmed: true, terms_version: "2026-11-05", signup_source: p_signup_source, signup_source_other: p_signup_source_other }); return null; },
     record_attempt(a) {
       const uid = me.id;
       db.practice_log.push({ user_id: uid, day: a.p_day, quality: a.p_quality, symbol: a.p_symbol, first_try: a.p_first, review: a.p_review, duration_ms: a.p_ms, mode: a.p_mode || "play", hinted: !!a.p_hint, answer: a.p_first ? null : (a.p_answer ?? null) });
       let s = db.practice_stats.find(x => x.user_id === uid);
+      if ((a.p_mode || "play") !== "play") return null;   // 흉내: 계정 합계는 랜덤 코드 연습만 (다른 연습은 기록에서 셈)
       if (!s) db.practice_stats.push(s = { user_id: uid, total: 0, first_correct: 0, streak: 0, best_streak: 0 });
       s.total++; s.first_correct += a.p_first ? 1 : 0; s.streak = a.p_first ? s.streak + 1 : 0; s.best_streak = Math.max(s.best_streak, s.streak);
       if (a.p_review) {
@@ -51,31 +59,32 @@
       return null;
     },
     practice_summary({ p_user, p_range, p_today, p_from, p_to, p_mode }) {
-      const M = p_mode || "play", inM = r => M === "all" || (r.mode || "play") === M;   // "all" = 두 연습 합산 (2026-11-09)
+      const M = p_mode || "play", inM = r => modeIn(M, r.mode);   // "all" = 두 연습 합산 (2026-11-09)
       const t = new Date(p_today + "T00:00:00Z");
       const since = p_range === "custom" ? new Date(p_from + "T00:00:00Z") : p_range === "7d" ? new Date(t - 6 * 864e5) : p_range === "30d" ? new Date(t - 29 * 864e5) : new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() - 11, 1));
       const s0 = since.toISOString().slice(0, 10), until = p_range === "custom" ? p_to : p_today;
       const monthly = p_range === "1y" || (p_range === "custom" && (new Date(until) - since) / 864e5 > 62);
       const rows = db.practice_log.filter(r => inM(r) && r.user_id === p_user && r.day >= s0 && r.day <= until);
       const all = db.practice_log.filter(r => inM(r) && r.user_id === p_user).map(r => r.day).sort();
-      const group = (key) => { const m = new Map(); for (const r of rows) for (const k of [].concat(key(r))) { const g = m.get(k) || { n: 0, ok: 0, sum: 0, t: 0 }; g.n++; g.ok += r.first_try ? 1 : 0; if (r.duration_ms != null) { g.sum += r.duration_ms; g.t++; } g.ms = g.t ? Math.round(g.sum / g.t) : null; m.set(k, g); } return m; };
+      const crows = rows.filter(r => chordMode(r.mode)), qrows = M === "all" || M === "ear" ? crows : rows;   // 코드 표는 코드 이름이 남는 연습만
+      const group = (key, list = rows) => { const m = new Map(); for (const r of list) for (const k of [].concat(key(r))) { const g = m.get(k) || { n: 0, ok: 0, sum: 0, t: 0 }; g.n++; g.ok += r.first_try ? 1 : 0; if (r.duration_ms != null) { g.sum += r.duration_ms; g.t++; } g.ms = g.t ? Math.round(g.sum / g.t) : null; m.set(k, g); } return m; };
       const tens = r => { const imp = { "7alt": ["alt"], M9: ["9"], m9: ["9"], dom9: ["9"], M13: ["13"], dom13: ["13"], m11: ["11"] }[r.quality] || []; const m = r.symbol.match(/\(([^)]*)\)$/); return imp.concat(m ? m[1].split(",").filter(x => !(r.quality === "m7b5" && x === "♭5")) : []); };
       const timed = db.practice_log.filter(r => inM(r) && r.user_id === p_user && r.duration_ms != null);
-      const st = M === "play" ? db.practice_stats.find(x => x.user_id === p_user) : M === "all" ? (() => { const l = db.practice_log.filter(r => r.user_id === p_user); let run = 0, best = 0; for (const r of l) { run = r.first_try ? run + 1 : 0; best = Math.max(best, run); } return l.length ? { total: l.length, first_correct: l.filter(r => r.first_try).length, streak: run, best_streak: best } : null; })() : (n => n ? { total: n, first_correct: rows.filter(r => r.first_try).length, streak: 1, best_streak: 2 } : null)(db.practice_log.filter(r => inM(r) && r.user_id === p_user).length);
+      const st = M === "play" ? db.practice_stats.find(x => x.user_id === p_user) : M === "all" || M === "ear" ? (() => { const l = db.practice_log.filter(r => inM(r) && r.user_id === p_user); let run = 0, best = 0; for (const r of l) { run = r.first_try ? run + 1 : 0; best = Math.max(best, run); } return l.length ? { total: l.length, first_correct: l.filter(r => r.first_try).length, streak: run, best_streak: best } : null; })() : (n => n ? { total: n, first_correct: rows.filter(r => r.first_try).length, streak: 1, best_streak: 2 } : null)(db.practice_log.filter(r => inM(r) && r.user_id === p_user).length);
       return {
         since: s0, firstDay: all[0] || null, practiceDays: [...new Set(all)],
         totals: st ? { total: st.total, first: st.first_correct, streak: st.streak, best: st.best_streak } : null,
         time: { ms: timed.length ? Math.round(timed.reduce((a, r) => a + r.duration_ms, 0) / timed.length) : null, t: timed.length },
-        byTension: [...group(r => tens(r).map(x => r.quality + "|" + x))].map(([k, g]) => ({ q: k.split("|")[0], x: k.split("|")[1], ...g })),
-        byQuality: [...group(r => r.quality)].map(([q, g]) => ({ q, ...g })),
-        byRoot: [...group(r => r.symbol.match(/^[A-G][♯♭]?/)[0])].map(([r, g]) => ({ r, ...g })),
+        byTension: [...group(r => tens(r).map(x => r.quality + "|" + x), crows)].map(([k, g]) => ({ q: k.split("|")[0], x: k.split("|")[1], ...g })),
+        byQuality: [...group(r => r.quality, qrows)].map(([q, g]) => ({ q, ...g })),
+        byRoot: [...group(r => r.symbol.match(/^[A-G][♯♭]?/)[0], crows)].map(([r, g]) => ({ r, ...g })),
         byDay: [...group(r => monthly ? r.day.slice(0, 8) + "01" : r.day)].map(([d, g]) => ({ d, ...g })).sort((a, b) => a.d < b.d ? -1 : 1),
-        review: db.review_queue.filter(x => x.user_id === p_user && (M === "all" || (x.mode || "play") === M)).map(x => ({ symbol: x.symbol, q: x.quality, hits: x.hits, mode: x.mode || "play" })),
+        review: db.review_queue.filter(x => x.user_id === p_user && (modeIn(M, x.mode))).map(x => ({ symbol: x.symbol, q: x.quality, hits: x.hits, mode: x.mode || "play" })),
       };
     },
     student_overview({ p_user, p_today, p_mode }) {
       const M = p_mode || "play";
-      const rows = db.practice_log.filter(r => r.user_id === p_user && (M === "all" || (r.mode || "play") === M));
+      const rows = db.practice_log.filter(r => r.user_id === p_user && (modeIn(M, r.mode)));
       const g = key => { const m = new Map(); for (const r of rows) { const k = key(r); const x = m.get(k) || { n: 0, ok: 0 }; x.n++; x.ok += r.first_try ? 1 : 0; m.set(k, x); } return m; };
       const wk = new Map(); for (const r of rows) if (r.day > day(7)) wk.set(r.day, (wk.get(r.day) || 0) + 1);
       const pr = db.profiles.find(p => p.id === p_user);
@@ -88,14 +97,14 @@
     wrong_answers({ p_user, p_mode, p_quals, p_root, p_tension }) {
       const M = p_mode || "play", NAT = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
       const pc = s => (NAT[s[0]] + (s[1] === "♯" ? 1 : s[1] === "♭" ? -1 : 0) + 12) % 12;
-      const w = db.practice_log.filter(r => r.user_id === p_user && !r.first_try && (M === "all" || (r.mode || "play") === M)
+      const w = db.practice_log.filter(r => r.user_id === p_user && !r.first_try && (modeIn(M, r.mode))
         && (!p_quals || p_quals.includes(r.quality)) && (p_root == null || pc(r.symbol) === p_root)
         && (!p_tension || (r.symbol.match(/\(([^)]*)\)$/) || ["", ""])[1].split(",").includes(p_tension)));
       return { total: w.length, items: w.slice(-50).reverse().map(r => ({ d: r.day, symbol: r.symbol, q: r.quality, review: !!r.review, hint: !!r.hinted, mode: r.mode || "play", answer: r.answer ?? null })) };
     },
     student_list({ p_mode } = {}) {
       const M = p_mode || "play";
-      return db.profiles.filter(p => p.role === "student").map(p => { const mine = db.practice_log.filter(l => l.user_id === p.id && (M === "all" || (l.mode || "play") === M)); const s = M === "play" ? (db.practice_stats.find(x => x.user_id === p.id) || {}) : { total: mine.length, first_correct: mine.filter(l => l.first_try).length }; const days = mine.map(l => l.day).sort(); return { id: p.id, nickname: p.nickname, full_name: p.full_name, total: s.total || 0, first_correct: s.first_correct || 0, last_day: days[days.length - 1] || null }; });
+      return db.profiles.filter(p => p.role === "student").map(p => { const mine = db.practice_log.filter(l => l.user_id === p.id && (modeIn(M, l.mode))); const s = M === "play" ? (db.practice_stats.find(x => x.user_id === p.id) || {}) : { total: mine.length, first_correct: mine.filter(l => l.first_try).length }; const days = mine.map(l => l.day).sort(); return { id: p.id, nickname: p.nickname, full_name: p.full_name, total: s.total || 0, first_correct: s.first_correct || 0, last_day: days[days.length - 1] || null }; });
     },
     start_timer_session({ p_settings }) { window.__sessions = (window.__sessions || []).concat([{ id: (window.__sessions || []).length + 1, settings: p_settings, ended: false }]); return window.__sessions.length; },
     end_timer_session({ p_session, p_abandoned }) { const x = window.__sessions[p_session - 1]; x.ended = true; x.abandoned = (x.abandoned || 0) + (p_abandoned || 0); return null; },
