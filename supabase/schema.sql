@@ -637,7 +637,7 @@ begin
   if p_day is null or p_day not between current_date - 1 and current_date + 1 then
     raise exception 'bad day';
   end if;
-  if p_first is null or coalesce(p_quality, '') !~ '^[A-Za-z0-9]{1,8}$' or char_length(coalesce(p_symbol, '')) not between 1 and (case when p_mode like 'ear\_%' then 200 else 40 end)
+  if p_first is null or coalesce(p_quality, '') !~ '^[A-Za-z0-9]{1,8}$' or char_length(coalesce(p_symbol, '')) not between 1 and (case when p_mode like 'ear\_%' then 300 else 40 end)
      or (p_spec is not null and pg_column_size(p_spec) > 800) or (p_ms is not null and p_ms not between 0 and 300000) then
     raise exception 'bad record';
   end if;

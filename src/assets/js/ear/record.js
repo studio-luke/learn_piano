@@ -1,8 +1,7 @@
 // ===== 청음 연습 — 연습 기록 (2026-12-06, 규칙은 chordoven-spec.md "청음 연습" 기록) =====
 // 문제 하나의 결과를 모아 두었다가 문제가 끝날 때(맞힘·정답 확인) 한 번 보냄 → Account.recordEar → DB practice_log (mode "ear_<단계>").
 //   정답 = 틀린 입력도 [정답]·[정답(1개)]도 없이 끝까지 맞힘. 기준음을 끈 문제의 첫 오답(기회)은 부르는 쪽이 miss()를 안 부름.
-//   오답일 때 answer: 칸이 하나면 첫 오답 입력(없으면 "" = 정답 확인 — 정답은 symbol),
-//   여럿(멜로디·진행)이면 "맞힌 칸/전체 · #자리 정답→입력, …" — 틀린 칸마다 그 칸의 첫 오답만, 앞에서부터 10칸까지, 넘으면 "(+n)"
+//   오답일 때 answer: 모든 단계(맞힐 칸이 하나여도, 2026-12-06) "맞힌 칸/전체 · #자리 정답→입력, …" — 틀린 칸마다 그 칸의 첫 오답만, 앞에서부터 10칸까지, 넘으면 "(+n)"
 //   (2026-12-06 — 전에는 첫 오답 입력 하나뿐이라 어느 자리를 무엇으로 틀렸는지 몰랐음). 자리 = symbol의 몇 번째 음·코드(1부터)
 //   끝나지 않은 문제(단계를 바꿈·페이지를 닫음)는 기록하지 않음 — 새 문제의 begin()이 덮어씀.
 // 단음 화면(note.js · note-dictation.js)과 코드 화면(chord1.js)이 같이 씀 — 한 번에 한 문제뿐이라 상태도 하나.
@@ -15,17 +14,17 @@ const GOT_MAX = 16;    // 입력 하나의 글자 수 (코드 이름을 길게 �
 //            misses: 틀린 칸 [{ pos, exp, got }], clean: 틀림 없이 맞힌 칸 수, itemBad, shown }
 let R = null;
 
-/** 새 문제. slots = 맞힐 칸마다 symbol("조:음 음 …")의 몇 번째 토큰인지(0부터), 칸 하나(음 하나·코드 하나)면 생략 */
+/** 새 문제. slots = 맞힐 칸마다 symbol("조:음 음 …", 코드 ①②는 코드 이름 하나)의 몇 번째 토큰인지(0부터) — 생략하면 첫 오답 입력만(지금은 모든 단계가 넘김) */
 export function begin(level, quality, symbol, slots = null) {
   R = { level, quality, symbol, slots, total: slots ? slots.length : 1, idx: 0, bad: null, misses: [], clean: 0, itemBad: false, shown: false };
 }
-/** 오답으로 치는 입력 하나 (answer = 그때 입력한 글자) — 칸마다 첫 오답만 남김 */
-export function miss(answer) {
+/** 오답으로 치는 입력 하나 (answer = 그때 입력한 글자, exp = 그 칸의 정답 글자 — 생략하면 symbol의 그 자리) — 칸마다 첫 오답만 남김 */
+export function miss(answer, exp) {
   if (!R) return;
   if (R.bad == null) R.bad = answer;
   if (R.slots && !R.itemBad) {
     const k = R.slots[R.idx], toks = R.symbol.slice(R.symbol.indexOf(":") + 1).split(" ");
-    R.misses.push({ pos: k + 1, exp: toks[k] === "r" ? "rest" : toks[k], got: String(answer).slice(0, GOT_MAX) });
+    R.misses.push({ pos: k + 1, exp: exp ?? toks[k], got: String(answer).slice(0, GOT_MAX) });
   }
   R.itemBad = true;
 }
@@ -54,7 +53,7 @@ export function finish(shown = false) {
   if (!R) return;
   item(shown);
   const first = R.bad == null && !R.shown;
-  const answer = R.total > 1 ? multiAnswer(R.clean, R.total, R.misses) : R.bad ?? "";
+  const answer = R.slots ? multiAnswer(R.clean, R.total, R.misses) : R.bad ?? "";
   Account.recordEar(R.level, { quality: R.quality, symbol: R.symbol, first, answer });
   R = null;
 }

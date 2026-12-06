@@ -160,8 +160,9 @@ const KEY_NAMES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A",
 export function answerHTML(r) {
   if (r.answer == null) return r.first === false || r.first === undefined ? `<span class="st-dim" title="${esc(t("answerOld"))}">–</span>` : "";
   if (r.answer === "") return `<span class="st-dim">${esc(t("notSubmitted"))}</span>`;
-  // 코드 추론하기·청음 연습은 입력한 글자 그대로 (청음 멜로디·진행은 "맞힌 칸/전체 · 첫 오답" — ear/record.js)
-  if (r.mode === "name" || isEar(r.mode)) return `<span class="st-answer">${esc(r.answer)}</span>`;
+  // 코드 추론하기는 입력한 글자 그대로, 청음은 쉼표·음 길이만 언어별 글자로 (멜로디·진행은 "맞힌 칸/전체 · #자리 정답→입력" — ear/record.js)
+  if (r.mode === "name") return `<span class="st-answer">${esc(r.answer)}</span>`;
+  if (isEar(r.mode)) return `<span class="st-answer">${esc(earText(r.answer))}</span>`;
   return `<span class="st-answer">${esc(r.answer.split(",").map(m => KEY_NAMES[+m % 12]).join(" "))}</span>`;
 }
 
@@ -185,7 +186,19 @@ export function wrongClicked(e) {
 export function questionHTML(r) {
   const m = isEar(r.mode) && /^([^:]*):(.*)$/.exec(r.symbol || "");
   if (!m) return chordHTML(r.symbol);
-  return `${m[1] !== "-" ? `<span class="st-tag">${esc(m[1])}</span> ` : ""}${esc(m[2].replace(/(^| )r(?= |$)/g, "$1–"))}`;
+  return `${m[1] !== "-" ? `<span class="st-tag">${esc(m[1])}</span> ` : ""}${esc(earText(m[2]))}`;
+}
+
+/**
+ * 청음 기록 글자의 쉼표·음 길이를 지금 언어로 (2026-12-06, 단음 ③ — ear/note-dictation.js recTok):
+ * "r" → 쉼표, "E4~4" → "E4 4분", "~8." → "점8분", "r~4" → "4분쉼표". 음이름·코드 이름·"#자리"는 그대로
+ */
+export function earText(s) {
+  const dur = (n, dot) => (dot ? t("durDotted", { d: t("dur" + n) }) : t("dur" + n));
+  return String(s)
+    .replace(/(^|[\s,→])(r|[A-G][^\s,→~]*)?~(\d+)(\.?)(?=[\s,→]|$)/g, (_, pre, name, n, dot) =>
+      pre + (name === "r" ? t("durRest", { d: dur(n, dot) }) : (name ? name + " " : "") + dur(n, dot)))
+    .replace(/(^|[\s,→])r(?=[\s,→]|$)/g, (_, pre) => pre + t("restWord"));
 }
 
 /** 최근 푼 문제 (청음의 표 없는 단계 — 멜로디·진행, 2026-12-06): 고른 기간 안에서 최근 20개, 날짜 | 문제 | 결과 | 입력한 답 */

@@ -17,7 +17,7 @@ import * as Rec from "./record.js";
 import { IS_PC, cardTopIntoView, revealNextButton } from "./shared.js";
 import { N, S, SHOWN, V, ctx, atonal, dictation, isNoteMode, key, keyLabel, melodic } from "./note-state.js";
 import { listen, listenFrom, setCount, toggleReplay } from "./note-sound.js";
-import { applyWriteMode, drawScore, renderDurs, skipRests, submitToken } from "./note-dictation.js";
+import { applyWriteMode, drawScore, recTok, renderDurs, skipRests, submitToken } from "./note-dictation.js";
 // ---------- 디버그 모드 (관리자만, 기기에 저장 chordoven.earDebug) (2026-11-24) ----------
 // 켜면: 정답을 글자로 바로 보여 줌(③은 코드 진행도), [다음 문제]·단축키는 문제를 안 끝내도 늘 됨
 // 지금은 옵션을 숨기고 꺼 둠 (2026-11-25). 다시 쓰려면 SHOW_DEBUG = true
@@ -60,7 +60,7 @@ export const octHint = (r, mine, answer) => t((r === "octUp" ? "earOctUp" : "ear
 export const playPicked = m => Ins.pick(ctx.inst, m);
 
 // ---------- 기록 (2026-12-06, ear/record.js) ----------
-// symbol = 조 + 문제 음들("D:F♯4", 조성 없이는 "-:…", ③ 쉼표는 r), quality = ① 으뜸음에서 반음 몇 개(0~11 — 통계의 도수 표),
+// symbol = 조 + 문제 음들("D:F♯4", 조성 없이는 "-:…", ③은 받아쓸 것에 따라 길이도 — note-dictation.js recTok), quality = ① 으뜸음에서 반음 몇 개(0~11 — 통계의 도수 표),
 // ②③ 출제 범위(dia 조 안의 음만 · chro 조 밖의 음 포함 · atonal 조성 없이)
 const recSym = notes => `${atonal() ? "-" : S.root + (S.minor ? "m" : "")}:${notes.join(" ")}`;
 const recRange = () => (atonal() ? "atonal" : S.chromatic ? "chro" : "dia");
@@ -68,9 +68,9 @@ function recBegin() {
   if (dictation()) {
     // 적을 자리: 음높이만 받아쓸 때는 쉼표를 건너뛰니 음표만 (note-dictation.js skipRests). ② 자리는 보여 준 첫 음들 다음부터
     const slots = N.dict.map((x, i) => (N.write !== "pitch" || !x.rest ? i : -1)).filter(i => i >= 0);
-    Rec.begin("note3", recRange(), recSym(N.dict.map(x => (x.rest ? "r" : fullName(x.note)))), slots);
+    Rec.begin("note3", recRange(), recSym(N.dict.map(x => recTok(x, x.rest ? "" : fullName(x.note)))), slots);
   } else if (melodic()) Rec.begin("note2", recRange(), recSym(N.melody.map(fullName)), N.melody.slice(SHOWN).map((_, i) => SHOWN + i));
-  else Rec.begin("note1", String((((N.q.midi - pcOf(parseName(S.root))) % 12) + 12) % 12), recSym([fullName(N.q)]));
+  else Rec.begin("note1", String((((N.q.midi - pcOf(parseName(S.root))) % 12) + 12) % 12), recSym([fullName(N.q)]), [0]);
 }
 
 /** 새 문제. withScale = 스케일을 먼저 들려줌 (시작, 조를 바꿨을 때) */
