@@ -12,7 +12,7 @@ import { reviewing, reviewResult, encodeSpec } from "./review.js";
 const MAX_SLOTS = 10;   // 틀린 칸을 몇 칸까지 적을지 (answer 200자 안에 들게 — 코드 이름이 길어도 칸당 약 18자)
 const ANSWER_MAX = 200;   // DB record_attempt의 청음 answer 글자 수 (account.js recordEar도 200에서 자름)
 const GOT_MAX = 16;    // 입력 하나의 글자 수 (코드 이름을 길게 친 경우)
-const SPEC_MAX = 12000;   // spec 바이트 수 — DB는 청음 16KB까지 받음(jsonb 크기가 글자 수보다 조금 클 수 있어 여유). 넘으면 spec 없이(다시 풀기 목록에만 안 들어감)
+const SPEC_MAX = 12000;   // spec 글자(JSON) 바이트 수 — DB는 jsonb로 청음 32KB까지 받고 jsonb는 글자의 약 2배(2026-12-06 잼). 넘으면 spec 없이(다시 풀기 목록에만 안 들어감)
 // 지금 문제 { level, quality, symbol, total, slots: 칸마다 symbol 토큰 번호, idx: 지금 칸, bad: 첫 오답 입력(없으면 null),
 //            misses: 틀린 칸 [{ pos, exp, got }], clean: 틀림 없이 맞힌 칸 수, itemBad, shown, spec: 문제 전체(JSON) }
 let R = null;
