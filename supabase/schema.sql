@@ -543,10 +543,11 @@ create or replace function public.is_practice_mode(m text)
 returns boolean language sql immutable set search_path = '' as $$
   select m in ('play', 'name', 'name2', 'ear_note1', 'ear_note2', 'ear_note3', 'ear_chord1', 'ear_chord2', 'ear_chord3', 'ear_chord4');
 $$;
--- which rows a stats tab covers: one practice, 'all' every practice, 'ear' every 청음 level
+-- which rows a stats tab covers: one practice, 'all' every practice, 'ear' every 청음 level,
+-- 'name_all' both 코드 추론하기 tabs ('name' 오른손만 + 'name2' 양손, 2026-12-06)
 create or replace function public.mode_in(p_mode text, m text)
 returns boolean language sql immutable set search_path = '' as $$
-  select p_mode = 'all' or m = p_mode or (p_mode = 'ear' and m like 'ear\_%');
+  select p_mode = 'all' or m = p_mode or (p_mode = 'ear' and m like 'ear\_%') or (p_mode = 'name_all' and m in ('name', 'name2'));
 $$;
 -- practices whose symbol is a chord name, so the 코드 종류 · 베이스 · 텐션 tables can read it
 -- (청음 코드 ①② record the chord they played; the other 청음 levels record notes or a progression)
@@ -833,7 +834,7 @@ begin
   if auth.uid() is null or (p_user <> auth.uid() and not public.is_admin()) then
     raise exception 'not allowed';
   end if;
-  if not coalesce(p_mode in ('all', 'ear') or public.is_practice_mode(p_mode), false) then
+  if not coalesce(p_mode in ('all', 'ear', 'name_all') or public.is_practice_mode(p_mode), false) then
     raise exception 'bad mode';
   end if;
   if today is null or today not between current_date - 1 and current_date + 1 then
@@ -847,7 +848,7 @@ begin
     'firstDay', (select min(day) from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode)),
     'practiceDays', coalesce((select jsonb_agg(d order by d) from (
       select distinct day as d from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode)) pd), '[]'::jsonb),
-    'totals', case when p_mode in ('all', 'ear') then public.all_totals(p_user, p_mode) else (select jsonb_build_object('total', total, 'first', first_correct, 'streak', streak, 'best', best_streak)
+    'totals', case when p_mode in ('all', 'ear', 'name_all') then public.all_totals(p_user, p_mode) else (select jsonb_build_object('total', total, 'first', first_correct, 'streak', streak, 'best', best_streak)
       from public.practice_stats where user_id = p_user and mode = p_mode) end,
     -- average time per question (all time), over the questions that have a time
     -- review (틀린 문제 다시 풀기) times are kept but left out of every average: those few questions repeat
@@ -895,7 +896,7 @@ begin
   if not public.is_admin() then
     raise exception 'not allowed';
   end if;
-  if not coalesce(p_mode in ('all', 'ear') or public.is_practice_mode(p_mode), false) then
+  if not coalesce(p_mode in ('all', 'ear', 'name_all') or public.is_practice_mode(p_mode), false) then
     raise exception 'bad mode';
   end if;
   if today is null or today not between current_date - 1 and current_date + 1 then
@@ -910,7 +911,7 @@ begin
     'abandoned', (select coalesce(sum(abandoned), 0) from public.timer_sessions where user_id = p_user and public.mode_in(p_mode, mode)),
     'byQuality', coalesce((select jsonb_agg(jsonb_build_object('q', quality, 'n', n, 'ok', ok)) from (
       select quality, count(*) as n, count(*) filter (where first_try) as ok
-      from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode) and (p_mode not in ('all', 'ear') or public.chord_mode(mode))
+      from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode) and (p_mode not in ('all', 'ear', 'name_all') or public.chord_mode(mode))
       group by quality) x), '[]'::jsonb),
     'byRoot', coalesce((select jsonb_agg(jsonb_build_object('r', r, 'n', n, 'ok', ok)) from (
       select public.chord_root(symbol) as r, count(*) as n, count(*) filter (where first_try) as ok
@@ -950,7 +951,7 @@ begin
   if auth.uid() is null or (p_user <> auth.uid() and not public.is_admin()) then
     raise exception 'not allowed';
   end if;
-  if not coalesce(p_mode in ('all', 'ear') or public.is_practice_mode(p_mode), false) then
+  if not coalesce(p_mode in ('all', 'ear', 'name_all') or public.is_practice_mode(p_mode), false) then
     raise exception 'bad mode';
   end if;
   if today is null or today not between current_date - 1 and current_date + 1 then
@@ -961,7 +962,7 @@ begin
     with w as (
       select id, day, symbol, quality, review, hinted, mode, answer from public.practice_log
       where user_id = p_user and public.mode_in(p_mode, mode) and not first_try and day between since and until
-        and (p_mode not in ('all', 'ear') or public.chord_mode(mode))
+        and (p_mode not in ('all', 'ear', 'name_all') or public.chord_mode(mode))
         and (p_quals is null or quality = any(p_quals))
         and (p_root is null or public.chord_root_pc(symbol) = p_root)
         and (p_tension is null or p_tension = any(public.chord_tensions(quality, symbol))))

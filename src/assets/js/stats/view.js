@@ -238,7 +238,7 @@ export async function wrongDialog(w, sub, mode, load) {
   if (res.error || !res.data) { body.innerHTML = `<p class="st-empty">${esc(t("errLoad"))}</p>`; return; }
   const { total, items } = res.data;
   if (!items.length) { body.innerHTML = `<p class="st-empty">${esc(t("noData"))}</p>`; return; }
-  const all = mode === "all";
+  const all = mixedMode(mode);
   const rows = items.map(r => `<tr><td class="num st-dim">${esc(dateText(r.d, { month: "numeric", day: "numeric" }))}</td>
     ${all ? `<td class="st-dim st-nowrap">${esc(modeTag(r.mode))}</td>` : ""}
     <td class="st-type">${questionHTML(r)}${r.review ? ` <span class="st-tag">${esc(t("reviewTag"))}</span>` : ""}${r.hint ? ` <span class="st-tag">${esc(t("hintBtn"))}</span>` : ""}</td>
@@ -286,11 +286,13 @@ function levelHTML(data, mode, pre) {
 // 마이페이지·학생 목록·학생 기록이 함께 써요. 고른 탭은 주소 ?mode=play / ?mode=name에 남겨서 새로고침·뒤로 가기·링크 공유 때 그대로.
 // 메뉴로 들어오면(주소에 mode가 없으면) 전체 통계부터. "play"·"name"은 DB practice_log.mode와 같은 값, "all"은 둘을 합친 것
 // 청음 연습 탭 (2026-12-06): "ear" = 모든 단계 합산, 탭 아래 단계 버튼으로 "ear_note1" … "ear_chord4"(DB mode와 같은 값)
-// 코드 추론하기 탭 (2026-12-06): 탭 아래 [양손 "name2" | 오른손만 "name"] 버튼 — 합산은 없음, 탭을 누르면 양손부터(페이지 기본 탭과 같게)
-export const MODES = ["all", "play", "name2", "ear"];
-/** 코드 추론하기의 기록인지 ("name" 오른손만 · "name2" 양손) */
-export const isName = m => m === "name" || m === "name2";
-const handName = m => t(m === "name2" ? "nameTabBoth" : "nameTabRight");
+// 코드 추론하기 탭 (2026-12-06): 탭 아래 [전체 "name_all" | 양손 "name2" | 오른손만 "name"] 버튼 — 탭을 누르면 전체(두 탭 합산, DB mode_in)
+export const MODES = ["all", "play", "name_all", "ear"];
+/** 코드 추론하기의 탭·기록인지 ("name" 오른손만 · "name2" 양손 · "name_all" 두 탭 합산) */
+export const isName = m => m === "name" || m === "name2" || m === "name_all";
+/** 여러 연습(탭)이 섞인 화면인지 — 최근 문제·오답 목록에 "연습 종류" 열 */
+export const mixedMode = m => m === "all" || m === "name_all";
+const handName = m => t(m === "name_all" ? "groupAll" : m === "name2" ? "nameTabBoth" : "nameTabRight");
 export const EAR_LEVELS = ["note1", "note2", "note3", "chord1", "chord2", "chord3", "chord4"];
 const CHORD_EAR = ["ear_chord1", "ear_chord2"];   // 코드 이름을 남기는 청음 단계 (DB chord_mode와 같게)
 /** 청음 연습의 탭·기록인지 ("ear" 또는 "ear_<단계>") */
@@ -302,13 +304,13 @@ const earLevelName = lv => {
   return `${t(track === "note" ? "earTrackNote" : "earTrackChord")} ${CIRCLED[n]} ${t((track === "note" ? "earN" : "earC") + n)}`;
 };
 /** 연습 이름 (탭 글자·틀린 문제 묶음 제목) */
-export const modeName = m => (isName(m) ? `${t("navNameTrainer")} · ${handName(m)}` : t(m === "all" ? "statsAll" : isEar(m) ? "navEar" : "navTrainer"));
+export const modeName = m => (m === "name_all" ? t("navNameTrainer") : isName(m) ? `${t("navNameTrainer")} · ${handName(m)}` : t(m === "all" ? "statsAll" : isEar(m) ? "navEar" : "navTrainer"));
 /** "연습 종류" 열의 짧은 이름 (전체 탭의 최근 문제·오답 목록) */
 export const modeTag = m => (isEar(m) ? `${t("tagEar")} · ${earLevelName(m.slice(4))}` : isName(m) ? `${t("tagName")} · ${handName(m)}` : t("tagPlay"));
 /** 주소의 ?mode → 지금 고른 연습 */
 export const currentMode = () => {
   const m = new URLSearchParams(location.search).get("mode");
-  return ["play", "name", "name2", "ear", ...EAR_LEVELS.map(l => "ear_" + l)].includes(m) ? m : "all";
+  return ["play", "name", "name2", "name_all", "ear", ...EAR_LEVELS.map(l => "ear_" + l)].includes(m) ? m : "all";
 };
 // 청음 단음 ①의 도수 표 (DB quality = 으뜸음에서 반음 몇 개, ear/note.js recBegin) — 장조 기준 이름
 const DEGREES = ["1", "♭2", "2", "♭3", "3", "4", "♯4", "5", "♭6", "6", "♭7", "7"];
@@ -325,9 +327,9 @@ export function setModeInUrl(mode) {
 /** 탭 버튼 줄 (청음 탭이면 그 아래 단계 버튼 줄 — 같은 data-mode라 modeClicked가 함께 받음) */
 export function modeTabsHTML(mode) {
   const tabs = `<div class="st-modes" role="tablist" aria-label="${esc(t("modeTabsAria"))}">${MODES.map(m =>
-    `<button type="button" role="tab" class="st-mode" data-mode="${m}" aria-selected="${m === mode || (m === "ear" && isEar(mode)) || (m === "name2" && isName(mode))}">${esc(m === "name2" ? t("navNameTrainer") : modeName(m))}</button>`).join("")}</div>`;
+    `<button type="button" role="tab" class="st-mode" data-mode="${m}" aria-selected="${m === mode || (m === "ear" && isEar(mode)) || (m === "name_all" && isName(mode))}">${esc(modeName(m))}</button>`).join("")}</div>`;
   const lv = (m, label) => `<button type="button" class="chip-btn" data-mode="${m}" aria-pressed="${m === mode}">${esc(label)}</button>`;
-  if (isName(mode)) return `${tabs}<div class="st-levels" role="group" aria-label="${esc(t("nameTabsAria"))}">${lv("name2", handName("name2"))}${lv("name", handName("name"))}</div>`;
+  if (isName(mode)) return `${tabs}<div class="st-levels" role="group" aria-label="${esc(t("nameTabsAria"))}">${["name_all", "name2", "name"].map(m => lv(m, handName(m))).join("")}</div>`;
   if (!isEar(mode)) return tabs;
   return `${tabs}<div class="st-levels" role="group" aria-label="${esc(t("earLevelsAria"))}">${lv("ear", t("earAllLevels"))}${EAR_LEVELS.map(l => lv("ear_" + l, earLevelName(l))).join("")}</div>`;
 }
@@ -346,14 +348,14 @@ export function reviewHTML(data, withButton, mode) {
   const button = m => `<button class="btn primary" type="button" data-review-mode="${m}">${esc(t("reviewStart"))}</button>`;
   let inner;
   if (!rv.length) inner = `<p class="st-empty">${esc(t("reviewEmpty"))}</p>`;
-  else if (mode === "all") {
-    inner = `<p class="note">${esc(t("reviewNote"))}</p>` + ["play", "name2", "name"].map(m => {
+  else if (mixedMode(mode)) {   // 연습(탭)별로 나눠 [다시 풀기]
+    inner = `<p class="note">${esc(t("reviewNote"))}</p>` + (mode === "all" ? ["play", "name2", "name"] : ["name2", "name"]).map(m => {
       const list = rv.filter(r => (r.mode || "play") === m);
       if (!list.length) return "";
       return `<div class="st-review-group"><div class="st-head"><h4>${esc(modeName(m))} <span class="st-count">${list.length}</span></h4>${withButton ? button(m) : ""}</div><div class="st-chips">${chips(list)}</div></div>`;
     }).join("");
   } else inner = `<p class="note">${esc(t("reviewNote"))}</p><div class="st-chips">${chips(rv)}</div>`;
-  const headBtn = withButton && rv.length && mode !== "all" ? button(mode) : "";
+  const headBtn = withButton && rv.length && !mixedMode(mode) ? button(mode) : "";
   return `<section class="st-card"><div class="st-head"><h3>${esc(t("reviewH"))} <span class="st-count">${rv.length}</span></h3>${headBtn}</div>${inner}</section>`;
 }
 

@@ -15,7 +15,7 @@ import { Account } from "../account/account.js";
 import { errorKey } from "../account/helpers.js";
 import { t, locale, onLangChange } from "../i18n/index.js";
 import { $, esc, chordHTML } from "../common/dom.js";
-import { PeriodPicker, totalsHTML, chartHTML, tablesHTML, reviewHTML, card, dateText, sec, qualityName, modeTag, rootName, tensionName, currentMode, setModeInUrl, modeTabsHTML, modeClicked, sortClicked, wrongClicked, wrongDialog, answerHTML, questionHTML } from "../stats/view.js";
+import { PeriodPicker, totalsHTML, chartHTML, tablesHTML, reviewHTML, card, dateText, sec, qualityName, modeTag, rootName, tensionName, currentMode, mixedMode, setModeInUrl, modeTabsHTML, modeClicked, sortClicked, wrongClicked, wrongDialog, answerHTML, questionHTML } from "../stats/view.js";
 import { localDay, buckets, rootRows, tensionRows, weakest, pct, WEAK_MIN } from "../stats/data.js";
 import { Engine } from "../core/engine.js";
 import { gateHTML, wireGate, leaveOnSignOut } from "../stats/gate.js";
@@ -87,7 +87,7 @@ function render() {
     </div><div class="st-week"><span>${esc(t("habitWeek"))}</span>${dots}</div></section>`;
 
   // 전체 통계 탭에서만 "연습 종류" 열 (두 연습이 섞여 있어서 — 2026-11-09: 태그 대신 날짜와 코드 사이의 열로)
-  const modeCol = mode === "all";
+  const modeCol = mixedMode(mode);   // 코드 추론하기 전체(두 탭)도 (2026-12-06)
   const recentRows = (ov.recent || []).map(r => `<tr><td class="num st-dim">${esc(dateText(r.d, { month: "numeric", day: "numeric" }))}</td>
     ${modeCol ? `<td class="st-dim st-nowrap">${esc(modeTag(r.mode))}</td>` : ""}<td class="st-type">${questionHTML(r)}${r.review ? ` <span class="st-tag">${esc(t("reviewTag"))}</span>` : ""}${r.hint ? ` <span class="st-tag">${esc(t("hintBtn"))}</span>` : ""}</td><td class="st-dim">${chordHTML(qualityName(r.q, r.mode))}</td>
     <td><span class="st-res ${r.first ? "ok" : "no"}">${esc(t(r.first ? "sCorrect" : "sWrong"))}</span></td><td>${answerHTML(r)}</td>

@@ -228,6 +228,12 @@ test("db: 코드 추론하기 양손 tab (name2) — own totals, review list and
   ok(JSON.stringify(r.rows.map(x => x.duration_ms)) === JSON.stringify([null, null, 3000, 4000]), "분수코드 시간은 분수코드를 켠 세션만, 양손도 G♯ 근음 허용 " + JSON.stringify(r.rows));
   r = await as(S1, "select public.practice_summary($1, '7d', current_date, null, null, 'name2') s", [S1]);
   ok(r.rows[0].s.totals.total === 5 && r.rows[0].s.byQuality.reduce((a, x) => a + x.n, 0) === 5, "통계(양손) — 코드 표에 들어감");
+  // 코드 추론하기 전체 탭 'name_all' (2026-12-06): 두 탭 합산 — 다른 연습은 빠짐
+  await rec("play", "maj", "C", true);
+  r = await as(S1, "select public.practice_summary($1, '7d', current_date, null, null, 'name_all') s", [S1]); const na = r.rows[0].s;
+  ok(na.totals.total === 6 && na.byQuality.reduce((a, x) => a + x.n, 0) === 6 && na.review.length === 2, "통계(코드 추론하기 전체) " + JSON.stringify(na.totals));
+  r = await as(A, "select public.student_overview($1, current_date, 'name_all') o", [S1]); ok(r.rows[0].o.recent.length === 6, "선생님 화면(코드 추론하기 전체)");
+  r = await as(A, "select * from public.student_list('name_all')"); ok(r.rows[0].total === 6, "학생 목록(코드 추론하기 전체)");
 });
 
 // 성명 규칙 (2026-11-10): 화면(names.js checkName)과 DB(name_hard_ok)의 "확실한 오류" 판정이 같은지, 가입 뒤 잠금, 관리자 수정
