@@ -13,6 +13,16 @@ const LOCAL_ONLY = ["kbd", "kbdTouched", "midi"];
 // (순서는 docs/supabase-setup.md "회원가입 항목 추가").
 const REQUIRED = ["full_name"];
 
+// ---------- 비회원 하루 문제 수 (2026-12-06, 화면·저장은 guest-limit.js) ----------
+export const GUEST_DAILY = 20, GUEST_NOTICE = 10;
+/** 오늘 낸 문제 수 — 저장된 { day, n }의 날짜가 오늘이 아니면 0부터 */
+export const countToday = (rec, today) => (rec && rec.day === today ? rec.n | 0 : 0);
+/** 다음 문제를 낼 때 할 일. allow: 문제를 내도 되는지, notice: GUEST_NOTICE문제째 안내를 띄울지, n: 낸 뒤의 문제 수 */
+export function guestStep(n) {
+  if (n >= GUEST_DAILY) return { allow: false, notice: false, n };
+  return { allow: true, notice: n + 1 === GUEST_NOTICE, n: n + 1 };
+}
+
 /** Supabase 오류 → 화면 문구 키(i18n) */
 export function errorKey(err) {
   if (!err) return "errGeneric";

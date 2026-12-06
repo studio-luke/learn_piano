@@ -206,3 +206,16 @@ test("checkName: unreadable English words (no vowel, 6+ consonants in a row) are
   assert.strictEqual(checkName("Rvwt Zxcb").script, "en");
   assert.strictEqual(checkName("김믜나").script, "ko");
 });
+
+// 비회원 하루 문제 수 (2026-12-06): 20문제까지, 10문제째 안내, 날짜가 바뀌면 0부터
+test("guest daily limit: count resets each day, notice at 10, block after 20", async () => {
+  const { GUEST_DAILY, GUEST_NOTICE, countToday, guestStep } = await import("../src/assets/js/account/helpers.js");
+  assert.equal(GUEST_DAILY, 20); assert.equal(GUEST_NOTICE, 10);
+  assert.equal(countToday(null, "2026-12-06"), 0);
+  assert.equal(countToday({ day: "2026-12-05", n: 20 }, "2026-12-06"), 0);
+  assert.equal(countToday({ day: "2026-12-06", n: 7 }, "2026-12-06"), 7);
+  let n = 0, notices = [];
+  for (let i = 1; i <= GUEST_DAILY; i++) { const s = guestStep(n); assert.ok(s.allow, "문제 " + i); if (s.notice) notices.push(i); n = s.n; }
+  assert.deepEqual(notices, [10]);
+  assert.deepEqual(guestStep(n), { allow: false, notice: false, n: 20 });
+});

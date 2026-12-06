@@ -17,6 +17,7 @@
 /* [들어보기]: 악보 줄의 오른쪽 아래 (악보는 가운데라 겹치지 않음) */
 .listen-btn { position: absolute; right: 0; bottom: 0; }
 /* 타이머를 켤 때 3·2·1: 악보 자리에 같은 높이로 (모양은 practice.css .symbol.count) */
+.name-start { position: absolute; inset: 0; margin: auto; width: fit-content; height: fit-content; }
 .name-count { height: var(--staff-h); display: flex; align-items: center; justify-content: center; }
 .naming .staff:empty { display: none; }
 .naming .staff svg { height: var(--staff-h); width: auto; overflow: visible; color: var(--ink); }

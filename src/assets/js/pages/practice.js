@@ -20,14 +20,14 @@ import { ROUTES } from "../common/sitemap.js";
 
 Sound.preload();   // 피아노 녹음은 페이지를 열자마자 받기 시작 (소리로 푸는 건 첫 터치 뒤 — practice/audio.js)
 import {
-  state, stats, renderStats, newQuestion, tryNext, check, reveal, keysChanged,
+  state, stats, renderStats, newQuestion, showStart, tryNext, check, reveal, keysChanged,
   startReview, stopReview, inReview, renderPrompt, renderFeedback, renderReview, timerHooks,
 } from "../practice/quiz.js";
 
 startPage({ stats: true });
 
 // ---------- 출제 설정·건반·작은 옵션 ----------
-initSettings(newQuestion);
+initSettings(() => newQuestion(true));   // 출제 설정을 바꿔 다시 낸 문제는 비회원 문제 수에 세지 않음
 // 건반을 누르면 그 음, 선택을 풀면 울리던 그 음을 멈춤 (2026-11-09)
 const kb = initKeyboard((m, on) => { if (on) { if (S.sound) Sound.note(m); } else Sound.stop(m); keysChanged(); });
 /** 건반 선택 모두 해제 ([지우기]·Esc·Backspace) — 해제하는 음의 소리도 멈춤 */
@@ -213,7 +213,7 @@ const preset = initPresetLink({
     setTimer(false);
     Object.assign(S, p);
     if (S.optD || S.optE) S.adv = true;   // [심화] 옵션이 켜져 있으면 펼쳐서 보여 줌
-    syncSettingsUI(); save(); newQuestion();
+    syncSettingsUI(); save(); newQuestion(true);
   },
   // 덮어쓸 원래 설정: 이 기기에 저장된 설정, 또는 로그인했고 계정에 랜덤 코드 연습 설정이 있음
   hasPrior: () => HAD_SAVED || (Account.active() && !!Account.profile.settings),
@@ -224,7 +224,7 @@ let reviewFromUrl = !preset.pending && new URLSearchParams(location.search).get(
 Account.on("profile", async profile => {
   // 출제 설정: 링크로 방금 바꿨으면 그 설정을 계정에 올리고, 아니면 계정에 있으면 받아 오고(타이머는 끔), 첫 로그인이면 이 기기 설정을 계정에 올림
   if (preset.consume()) Account.settingsChanged(S);
-  else if (profile.settings) { setTimer(false); replaceSettings(profile.settings); syncSettingsUI(); syncToggles(); newQuestion(); }
+  else if (profile.settings) { setTimer(false); replaceSettings(profile.settings); syncSettingsUI(); syncToggles(); newQuestion(true); }
   else Account.settingsChanged(S);
   // 머리글 숫자: 계정의 누적 기록으로 (로그인·새로고침 때만, 그 뒤로는 화면에서 +1, DB에서도 +1)
   const totals = await Account.loadTotals();
@@ -239,4 +239,4 @@ Account.on("signedOut", () => {
 
 // ---------- 시작 ----------
 syncSettingsUI(); syncToggles(); renderStats(); renderMidi();
-newQuestion();
+showStart();   // 첫 문제는 [▶ 시작]을 누를 때 (?review=1이면 다시 풀기가 바로 시작)

@@ -28,7 +28,7 @@ async function setup(page, state) {
     for (let i = 0; i < 3000; i++) {
       const l = await page.getAttribute("#symbol", "aria-label");
       if (l && l.length >= 13 && (await page.$(".stack"))) return true;
-      await page.evaluate(() => document.getElementById("btnNext").click());
+      await page.evaluate(nextQuestion);
     }
   } else {
     // 7만 켜고 텐션 허용 → 약 10%가 7alt
@@ -38,11 +38,14 @@ async function setup(page, state) {
     for (let i = 0; i < 500; i++) {
       const l = await page.getAttribute("#symbol", "aria-label");
       if (l && l.endsWith("alt")) { await page.evaluate(() => document.getElementById("btnReveal").click()); return true; }
-      await page.evaluate(() => document.getElementById("btnNext").click());
+      await page.evaluate(nextQuestion);
     }
   }
   return false;   // 검사하려던 문제를 못 만듦 → 이 상태의 결과는 믿을 수 없음
 }
+
+// [다음 문제] — 문제를 수백 번 넘기므로 비회원 하루 문제 수(account/guest-limit.js)를 매번 비워 제한·안내 창에 걸리지 않게
+const nextQuestion = () => { localStorage.removeItem("chordoven.guestCount"); document.getElementById("btnNext").click(); };
 
 /** 출제 설정 카드의 코드 종류 id 목록 (칩의 data-type) */
 const typeIds = page => page.$$eval("[data-type]", els => els.map(e => e.dataset.type));
