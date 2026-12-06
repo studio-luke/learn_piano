@@ -1,0 +1,94 @@
+# CI/CD — 검사를 통과해야만 Cloudflare에 올림 (2026-12-06, Cloudflare Git 자동 배포 대신)
+#   모든 push·PR: 빠른 검사(npm test) + 빌드. 코드 초견 파일이 바뀌었으면 확률 검사(test:improv)도.
+#   main에 push: 검사 통과 → 실제 사이트 배포(wrangler deploy).
+#   다른 브랜치에 push: 검사 통과 → 미리보기 주소에 올림(wrangler versions upload, 실제 사이트는 그대로).
+#   폰 레이아웃 검사(audit)는 Actions 화면의 [Run workflow]에서 페이지 이름을 넣을 때만.
+# 필요한 저장소 Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      audit:
+        description: "폰 레이아웃 검사할 페이지 (chords, ear — 비우면 안 함)"
+        required: false
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}   # main 배포는 도중에 끊지 않음
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  improv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: changed   # 코드 초견 파일이 바뀐 push만 (확률 검사라 약 2분 걸림)
+        run: |
+          base="${{ github.event.before }}"
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then base=origin/main; fi
+          if git diff --name-only "$base" HEAD | grep -qE '^(src/assets/js/improv/|tests/improv\.test\.js)'; then echo "run=1" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.changed.outputs.run == '1'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.changed.outputs.run == '1'
+        run: npm ci && npm run test:improv
+
+  deploy:
+    needs: [test, improv]
+    if: github.event_name == 'push'   # PR·손으로 실행할 때는 올리지 않음
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # 미리보기 주소 이름: 브랜치 이름을 주소에 쓸 수 있는 글자로 (ear → ear-learn-piano.….workers.dev)
+      - id: alias
+        run: echo "name=$(echo '${{ github.ref_name }}' | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g' | cut -c1-40)" >> "$GITHUB_OUTPUT"
+      - uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: ${{ github.ref == 'refs/heads/main' && 'deploy' || format('versions upload --preview-alias {0}', steps.alias.outputs.name) }}
+
+  audit:
+    if: github.event_name == 'workflow_dispatch' && inputs.audit != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run audit -- ${{ inputs.audit }}
+      - if: always()   # 실패해도 스크린샷은 받아 볼 수 있게
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-${{ inputs.audit }}
+          path: tests/audit-output/

@@ -1,5 +1,5 @@
-// Cloudflare 배포 설정. main 브랜치에 push하면 Cloudflare가 `npx wrangler deploy`로 이 설정대로 올려요.
-// main이 아닌 브랜치(예: accounts)는 미리보기 주소에만 올라가요 (실제 사이트는 그대로).
+// Cloudflare 배포 설정. GitHub Actions(.github/workflows/ci.yml)가 검사를 통과한 뒤 이 설정대로 올려요 (2026-12-06~).
+// main은 `wrangler deploy`(실제 사이트), 다른 브랜치는 `wrangler versions upload`(미리보기 주소에만, 실제 사이트는 그대로).
 // 사이트로 공개되는 것은 빌드 결과인 dist/ 폴더뿐이에요 (src/ 원본, tests/, tools/, supabase/, README 등은 사이트에 안 올라감).
 {
   "name": "learn-piano",
