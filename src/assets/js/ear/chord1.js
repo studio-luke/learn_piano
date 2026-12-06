@@ -77,18 +77,29 @@ function answerNow() {
 // ---------- 소리 (재생 도구는 ear/chord-sound.js) ----------
 // 문제 소리: 코드 ③ · ④는 진행 전체
 const playQuestion = () => { if (prog()) playAll(); else if (C.q && !C.intro) playQ(notesOf(C.q), DUR); };
+// 틀린 뒤 생기거나 바뀌는 힌트 버튼 — 나타날 때 잠깐 밝아졌다 돌아옴(flash), 바뀐 것을 알아채게 (2026-12-06)
+const HELP_BTNS = ["btnC2Tonic", "btnC2Scale", "btnC2Dia", "btnC2Cad", "btnC2Res", "btnCArp"];
+const REDUCE_MOTION = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)");
+function flash(el) {
+  if (REDUCE_MOTION?.matches || !el.animate) return;
+  el.animate([{ filter: "brightness(1.35)", transform: "scale(1.06)" }, { filter: "none", transform: "none" }], { duration: 600, easing: "ease-out" });
+}
 /** 큰 ▶ · Space: 울리는 중(■)이면 멈추고, 아니면 문제 소리 */
 const toggleQuestion = () => { if (isReplaying()) stopSound(); else playQuestion(); };
 /** 펼쳐 듣기: 베이스부터 위로 한 음씩 */
-function playArp() { if (C.q && !C.intro) play(arpNotes(C.q)); }
+function playArp() {
+  if (!C.q || C.intro) return;
+  const ns = arpNotes(C.q);
+  playQ(ns, Math.max(...ns.map(n => n.at + n.dur)));   // 울리는 동안 큰 ▶는 ■ (2026-12-06)
+}
 /** 해결 듣기: 문제 코드 → 목적 코드 */
 function playResolve() {
   if (!C.q || C.intro || !C.item?.target) return;
   const r = resolveNotes(C.q, C.item.target);
-  play(r.notes, r.len);
+  playQ(r.notes, r.len);
 }
-/** 버튼으로 듣는 기준 소리 — 잠그지 않음 (단음과 같음) */
-function playPart(make) { if (C.intro) return; const p = make(0); play(p.notes, p.len); }
+/** 버튼으로 듣는 기준 소리 — 잠그지 않음 (단음과 같음). 울리는 동안 큰 ▶는 ■ — 눌러서 멈춤 (2026-12-06) */
+function playPart(make) { if (C.intro) return; const p = make(0); playQ(p.notes, p.len); }
 /**
  * 내 답 듣기: 지금 입력칸의 글자를 읽어 들려줌 — 제출하지 않고 고친 글자도 바로 (2026-11-25: 한 번 틀리면 이미 오답이라
  * 그 뒤로 쉬워져도 괜찮음). 읽을 수 없는 글자면 2초 알림만
@@ -124,19 +135,26 @@ function render() {
   $("btnCReplay").disabled = C.intro;
   $("earCRoot").textContent = !keyed() && C.q ? rootText(C.q.root) : "";
   $("earCSlash").textContent = !keyed() && C.q?.slash ? "/" + C.q.slash.name : "";
+  const wasHidden = HELP_BTNS.map(id => $(id).hidden);
   // 틀린 뒤: 펼쳐 듣기·내 답 듣기. 끝난 뒤(틀린 답이 있었으면): 정답 듣기·내 답 듣기
   $("btnCArp").hidden = !started || (!C.wrong && !done);
   $("btnCMine").hidden = !C.wrong;
   // 코드 ②: [▶ IM7]은 늘, 한 번 틀리면 [▶ 스케일]·[▶ 1-6-2-5], 두 번 틀리면 [▶ 1-6-2-5] 자리가 [▶ 다이아토닉]으로 바뀜 (2026-11-28)
   $("btnC2Tonic").hidden = !tonal() || !started;
   $("btnC2Tonic").textContent = "▶ " + (S2.minor ? "Im7" : "IM7");
-  $("btnC2Scale").hidden = !tonal() || !started || C.tries < 1;
-  // 목적 코드가 있는 문제(세컨더리·SubV7·디미니시드)는 [▶ 1-6-2-5] 자리에 [▶ 해결 듣기]
+  // 목적 코드가 있는 문제(세컨더리·SubV7·디미니시드)는 [▶ 1-6-2-5] 자리에 [▶ 해결 듣기] — 두 번 틀려도 남기고,
+  // 그때 [▶ 스케일] 자리에 [▶ 다이아토닉] (2026-12-06 — 버튼 수가 그대로라 배치가 안 바뀜)
   const res = !!C.item?.target;
+  const swapped = res && two() && C.tries >= 2;
+  $("btnC2Scale").classList.toggle("swapped", swapped);
+  $("btnC2Scale").hidden = !tonal() || !started || C.tries < 1 || swapped;
   $("btnC2Cad").hidden = !two() || !started || C.tries !== 1 || res;
-  $("btnC2Res").hidden = !two() || !started || C.tries !== 1 || !res;
+  $("btnC2Res").hidden = !two() || !started || C.tries < 1 || !res;
   $("btnC2Dia").hidden = !two() || !started || C.tries < 2;
-  for (const id of ["btnC2Tonic", "btnC2Scale", "btnC2Cad", "btnC2Res", "btnC2Dia", "btnCArp"]) $(id).disabled = C.intro;
+  HELP_BTNS.forEach((id, i) => {
+    $(id).disabled = C.intro;
+    if (wasHidden[i] && !$(id).hidden && (C.tries > 0 || done)) flash($(id));   // 문제 시작 때 생기는 [▶ IM7]은 빼고
+  });
   $("btnCSubmit").disabled = !asking;
   $("btnCReveal").disabled = !asking;
   // 맞힐 칸이 여럿(코드 ③ 빈칸 2개 · ④): [정답(1개)](지금 칸만 → 다음 칸) · [전체 정답](남은 칸 모두) — 2026-12-04

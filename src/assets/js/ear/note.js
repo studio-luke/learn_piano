@@ -16,7 +16,7 @@ import { LOW, HIGH, signature, pickNote, judgeNote, spellMidi, midiOf, sigAcc, f
 import * as Rec from "./record.js";
 import { IS_PC, cardTopIntoView, revealNextButton } from "./shared.js";
 import { N, S, SHOWN, V, ctx, atonal, dictation, isNoteMode, key, keyLabel, melodic } from "./note-state.js";
-import { listen, listenFrom, setCount, toggleReplay } from "./note-sound.js";
+import { listen, listenFrom, setCount, toggleReplay, setReplaying } from "./note-sound.js";
 import { applyWriteMode, drawScore, recTok, renderDurs, skipRests, submitToken } from "./note-dictation.js";
 // ---------- 디버그 모드 (관리자만, 기기에 저장 chordoven.earDebug) (2026-11-24) ----------
 // 켜면: 정답을 글자로 바로 보여 줌(③은 코드 진행도), [다음 문제]·단축키는 문제를 안 끝내도 늘 됨
@@ -318,8 +318,9 @@ $("btnStart").onclick = () => {
   if (!IS_PC) cardTopIntoView();
 };
 $("btnReplay").onclick = toggleReplay;
-$("btnTonic").onclick = () => listen([{ kind: "tonic" }]);
-$("btnScale").onclick = () => listen([{ kind: "scale" }]);
+// 기준음·스케일 듣기도 울리는 동안 큰 ▶는 ■ — 눌러서 멈춤 (2026-12-06)
+$("btnTonic").onclick = () => { listen([{ kind: "tonic" }]); setReplaying(true); };
+$("btnScale").onclick = () => { listen([{ kind: "scale" }]); setReplaying(true); };
 $("btnReveal").onclick = () => {
   if (N.phase !== "ask" || V.refText) return;
   if (dictation()) {
