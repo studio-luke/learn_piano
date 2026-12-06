@@ -603,3 +603,15 @@ test("atonal: 랜덤 — 반음계, 같은 음 연달아 없음, 앞 음에서 �
   assert.equal(new Set(ms.map(m => m % 12)).size, 12);
   for (let i = 1; i < ms.length; i++) assert.ok(ms[i] !== ms[i - 1] && Math.abs(ms[i] - ms[i - 1]) <= 12);
 });
+
+// ---------- 기록 answer 글자 (2026-12-06, ear/record.js multiAnswer) ----------
+import { multiAnswer } from "../src/assets/js/ear/record.js";
+test("ear record: wrong slots as '#pos expected→answer', at most 10, always within 200 characters", () => {
+  assert.strictEqual(multiAnswer(2, 4, [{ pos: 3, exp: "E4", got: "F4" }]), "2/4 · #3 E4→F4");
+  assert.strictEqual(multiAnswer(0, 2, []), "0/2");   // [정답]으로 끝남 — 틀린 칸 없음
+  const many = Array.from({ length: 14 }, (_, i) => ({ pos: i + 1, exp: "C4", got: "D4" }));
+  assert.match(multiAnswer(0, 14, many), /#10 C4→D4 \(\+4\)$/);
+  const long = Array.from({ length: 12 }, (_, i) => ({ pos: i + 1, exp: "Am7(♭5)", got: "Am7(♭5,11)" }));
+  const s = multiAnswer(0, 12, long);
+  assert.ok(s.length <= 200 && /\(\+\d+\)$/.test(s), s);
+});

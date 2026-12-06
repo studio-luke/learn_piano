@@ -231,7 +231,7 @@ export const Account = {
    */
   recordEar(level, r) {
     if (!Account.active()) return;
-    const symbol = r.symbol.slice(0, 200), answer = r.first || r.answer == null ? null : String(r.answer).slice(0, 40);
+    const symbol = r.symbol.slice(0, 200), answer = r.first || r.answer == null ? null : String(r.answer).slice(0, 200);
     sb.rpc("record_attempt", {
       p_quality: r.quality, p_symbol: symbol, p_first: r.first, p_day: localDay(), p_mode: "ear_" + level, p_answer: answer,
     }).then(({ error }) => { if (error) console.warn("record", error); });

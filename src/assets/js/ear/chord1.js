@@ -181,7 +181,7 @@ function render() {
 function recBegin() {
   if (prog()) {
     const names = blankNames();
-    Rec.begin(level, tonal() ? "r" + S2.range : "atonal", `${tonal() ? S2.root + (S2.minor ? "m" : "") : "-"}:${names.join(" ")}`, names.length);
+    Rec.begin(level, tonal() ? "r" + S2.range : "atonal", `${tonal() ? S2.root + (S2.minor ? "m" : "") : "-"}:${names.join(" ")}`, names.map((_, i) => i));
   } else Rec.begin(level, C.q.alt ? "7alt" : C.q.type, C.q.name);
 }
 

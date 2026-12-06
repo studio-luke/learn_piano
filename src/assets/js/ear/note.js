@@ -66,10 +66,10 @@ const recSym = notes => `${atonal() ? "-" : S.root + (S.minor ? "m" : "")}:${not
 const recRange = () => (atonal() ? "atonal" : S.chromatic ? "chro" : "dia");
 function recBegin() {
   if (dictation()) {
-    // 적을 자리 수: 음높이만 받아쓸 때는 쉼표를 건너뛰니 음표만 (note-dictation.js skipRests)
-    const total = N.dict.filter(x => N.write !== "pitch" || !x.rest).length;
-    Rec.begin("note3", recRange(), recSym(N.dict.map(x => (x.rest ? "r" : fullName(x.note)))), total);
-  } else if (melodic()) Rec.begin("note2", recRange(), recSym(N.melody.map(fullName)), N.melody.length - SHOWN);
+    // 적을 자리: 음높이만 받아쓸 때는 쉼표를 건너뛰니 음표만 (note-dictation.js skipRests). ② 자리는 보여 준 첫 음들 다음부터
+    const slots = N.dict.map((x, i) => (N.write !== "pitch" || !x.rest ? i : -1)).filter(i => i >= 0);
+    Rec.begin("note3", recRange(), recSym(N.dict.map(x => (x.rest ? "r" : fullName(x.note)))), slots);
+  } else if (melodic()) Rec.begin("note2", recRange(), recSym(N.melody.map(fullName)), N.melody.slice(SHOWN).map((_, i) => SHOWN + i));
   else Rec.begin("note1", String((((N.q.midi - pcOf(parseName(S.root))) % 12) + 12) % 12), recSym([fullName(N.q)]));
 }
 

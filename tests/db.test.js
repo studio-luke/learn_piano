@@ -248,6 +248,10 @@ test("db: ear training levels (ear_note1 … ear_chord4) — records, 청음 tab
   for (let i = 0; i < 22; i++) await rec("ear_note2", "dia", "C:C4 D4", i % 2 === 0, "1/2 · E4");
   r = await as(S1, "select public.practice_summary($1, '7d', current_date, null, null, 'ear') s", [S1]);
   ok(r.rows[0].s.recent.filter(x => x.mode === "ear_note2").length === 20, "최근 문제는 단계마다 20개까지");
+  // 청음 answer는 200자까지 (틀린 칸마다 "#자리 정답→입력")
+  const longAns = "0/12 · " + Array.from({ length: 8 }, (_, i) => `#${i + 1} Am7(♭5)→Am7(♭5,11)`).join(", ");
+  await rec("ear_chord4", "r2", "C:Dm7 G7", false, longAns);
+  r = await db.query("select answer from public.practice_log where mode = 'ear_chord4'"); ok(r.rows[0].answer === longAns && longAns.length > 40, "청음 긴 답 " + longAns.length);
   // 청음 단계 탭의 오답 카드: 조건 없이 그 단계의 오답 전체
   r = await as(S1, "select public.wrong_answers($1, 'custom', current_date, current_date - 30, current_date, 'ear_note2') s", [S1]);
   ok(r.rows[0].s.total === 11 && r.rows[0].s.items[0].answer === "1/2 · E4", "단계 전체 오답 " + JSON.stringify(r.rows[0].s.total));
