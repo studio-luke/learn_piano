@@ -515,6 +515,7 @@ export default {
   earC3MetroSub: "코드 진행과 함께 박자를 들려줘요",
   earC3Need37: "코드 진행을 만들려면 3화음이나 7화음을 하나 이상 골라 주세요.",
   earC3RelatedType: "코드 종류를 정확히 표기해 주세요. [예: Related IIm7(♭5)]",
+  earCOneChord: "한 번에 코드 하나씩 입력해 주세요.",   // 코드 ③ · ④ 한 칸에 코드 둘 이상 (2026-12-06)
   earC3NotRelated: "다음 코드가 이 코드의 V7이 아니라서 Related II로 볼 수 없어요.",
   earC3SheetAria: "코드 진행",
   earC4Intro: "시작을 누르면 스케일을 들려준 뒤 코드 진행을 들려줘요.",

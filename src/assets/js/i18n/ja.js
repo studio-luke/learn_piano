@@ -514,6 +514,7 @@ export default {
   earC3MetroSub: "コード進行と一緒に拍を鳴らします",
   earC3Need37: "コード進行を作るには、三和音か七の和音を1つ以上選んでください。",
   earC3RelatedType: "コードの種類を正確に書いてください。[例: Related IIm7(♭5)]",
+  earCOneChord: "コードは一つずつ入力してください。",   // 코드 ③ · ④ 한 칸에 코드 둘 이상 (2026-12-06)
   earC3NotRelated: "次のコードがこのコードのV7ではないので、Related IIとは読めません。",
   earC3SheetAria: "コード進行",
   earC4Intro: "スタートを押すとスケールのあとにコード進行を再生します。",

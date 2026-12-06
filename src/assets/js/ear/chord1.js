@@ -61,12 +61,15 @@ function keyChanged2() {
 
 // 읽을 수 없는 답의 안내 (judgeChord·readAnswer error → 문구 키) — 제출과 내 답 듣기가 같이 씀
 const ERR_KEY = { root: "earCRootTyped", noParen: "errNoParen", unknown: "errUnknown", lowerRoot: "errLowerRoot",
-  romanSlash: "earC2RomanSlash", romanAcc: "earC2RomanAcc", nameOnly: "earC2NameOnly", relatedType: "earC3RelatedType" };
+  romanSlash: "earC2RomanSlash", romanAcc: "earC2RomanAcc", nameOnly: "earC2NameOnly", relatedType: "earC3RelatedType", twoChords: "earCOneChord" };
+// 코드 ③ · ④에서 코드 둘 이상을 한 칸에 씀: 근음 글자(A~G 대문자)가 둘 이상 — 분수코드의 / 뒤 베이스 글자는 빼고 셈 (2026-12-06)
+const manyChords = text => (text.replace(/\/[A-G]/g, "").match(/[A-G]/g) || []).length > 1;
 /**
  * 지금 입력한 답 — 코드 ③에서 "Related IIm7"이면 빈칸의 근음 이름으로 바꾼 답(Gm7), 안내 · 오답이면 그 결과 (blanks.js readRelated)
  * @returns { text } · { error } · { notRelated: true }
  */
 function answerNow() {
+  if (prog() && manyChords(answerText())) return { error: "twoChords" };   // 안내만 — 시도로 치지 않음
   const r = prog() && tonal() ? readRelated(answerText(), C.item, key2()) : null;
   return r || { text: answerText() };
 }

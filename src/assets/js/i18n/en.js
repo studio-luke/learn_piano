@@ -514,6 +514,7 @@ export default {
   earC3MetroSub: "Plays the beat along with the progression",
   earC3Need37: "To build a progression, select triads or seventh chords.",
   earC3RelatedType: "Please write the chord type exactly. [e.g. Related IIm7(♭5)]",
+  earCOneChord: "Please enter one chord at a time.",   // 코드 ③ · ④ 한 칸에 코드 둘 이상 (2026-12-06)
   earC3NotRelated: "The next chord isn't this chord's V7, so it can't be read as a Related II.",
   earC3SheetAria: "Chord progression",
   earC4Intro: "Press Start to hear the scale, then the chord progression.",

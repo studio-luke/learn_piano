@@ -514,6 +514,7 @@ export default {
   earC3MetroSub: "随和弦进行一起播放节拍",
   earC3Need37: "要生成和弦进行，请至少选择三和弦或七和弦。",
   earC3RelatedType: "请准确写出和弦类型。[例：Related IIm7(♭5)]",
+  earCOneChord: "请一次输入一个和弦。",   // 코드 ③ · ④ 한 칸에 코드 둘 이상 (2026-12-06)
   earC3NotRelated: "下一个和弦不是这个和弦的 V7，所以不能看作 Related II。",
   earC3SheetAria: "和弦进行",
   earC4Intro: "按开始后先播放音阶，再播放和弦进行。",
