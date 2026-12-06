@@ -61,7 +61,6 @@ function show(v, message) {
     let tz = "";
     try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { /* 시간대를 모르면 영어 */ }
     $("signupLang").value = langForTimeZone(tz);
-    toggleCustom(form("signup"));
   }
   if (v === "complete") fillComplete();
   hideResend();
