@@ -69,6 +69,7 @@ dialog.auth.side[open] { animation: side-in 180ms ease-out; }
 .menu-item.menu-sub { padding-left: 20px; font-size: 14px; font-weight: 400; }
 .menu-item.menu-sub::before { content: "└"; color: var(--muted); margin-right: 6px; }
 .menu-item.menu-sub span:first-child { margin-right: auto; }
+.menu-item.menu-sub2 { padding-left: 40px; }   /* 청음 연습 줄 아래 단계 (한 단계 더 들여씀) */
 .menu-item[aria-expanded="true"] { color: var(--accent); }
 /* 메뉴 자리에 들어가는 안내 한 줄 (소셜 로그인 회원의 비밀번호 안내) */
 .menu-note { margin: 0; padding: 13px 4px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); line-height: 1.5; }

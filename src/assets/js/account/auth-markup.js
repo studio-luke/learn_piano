@@ -6,6 +6,8 @@ import { ROUTES, pageUrl } from "../common/sitemap.js";
 import { CONFIG } from "../config.js";
 import { googleOn } from "./google.js";
 // 사이드바 모양으로 여는 화면들
+// 사이드바 다시 풀기의 청음 단계 [단계, 갈래, 번호] (stats/view.js EAR_LEVELS와 같은 순서)
+export const EAR_REVIEW = [["note1", "note", 1], ["note2", "note", 2], ["note3", "note", 3], ["chord1", "chord", 1], ["chord2", "chord", 2], ["chord3", "chord", 3], ["chord4", "chord", 4]];
 export const SIDE = new Set(["account", "profile", "changepw"]);
 // 화면마다 제목 문구 키
 export const TITLES = { login: "viewLogin", join: "viewSignup", signup: "viewSignup", reset: "viewReset", newpw: "viewNewpw", changepw: "viewChangepw", profile: "viewProfile",
@@ -191,6 +193,11 @@ export const MARKUP = `
         <button class="menu-item menu-sub" type="button" data-review="play"><span data-i18n="navTrainer"></span><span class="badge"></span></button>
         <button class="menu-item menu-sub" type="button" data-review="name2"><span><span data-i18n="navNameTrainer"></span> · <span data-i18n="nameTabBoth"></span></span><span class="badge"></span></button>
         <button class="menu-item menu-sub" type="button" data-review="name"><span><span data-i18n="navNameTrainer"></span> · <span data-i18n="nameTabRight"></span></span><span class="badge"></span></button>
+        <!-- 청음 연습 (2026-12-06): 한 줄 — 누르면 그 아래에 오답이 있는 단계만 펼쳐짐 -->
+        <button class="menu-item menu-sub" type="button" id="reviewEar" aria-expanded="false" aria-controls="reviewEarSub"><span data-i18n="navEar"></span><span class="badge"></span></button>
+        <div class="side-sub" id="reviewEarSub" hidden>
+          ${EAR_REVIEW.map(([lv, track, n]) => `<button class="menu-item menu-sub menu-sub2" type="button" data-review="ear_${lv}"><span><span data-i18n="${track === "note" ? "earTrackNote" : "earTrackChord"}"></span> ${"①②③④"[n - 1]} <span data-i18n="${track === "note" ? "earN" : "earC"}${n}"></span></span><span class="badge"></span></button>`).join("")}
+        </div>
       </div>
     </nav>
     <!-- 계정 설정 묶음 (2026-11-07: 메뉴가 모두 나란히 있어 읽기 어려움 → 제목으로 나눔) -->

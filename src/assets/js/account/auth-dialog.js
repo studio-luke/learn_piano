@@ -11,7 +11,7 @@ import { $, toast } from "../common/dom.js";
 import { ROUTES, pageUrl } from "../common/sitemap.js";
 import { drawAvatar, squareJpeg } from "./avatar.js";
 import { googleOn, preloadGoogle, renderGoogle } from "./google.js";
-import { SIDE, TITLES, PROVIDERS, PROVIDER_NAMES, MARKUP } from "./auth-markup.js";
+import { SIDE, TITLES, PROVIDERS, PROVIDER_NAMES, MARKUP, EAR_REVIEW } from "./auth-markup.js";
 import { validEmail, showSourceOther, sourceOf, wireNameField, resetNameField, nameForSubmit, wireLive, liveAll } from "./signup-fields.js";
 
 let view = "login";
@@ -131,23 +131,33 @@ function render() {
   if (isOpen() && view === "account" && !user) show("login");
 }
 
-// 사이드바의 "틀린 문제 다시 풀기" 옆 숫자(두 연습 합) + 펼친 목록의 연습별 숫자. 오답이 없는 연습은 목록에서 숨김
+// 사이드바의 "틀린 문제 다시 풀기" 옆 숫자(모든 연습 합) + 펼친 목록의 연습별 숫자. 오답이 없는 연습은 목록에서 숨김.
+// 청음 연습은 한 줄(단계 합) — 누르면 그 아래에 오답이 있는 단계만 (2026-12-06)
 async function countReview() {
   setReviewOpen(false);   // 사이드바를 열 때마다 목록은 접힌 채로
   $("reviewCount").textContent = "";
-  const [play, name, name2] = await Promise.all([Account.reviewCount("play"), Account.reviewCount("name"), Account.reviewCount("name2")]);
-  const n = play + name + name2;
+  const ears = EAR_REVIEW.map(([lv]) => "ear_" + lv);
+  const [play, name, name2, ...earN] = await Promise.all(["play", "name", "name2", ...ears].map(m => Account.reviewCount(m)));
+  const ear = earN.reduce((a, c) => a + c, 0);
+  const n = play + name + name2 + ear;
   $("reviewCount").textContent = n || "";
   $("menuReview").disabled = !n;
-  for (const [mode, c] of [["play", play], ["name2", name2], ["name", name]]) {
+  for (const [mode, c] of [["play", play], ["name2", name2], ["name", name], ...ears.map((m, i) => [m, earN[i]])]) {
     const b = $("reviewSub").querySelector(`[data-review="${mode}"]`);
     b.hidden = !c; b.querySelector(".badge").textContent = c || "";
   }
+  $("reviewEar").hidden = !ear; $("reviewEar").querySelector(".badge").textContent = ear || "";
   if (!n) setReviewOpen(false);
+}
+/** 다시 풀기 목록 안의 "청음 연습" 줄 아래 단계 목록 펼치기·접기 */
+function setEarOpen(open) {
+  $("reviewEarSub").hidden = !open;
+  $("reviewEar").setAttribute("aria-expanded", String(open));
 }
 function setReviewOpen(open) {
   $("reviewSub").hidden = !open;
   $("menuReview").setAttribute("aria-expanded", String(open));
+  setEarOpen(false);   // 청음 단계 목록은 늘 접힌 채로 시작
 }
 
 // 정보 추가 입력 화면: 소셜 로그인 첫 방문이면 닉네임·언어·동의 칸도 보여주고, 아는 값(소셜 계정 이름 등)을 미리 채움
@@ -487,6 +497,7 @@ export function initAuthDialog() {
 
   $("logoutBtn").onclick = async () => { await Account.signOut(); close(); };
   $("menuReview").onclick = () => setReviewOpen($("reviewSub").hidden);
+  $("reviewEar").onclick = () => setEarOpen($("reviewEarSub").hidden);
   $("reviewSub").onclick = e => { const b = e.target.closest("[data-review]"); if (b) { close(); hooks.startReview(b.dataset.review); } };
   $("deleteAcctBtn").onclick = () => open("delete");
   $("restoreBtn").onclick = async () => {
