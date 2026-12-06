@@ -8,6 +8,7 @@ import { bpmStepButton } from "./shared.js";
 import { N, S, atonal, ctx, isNoteMode, key, keyLabel, melodic, saveS } from "./note-state.js";
 import { newQuestion, renderNoteButtons } from "./note.js";
 
+const CHANCES = ["high", "mid", "low", "random"];   // 멜로디 개연성 슬라이더 칸 순서 (S.chance 값)
 export function renderSettings() {
   $("earRoot").innerHTML = KEY_ROOTS[S.minor ? "minor" : "major"].map(r => `<option value="${r}"${r === S.root ? " selected" : ""}>${r}</option>`).join("");
   $("earMode").textContent = S.minor ? "minor" : "Major";
@@ -37,7 +38,10 @@ export function renderSettings() {
   $("earBars1").checked = S.bars === 1; $("earBars2").checked = S.bars === 2;
   $("earBpm").value = S.bpm;
   for (const w of ["Both", "Pitch", "Rhythm"]) $("earWrite" + w).checked = S.write === w.toLowerCase();
-  for (const c of ["High", "Mid", "Low", "Random"]) $("earChance" + c).checked = S.chance === c.toLowerCase();
+  const ci = Math.max(0, CHANCES.indexOf(S.chance));
+  $("earChance").value = ci;
+  $("earChance").style.setProperty("--p", (ci / 3 * 100) + "%");
+  [...$("earChanceLabels").children].forEach((el, i) => el.classList.toggle("on", i === ci));
   if (isNoteMode()) $("earKeyName").textContent = keyLabel();
   $("earKeyNowLabel").hidden = isNoteMode() && atonal();   // 조성 없이: "조" 없이 "조성 없음"만   // 코드 ②는 자기 조를 씀 (ear/chord1.js)
   setSignature(signature(key()));
@@ -76,6 +80,8 @@ bpmStepButton($("earBpmDown"), -1, () => S.bpm, setBpm);
 bpmStepButton($("earBpmUp"), 1, () => S.bpm, setBpm);
 // 받아쓸 것: 다음 문제부터
 for (const w of ["Both", "Pitch", "Rhythm"]) $("earWrite" + w).onchange = () => { S.write = w.toLowerCase(); saveS(); };
-// 멜로디 개연성: 다음 문제부터
-for (const c of ["High", "Mid", "Low", "Random"]) $("earChance" + c).onchange = () => { S.chance = c.toLowerCase(); saveS(); };
+// 멜로디 개연성 (슬라이더 칸 0~3 = 높음 · 중간 · 낮음 · 랜덤): 다음 문제부터
+const setChance = i => { S.chance = CHANCES[i]; saveS(); renderSettings(); };
+$("earChance").oninput = e => setChance(+e.target.value);
+[...$("earChanceLabels").children].forEach((el, i) => { el.onclick = () => setChance(i); });
 

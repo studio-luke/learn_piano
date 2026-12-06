@@ -284,15 +284,12 @@
               <label class="chip"><input type="radio" name="earWrite" id="earWriteRhythm" value="rhythm"><span data-i18n="earWriteRhythm">리듬만</span></label>
             </div>
           </div>
-          <!-- 멜로디 개연성: 높음 · 중간 · 낮음 · 랜덤 — 높음~낮음은 코드 진행 위의 멜로디(ear/harmony.js), 랜덤은 예전 방식 (2026-11-24) -->
+          <!-- 멜로디 개연성: 높음 · 중간 · 낮음 · 랜덤 — 높음~낮음은 코드 진행 위의 멜로디(ear/harmony.js), 랜덤은 예전 방식 (2026-11-24).
+               4칸 슬라이더 (2026-12-06, 최소 박자와 같은 모양 — 예전엔 버튼 넷) -->
           <div class="opt">
-            <h3 data-i18n="earChanceH">멜로디 개연성</h3>
-            <div class="chips radios" role="radiogroup" aria-label="멜로디 개연성" data-i18n-aria="earChanceH">
-              <label class="chip"><input type="radio" name="earChance" id="earChanceHigh" value="high"><span data-i18n="earChanceHigh">높음</span></label>
-              <label class="chip"><input type="radio" name="earChance" id="earChanceMid" value="mid"><span data-i18n="earChanceMid">중간</span></label>
-              <label class="chip"><input type="radio" name="earChance" id="earChanceLow" value="low"><span data-i18n="earChanceLow">낮음</span></label>
-              <label class="chip"><input type="radio" name="earChance" id="earChanceRandom" value="random"><span data-i18n="earChanceRandom">랜덤</span></label>
-            </div>
+            <h3 id="earChanceH" data-i18n="earChanceH">멜로디 개연성</h3>
+            <input class="ear-range" type="range" id="earChance" min="0" max="3" step="1" aria-labelledby="earChanceH">
+            <div class="ear-range-labels" id="earChanceLabels"><span data-i18n="earChanceHigh">높음</span><span data-i18n="earChanceMid">중간</span><span data-i18n="earChanceLow">낮음</span><span data-i18n="earChanceRandom">랜덤</span></div>
           </div>
         </div>
         <div class="opt">
