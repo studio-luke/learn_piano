@@ -246,6 +246,18 @@ test("db: full name rules, lock after sign-up, admin edit", async () => {
   e = null; try { await as(U5, "select public.complete_signup('g5', 'g5', 'ko', true, 'x')"); } catch (x) { e = x; } ok(e && /invalid_full_name/.test(e.message), "소셜 첫 방문: 형식이 틀린 이름은 거절");
   await as(U5, "select public.complete_signup('Gil Hong', 'g5', 'en', true, 'x', false)");
   r = await db.query("select full_name, age14_confirmed from public.profiles where id=$1", [U5]); ok(r.rows[0].full_name === "Gil Hong" && r.rows[0].age14_confirmed, "소셜 첫 방문 완료");
+  // 가입 경로 (2026-12-06): 이메일 가입은 메타데이터, 소셜은 complete_signup. 직접 입력은 '기타'일 때만 남고, 본인은 못 바꿈
+  const U6 = "00000000-0000-0000-0000-000000000006", U7 = "00000000-0000-0000-0000-000000000007";
+  await join(U6, "박학생", { signup_source: "other", signup_source_other: "  유튜브  " });
+  r = await db.query("select signup_source, signup_source_other from public.profiles where id=$1", [U6]);
+  ok(r.rows[0].signup_source === "other" && r.rows[0].signup_source_other === "유튜브", "이메일 가입: 가입 경로 저장 " + JSON.stringify(r.rows[0]));
+  e = null; try { await join(U7, "최학생", { signup_source: "tv" }); } catch (x) { e = x; } ok(e, "목록에 없는 가입 경로는 거절");
+  await db.query("insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values ($1, 'g7@x', '{}', '{\"provider\":\"google\"}')", [U7]);
+  await as(U7, "select public.complete_signup('최학생', 'g7', 'ko', true, 'x', false, 'friend', '무시됨')");
+  r = await db.query("select signup_source, signup_source_other from public.profiles where id=$1", [U7]);
+  ok(r.rows[0].signup_source === "friend" && r.rows[0].signup_source_other === null, "소셜 첫 방문: 가입 경로 저장, 기타가 아니면 직접 입력은 버림");
+  e = null; try { await as(U6, "update public.profiles set signup_source = 'sns' where id = $1", [U6]); } catch (x) { e = x; } ok(e, "본인은 가입 경로를 못 바꿈");
+  r = await db.query("select signup_source from public.profiles where id=$1", [S1]); ok(r.rows[0].signup_source === null, "예전 회원은 가입 경로 없음");
 });
 
 // 회원 ID (2026-11-10): 무작위 8자리(0 O 1 I 없음), 회원마다 다름, 본인은 읽기만, 예전 회원에게도 schema.sql을 실행하면 생김

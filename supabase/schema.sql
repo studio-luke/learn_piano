@@ -26,6 +26,11 @@ alter table public.profiles add column if not exists full_name text check (char_
 alter table public.profiles add column if not exists preferred_lang text check (preferred_lang in ('ko', 'en', 'ja', 'zh'));
 alter table public.profiles alter column full_name set not null;
 alter table public.profiles alter column preferred_lang set not null;
+-- sign-up source ("가입 경로", 2026-12-06): asked of new members only, so nullable (older members have none).
+-- The site makes it required for new sign-ups; the DB only checks the value, so a page cached from before still signs up.
+-- Not in the browser's update grant: set once at sign-up (handle_new_user / complete_signup) and never changed.
+alter table public.profiles add column if not exists signup_source text check (signup_source in ('friend', 'teacher', 'search', 'sns', 'other'));
+alter table public.profiles add column if not exists signup_source_other text check (char_length(signup_source_other) <= 50);
 -- 2026-10-27: account deletion grace period — null means active, a time means "asked to leave at"
 alter table public.profiles add column if not exists deleted_at timestamptz;
 -- 2026-11-07: profile photo (optional). null = no photo (the site shows the nickname's first letter).
@@ -248,7 +253,7 @@ drop function if exists public.recovery_presets();
 drop table if exists public.recovery_attempts, public.recovery, public.app_secrets;
 
 -- ---------- sign-up: create the profile, enforce age and consent ----------
--- Sign-up sends nickname / full_name / preferred_lang / age14 / terms_version as user metadata (src/account.js).
+-- Sign-up sends nickname / full_name / preferred_lang / age14 / terms_version / signup_source(_other) as user metadata (src/account.js).
 -- A sign-up without the 14+ confirmation or without agreeing to the terms is rejected here,
 -- so skipping the checkboxes in the browser does not get around it.
 -- Social sign-in (Google, Kakao, …) cannot send these fields, so for those the profile starts without consent
@@ -279,7 +284,8 @@ begin
   if coalesce(meta ->> 'preferred_lang', '') not in ('ko', 'en', 'ja', 'zh') then
     raise exception 'preferred_lang_required';
   end if;
-  insert into public.profiles (id, nickname, full_name, preferred_lang, age14_confirmed, terms_version, name_confirmed)
+  insert into public.profiles (id, nickname, full_name, preferred_lang, age14_confirmed, terms_version, name_confirmed,
+    signup_source, signup_source_other)
   values (
     new.id,
     left(coalesce(nullif(trim(meta ->> 'nickname'), ''), split_part(new.email, '@', 1)), 20),
@@ -287,7 +293,9 @@ begin
     meta ->> 'preferred_lang',
     true,
     meta ->> 'terms_version',
-    coalesce((meta ->> 'name_confirmed')::boolean, false)
+    coalesce((meta ->> 'name_confirmed')::boolean, false),
+    nullif(meta ->> 'signup_source', ''),
+    case when meta ->> 'signup_source' = 'other' then left(nullif(trim(meta ->> 'signup_source_other'), ''), 50) end
   );
   return new;
 end;
@@ -302,8 +310,9 @@ create trigger on_auth_user_created after insert on auth.users
 -- Consent columns are not in the browser's update grant, so they change only here (same checks as handle_new_user).
 -- Only once: after that the full name is locked (2026-11-10).
 drop function if exists public.complete_signup(text, text, text, boolean, text);   -- before p_name_confirmed
+drop function if exists public.complete_signup(text, text, text, boolean, text, boolean);   -- before p_signup_source (2026-12-06)
 create or replace function public.complete_signup(p_full_name text, p_nickname text, p_lang text, p_age14 boolean, p_terms_version text,
-  p_name_confirmed boolean default false)
+  p_name_confirmed boolean default false, p_signup_source text default null, p_signup_source_other text default null)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   if auth.uid() is null then
@@ -328,12 +337,14 @@ begin
     set full_name = left(trim(p_full_name), 50),
         nickname = left(coalesce(nullif(trim(p_nickname), ''), nickname), 20),
         preferred_lang = p_lang, age14_confirmed = true, terms_version = p_terms_version,
-        name_confirmed = coalesce(p_name_confirmed, false)
+        name_confirmed = coalesce(p_name_confirmed, false),
+        signup_source = nullif(p_signup_source, ''),
+        signup_source_other = case when p_signup_source = 'other' then left(nullif(trim(p_signup_source_other), ''), 50) end
     where id = auth.uid();
 end;
 $$;
-revoke execute on function public.complete_signup(text, text, text, boolean, text, boolean) from public, anon;
-grant execute on function public.complete_signup(text, text, text, boolean, text, boolean) to authenticated;
+revoke execute on function public.complete_signup(text, text, text, boolean, text, boolean, text, text) from public, anon;
+grant execute on function public.complete_signup(text, text, text, boolean, text, boolean, text, text) to authenticated;
 
 -- ---------- keep the auth email language in step with the profile ----------
 -- Supabase's email templates (docs/supabase-email-templates.md) pick the language from the user metadata

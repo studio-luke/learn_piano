@@ -34,7 +34,7 @@
   db.practice_stats.push({ user_id: "u-s1", total: 300, first_correct: 210, streak: 3, best_streak: 14 });
   window.__db = db; window.__calls = [];
   const rpcs = {
-    complete_signup({ p_full_name, p_nickname, p_lang }) { Object.assign(db.profiles[0], { full_name: p_full_name, nickname: p_nickname, preferred_lang: p_lang, age14_confirmed: true, terms_version: "2026-11-05" }); return null; },
+    complete_signup({ p_full_name, p_nickname, p_lang, p_signup_source = null, p_signup_source_other = null }) { Object.assign(db.profiles[0], { full_name: p_full_name, nickname: p_nickname, preferred_lang: p_lang, age14_confirmed: true, terms_version: "2026-11-05", signup_source: p_signup_source, signup_source_other: p_signup_source_other }); return null; },
     record_attempt(a) {
       const uid = me.id;
       db.practice_log.push({ user_id: uid, day: a.p_day, quality: a.p_quality, symbol: a.p_symbol, first_try: a.p_first, review: a.p_review, duration_ms: a.p_ms, mode: a.p_mode || "play", hinted: !!a.p_hint, answer: a.p_first ? null : (a.p_answer ?? null) });

@@ -45,6 +45,13 @@ const NAME_FIELD = `
     <label class="field"><span data-i18n="fullName"></span><input type="text" name="fullName" autocomplete="name" maxlength="${NAME_MAX}" required><small data-i18n="fullNameHint"></small></label>
     <p class="name-err" hidden><span class="name-err-text"></span><span class="help name-help" hidden><button type="button" class="help-btn" aria-expanded="false" aria-label="안내">?</button><span class="help-pop left" role="tooltip"><span class="name-soft-text"></span><button type="button" class="mini-btn name-ok" data-i18n="nameOk"></button></span></span></p>`;
 
+// 가입 경로 (2026-12-06): 새 가입자에게만 묻고 꼭 고르게 함(auth-dialog.js sourceOf). 기타를 고르면 직접 입력 칸(선택)이 나옴.
+// 값은 DB profiles.signup_source의 목록과 같아야 함
+const SOURCES = ["friend", "teacher", "search", "sns", "other"];
+const SOURCE_FIELD = `
+    <label class="field"><span data-i18n="signupSource"></span><select name="source" required><option value="" data-i18n="sourcePick"></option>${SOURCES.map(v => `<option value="${v}" data-i18n="source_${v}"></option>`).join("")}</select></label>
+    <label class="field source-other" hidden><span data-i18n="sourceOtherLabel"></span><input type="text" name="sourceOther" maxlength="50" autocomplete="off"></label>`;
+
 // 처음 가입할 때 받는 동의 (이메일 가입 화면, 소셜 로그인 첫 방문의 정보 입력 화면)
 const CONSENT = `
     <label class="check"><input type="checkbox" name="age14" required><span data-i18n="agreeAge"></span></label>
@@ -86,6 +93,7 @@ export const MARKUP = `
     ${pw("password", "new-password", "password", PW_HINT)}
     ${pw("password2", "new-password", "passwordConfirm")}
     <label class="field"><span data-i18n="prefLang"></span><select name="lang" id="signupLang">${LANG_OPTIONS}</select><small data-i18n="prefLangHint"></small></label>
+    ${SOURCE_FIELD}
     ${CONSENT}
     <button class="btn primary" type="submit" data-i18n="doSignup"></button>
     <div class="auth-links"><button type="button" class="linkbtn" data-go="join" data-i18n="otherJoin"></button><button type="button" class="linkbtn" data-go="login" data-i18n="goLogin"></button></div>
@@ -151,13 +159,14 @@ export const MARKUP = `
     <button class="btn" type="button" id="restoreLogoutBtn" data-i18n="logout"></button>
   </div>
 
-  <!-- 정보 추가 입력: 필수 항목이 새로 생긴 경우(성명만), 또는 소셜 로그인 첫 방문(.consent 부분까지 — 닉네임·언어·동의) -->
+  <!-- 정보 추가 입력: 필수 항목이 새로 생긴 경우(성명만), 또는 소셜 로그인 첫 방문(.consent 부분까지 — 닉네임·언어·가입 경로·동의) -->
   <form class="auth-form" data-view="complete" novalidate hidden>
     <p class="auth-note" id="completeNote"></p>
     ${NAME_FIELD}
     <div class="consent auth-form" hidden>
       <label class="field"><span data-i18n="nickname"></span><input type="text" name="nickname" autocomplete="nickname" maxlength="${NICK_MAX}" required><small data-i18n="nicknameHint"></small></label>
       <label class="field"><span data-i18n="prefLang"></span><select name="lang">${LANG_OPTIONS}</select><small data-i18n="prefLangHint"></small></label>
+      ${SOURCE_FIELD}
       ${CONSENT}
     </div>
     <button class="btn primary" type="submit" data-i18n="doSave"></button>

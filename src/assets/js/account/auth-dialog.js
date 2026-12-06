@@ -61,7 +61,7 @@ function show(v, message) {
     let tz = "";
     try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { /* 시간대를 모르면 영어 */ }
     $("signupLang").value = langForTimeZone(tz);
-    toggleCustom(form("signup"));
+    showSourceOther(form("signup"));
   }
   if (v === "complete") fillComplete();
   hideResend();
@@ -150,7 +150,21 @@ function fillComplete() {
   if (consent) {
     f.nickname.value = p.nickname || "";
     f.lang.value = lang();   // 지금 보고 있는 화면 언어 (프로필의 en은 임시값)
+    showSourceOther(f);
   }
+}
+
+// ---------- 가입 경로 (2026-12-06) ----------
+// '기타'를 골랐을 때만 직접 입력 칸을 보여줌
+function showSourceOther(f) {
+  const box = f.querySelector(".source-other");
+  box.hidden = f.source.value !== "other";
+  if (box.hidden) f.sourceOther.value = "";
+}
+/** 고른 가입 경로. 안 골랐으면 null (새 가입자는 꼭 골라야 함 — DB는 값만 검사) */
+function sourceOf(f) {
+  if (!f.source.value) return null;
+  return { source: f.source.value, other: f.source.value === "other" ? f.sourceOther.value.trim() : "" };
 }
 
 // ---------- 인증 메일 다시 보내기 ----------
@@ -339,13 +353,16 @@ const SUBMIT = {
     if (!validEmail(email)) return setMsg("no", "errEmail");
     if (password.length < PW_MIN) return setMsg("no", "errPwShort");
     if (f.password2.value !== password) return setMsg("no", "errPwMismatch");
+    const src = sourceOf(f);
+    if (!src) return setMsg("no", "errSource");
     // 동의 확인은 DB(handle_new_user 트리거)도 다시 검사함 — 여기는 편의용
     if (!f.age14.checked || !f.terms.checked || !f.privacy.checked) return setMsg("no", "errAgree");
     if (needClient()) return;
     const { data, error } = await Account.signUp(email, password,
-      { nickname, full_name: fullName, name_confirmed: nm.confirmed, preferred_lang: chosenLang, age14: true, terms_version: TERMS_VERSION }, here());
+      { nickname, full_name: fullName, name_confirmed: nm.confirmed, preferred_lang: chosenLang, age14: true, terms_version: TERMS_VERSION,
+        signup_source: src.source, signup_source_other: src.other }, here());
     if (error) return setMsg("no", errorKey(error));
-    f.reset(); resetNameField(f);
+    f.reset(); resetNameField(f); showSourceOther(f);
     // 이메일 인증을 켜 두어서 보통 세션이 없음 (이미 가입된 주소도 같은 안내 — 가입 여부를 알려주지 않으려고)
     if (data.session) close(); else { show("login", { kind: "ok", key: "msgSignupSent" }); showResend(email); }
     if (chosenLang !== lang()) setLang(chosenLang);   // 고른 언어를 바로 화면 언어로
@@ -358,9 +375,12 @@ const SUBMIT = {
       // 소셜 로그인 첫 방문: 동의는 DB(complete_signup)도 다시 검사함 — 여기는 편의용
       const nickname = f.nickname.value.trim();
       if (!nickname || nickname.length > NICK_MAX) return setMsg("no", "errNickname");
+      const src = sourceOf(f);
+      if (!src) return setMsg("no", "errSource");
       if (!f.age14.checked || !f.terms.checked || !f.privacy.checked) return setMsg("no", "errAgree");
       const { error } = await Account.completeSignup({ p_full_name: fullName, p_nickname: nickname, p_lang: f.lang.value,
-        p_age14: true, p_terms_version: TERMS_VERSION, p_name_confirmed: nm.confirmed });
+        p_age14: true, p_terms_version: TERMS_VERSION, p_name_confirmed: nm.confirmed,
+        p_signup_source: src.source, p_signup_source_other: src.other });
       if (error) return setMsg("no", errorKey(error));
       f.reset(); close();   // 프로필을 다시 불러오며 고른 언어가 화면에 적용됨 ("profile" 이벤트)
       return;
@@ -476,6 +496,7 @@ export function initAuthDialog() {
   });
   form("delete").addEventListener("input", deleteReady);
   wireNameField(form("signup"));
+  for (const f of [form("signup"), form("complete")]) f.source.addEventListener("change", () => showSourceOther(f));
   wireNameField(form("complete"));
   form("profile").addEventListener("input", profileReady);
   form("profile").addEventListener("change", profileReady);   // 언어 고르기(select)
