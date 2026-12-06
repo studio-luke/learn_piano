@@ -27,7 +27,7 @@
 import { Engine as E } from "../core/engine.js";
 import { parse } from "../core/naming.js";
 import { INVERSIONS, HYBRIDS } from "../improv/slash.js";
-import { altOk, subsetsOf } from "./diatonic.js";
+import { altOk, subsetsOf, OMIT_NINE } from "./diatonic.js";
 import { TEMPLATE_P, shapesFor, pickShape, placeShape } from "./chord-shapes.js";
 
 export const BASS_LOW = 36, BASS_HIGH = 51;    // 베이스(근음): C2 ~ D♯3 — C~D♯은 옥타브 자리 둘(반반). 악기마다 instruments.js low부터
@@ -460,7 +460,8 @@ const fitsWith = (parts, pcs) => [...parts.required].every(pc => pcs.has(pc)) &&
  * 답 판정.
  * @param input  사용자가 쓴 글자 (근음 뒤 부분 — "m7♭5", 빈칸이면 메이저 3화음)
  * @param q      makeChord가 만든 문제
- * @param opt    { tenOmit: 텐션을 입력하지 않아도 정답 — 쓴 텐션이 모두 맞으면 빠진 것은 괜찮음 (2026-12-02) }
+ * @param opt    { tenOmit: 텐션을 입력하지 않아도 정답 — 쓴 텐션이 모두 맞으면 빠진 것은 괜찮음 (2026-12-02),
+ *                 6(9)·m6(9) 문제에 "6"·"m6"도 정답 (2026-12-06 — 9가 코드 이름에 들어 있어도 텐션 소리라서) }
  * @returns { correct, chord?: { type, tens, root, alt? } (읽은 코드 — 내 답 듣기에 씀), error?: "noParen" | "unknown" | "root" }
  *   root: 근음 글자까지 써서 근음이 둘이 된 경우(Cm7 → "C" + "Cm7")
  *   7alt(키보드로만, 2026-12-02): 문제가 alt 조건(diatonic.js altOk)을 만족하면 정답
@@ -470,14 +471,16 @@ export function judgeChord(input, q, opt = {}) {
   if (/^[A-G]/.test(text)) return { correct: false, error: "root" };
   const p = parse(rootText(q.root) + text);
   if (p.error) return { correct: false, error: p.error === "noParen" ? "noParen" : "unknown" };
-  const parts = E.tonesFor(p.type, p.root, p.tens);
+  // 6(9)·m6(9) 문제에 "6"·"m6"(텐션 생략 옵션): 그 답을 6(9)로 보고 채점 (diatonic.js OMIT_NINE — 내 답 듣기는 쓴 그대로)
+  const type = opt.tenOmit && !q.slash && OMIT_NINE[q.type] === p.type ? q.type : p.type;
+  const parts = E.tonesFor(type, p.root, p.tens);
   const fits = pcs => fitsWith(parts, pcs);
   // 분수코드: 베이스 음까지 넣은 코드도 정답 — B♭/A♭ = B♭7/A♭, Dm/C = Dm7/C, D/C = D7/C (2026-11-26)
   const chord = { type: p.type, tens: p.tens, root: p.root, ...(p.alt ? { alt: true } : {}) };
   if (p.alt) return { correct: q.type === "dom7" && !q.slash && altOk(q.tens), chord };
   // 텐션 생략: 쓴 텐션이 모두 문제에 있으면, 빠진 텐션까지 써 넣은 답으로 채점 (2026-12-03 — 전에는 문제 소리에서 빠진 텐션 음만 지우고
   // 비교해서, 텐션 2개라 위 화음에서 5음을 뺀 문제(G7(9,♭13) 등)는 텐션 없는 답 "7"이 5음을 필수로 요구해 오답이 됐음)
-  const omitOk = () => p.tens.every(t => q.tens.includes(t)) && fitsWith(E.tonesFor(p.type, p.root, [...new Set([...p.tens, ...q.tens])]), q.pcs);
+  const omitOk = () => p.tens.every(t => q.tens.includes(t)) && fitsWith(E.tonesFor(type, p.root, [...new Set([...p.tens, ...q.tens])]), q.pcs);
   const correct = fits(q.pcs) || (!!q.slash && fits(new Set([...q.pcs, mod12(q.bass.midi)]))) || (!!opt.tenOmit && !q.slash && omitOk());
   return { correct, chord };
 }

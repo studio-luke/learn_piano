@@ -284,6 +284,19 @@ test("tension omission and 7alt — chord ② and chord ①", () => {
   assert.equal(judgeChord("7(9)", q, { tenOmit: true }).correct, false);
 });
 
+test("6(9)·m6(9) accept 6·m6 when tensions may be omitted (2026-12-06)", () => {
+  const q = makeChordOf({ inv: false }, "69", { l: 0, a: 0 });   // C6(9)
+  assert.equal(judgeChord("6(9)", q).correct, true);
+  assert.equal(judgeChord("6", q).correct, false, "옵션이 꺼져 있으면 6은 오답");
+  assert.equal(judgeChord("6", q, { tenOmit: true }).correct, true);
+  assert.equal(judgeChord("", q, { tenOmit: true }).correct, false, "6까지 빼면 오답");
+  assert.equal(judgeChord("m6", q, { tenOmit: true }).correct, false);
+  const m = makeChordOf({ inv: false }, "m69", { l: 0, a: 0 });   // Cm6(9)
+  assert.equal(judgeChord("m6", m).correct, false);
+  assert.equal(judgeChord("m6", m, { tenOmit: true }).correct, true);
+  assert.equal(judgeChord("6", m, { tenOmit: true }).correct, false);
+});
+
 test("symmetric chords and SubV7 ♯11 voicing (2026-12-02)", () => {
   // dim7 · aug: 맞는 자리바꿈을 맞게 쓰면 분수코드 옵션과 상관없이 정답
   const d = find(Cm, "VIIdim7");   // Bdim7

@@ -186,6 +186,9 @@ export function altPlayTens(tens) {
   return E.TEN_ORDER.filter(t => out.has(t));
 }
 
+/** 텐션 생략 옵션에서 9를 빼고 답해도 되는 코드 종류 → 빼고 쓴 이름 (2026-12-06 — 6(9)·m6(9), 코드 ① chords.js judgeChord · 코드 ②~④ judgeUpper가 같이 씀) */
+export const OMIT_NINE = { "69": "6", m69: "m6" };
+
 /** 코드의 소리(피치클래스)가 문제 코드(텐션 포함)와 같은지 — 코드 ①의 judgeChord와 같은 기준(필수음 모두 + 그 밖의 음 없음) */
 function sameSound(chord, q) {
   const parts = E.tonesFor(chord.type, chord.root, chord.tens || []);
@@ -286,8 +289,10 @@ function judgeUpper(c, q, key, extra, opt) {
   const tens = q.tens || [];
   // optTens: 붙여 들려준 텐션을 빼고 답해도 정답 (SubV7의 ♯11 — 텐션 옵션이 꺼져 있을 때)
   // tenOmit: 쓴 텐션이 모두 맞으면 빠진 텐션은 괜찮음 (2026-12-02) · 7alt: 문제가 alt 조건을 만족하면 정답
+  // 6(9)·m6(9) 문제에 "6"·"m6"도 텐션 생략으로 정답 (2026-12-06, OMIT_NINE) — 그 답을 6(9)로 보고 같은 규칙으로
+  const soundAs = x => sameSound(x, q) || (q.optTens && sameSound(x, { ...q, tens: [] })) || (opt.tenOmit && subsetsOf(tens).some(sub => sameSound(x, { ...q, tens: sub })));
   const sound = cPc === q.rootPc && (c.alt ? q.type === "dom7" && altOk(tens)
-    : sameSound(c, q) || (q.optTens && sameSound(c, { ...q, tens: [] })) || (opt.tenOmit && subsetsOf(tens).some(sub => sameSound(c, { ...q, tens: sub }))));
+    : soundAs(c) || (opt.tenOmit && OMIT_NINE[q.type] === c.type && soundAs({ ...c, type: q.type })));
   if (sound) {
     if (spellOk(c.root, q, opt)) return { correct: true, chord: c };
     return { correct: false, chord: c, spelling: true, msgs: [{ key: "earC2Spell", vars: { name: q.name, roman: q.romanName } }] };
