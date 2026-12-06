@@ -477,6 +477,15 @@ test("naming: half-diminished 9/11, C(♯5), Ch7 (2026-11-08)", () => {
   assert.ok(N.check("Cm9b5", prob("C4 E♭4 G♭4 B♭4 D5", false)).correct);
 });
 
+test("naming: m7 never takes ♭13 (2026-12-06)", () => {
+  for (const s of ["Am7(b13)", "Am7(11,b13)", "Am7(♭13)", "Am9(b13)", "Am11(b13)", "Amin7(9,-13)"]) assert.strictEqual(N.parse(s).error, "unknown", s);
+  for (const s of ["Am7(b5,b13)", "Aø7(b13)", "Am7(b13,b5)"]) assert.ok(!N.parse(s).error, s + " — ♭5가 있으면 ♭13 허용");
+  const p = prob("A3 C4 G4 D5 F5", true);   // 화면 예시: Am7(11,♭13)으로 받던 음 (5음 생략)
+  assert.ok(!N.check("Am7(11,b13)", p).correct);
+  assert.ok(N.check("F6(9)", p).correct, "같은 음의 다른 이름은 그대로 정답");
+  assert.ok(!N.answers(p.notes, true).some(a => a.type === "m7" && a.tens.includes("b13")));
+});
+
 test("naming: 7alt — R 3 ♭7 + one of ♭9 ♯9 ♭13, ♯11 may join, no natural 9/13, perfect 5th allowed", () => {
   for (const s of ["C7alt", "C7Alt", "C7ALT"]) assert.ok(N.parse(s).alt, s);
   assert.strictEqual(N.parse("C7alt(b9)").error, "unknown");

@@ -495,6 +495,9 @@ export function parse(input) {
   if (tens.length && !T.seventh) return { error: "unknown" };
   if (!validTens(tens)) return { error: "unknown" };
   if (tens.some(t => t === "b5" || t === "#5") && !T.dominant) return { error: "unknown" };
+  // ♭13은 ♭5가 있는 m7(♭5)에만 붙일 수 있음 — m7(♭5,♭13)은 정답, ♭5 없는 m7에 ♭13(Am7(♭13), Am7(11,♭13), Am9(♭13))은
+  // 구성음이 맞아도 없는 코드 표현. 위에서 ♭5를 먼저 떼어 m7b5로 바꾸므로 여기 남은 m7은 ♭5가 없는 것 (2026-12-06)
+  if (T.id === "m7" && tens.includes("b13")) return { error: "unknown" };
   tens.sort((a, b) => E.TEN_ORDER.indexOf(a) - E.TEN_ORDER.indexOf(b));
   return { root, rootPc: E.pcOf(root.l, root.a), type: T.id, tens };
 }
