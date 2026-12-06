@@ -101,6 +101,7 @@ export default {
   fullNameHint: "仅本人和老师可见。",
   prefLang: "使用语言",
   prefLangHint: "登录后将以此语言显示页面。",
+  reqNote: "必填项",
   signupSource: "注册途径",
   sourcePick: "请选择",
   source_friend: "朋友介绍",

@@ -102,6 +102,7 @@ export default {
   fullNameHint: "본인과 선생님만 볼 수 있어요.",
   prefLang: "사용 언어",
   prefLangHint: "로그인하면 이 언어로 화면이 표시돼요.",
+  reqNote: "필수 항목",
   signupSource: "가입 경로",
   sourcePick: "선택해 주세요",
   source_friend: "지인 소개",

@@ -11,14 +11,13 @@ import { $, toast } from "../common/dom.js";
 import { ROUTES, pageUrl } from "../common/sitemap.js";
 import { drawAvatar, squareJpeg } from "./avatar.js";
 import { googleOn, preloadGoogle, renderGoogle } from "./google.js";
-import { checkName } from "./names.js";
 import { SIDE, TITLES, PROVIDERS, PROVIDER_NAMES, MARKUP } from "./auth-markup.js";
+import { validEmail, showSourceOther, sourceOf, wireNameField, resetNameField, nameForSubmit, wireLive, liveAll } from "./signup-fields.js";
 
 let view = "login";
 let msg = { kind: "", key: "", vars: {} };   // 창 위쪽 안내 문구 (언어를 바꾸면 다시 그리려고 기억)
 const dlg = () => $("authDlg");
 const form = name => dlg().querySelector(`form[data-view="${name}"]`);
-const validEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 // 메일 링크(가입 인증, 비밀번호 재설정)를 누르면 돌아올 주소: 지금 보고 있는 페이지
 const here = () => location.origin + location.pathname;
 const fmtDate = d => new Date(d).toLocaleDateString(locale(), { year: "numeric", month: "long", day: "numeric" });
@@ -77,7 +76,19 @@ function show(v, message) {
   setMsg(message ? message.kind : "", message ? message.key : "", message && message.vars);
 }
 
+// 가입 폼·정보 추가 입력 창은 길어서 위쪽 문구가 스크롤에 가려짐 → 오류는 토스트로 띄우고 그 칸으로 이동 (2026-12-06)
+const TOAST_VIEWS = new Set(["signup", "complete"]);
+// 오류 문구 키 → 문제가 있는 칸 이름
+const ERR_FIELD = { errNickname: "nickname", errEmail: "email", errPwShort: "password", errPwMismatch: "password2", errSource: "source" };
+
 function setMsg(kind, key, vars) {
+  if (kind === "no" && TOAST_VIEWS.has(view)) {
+    toast(t(key, vars));
+    const f = form(view);
+    const el = ERR_FIELD[key] ? f.elements[ERR_FIELD[key]] : key === "errAgree" ? f.querySelector(".check input:not(:checked):not(:disabled)") : null;
+    if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.focus({ preventScroll: true }); }
+    kind = key = "";   // 위쪽 문구는 비움
+  }
   msg = { kind: kind || "", key: key || "", vars: vars || {} };
   const el = $("authMsg");
   el.className = "auth-msg" + (msg.kind ? " " + msg.kind : "");
@@ -152,19 +163,6 @@ function fillComplete() {
     f.lang.value = lang();   // 지금 보고 있는 화면 언어 (프로필의 en은 임시값)
     showSourceOther(f);
   }
-}
-
-// ---------- 가입 경로 (2026-12-06) ----------
-// '기타'를 골랐을 때만 직접 입력 칸을 보여줌
-function showSourceOther(f) {
-  const box = f.querySelector(".source-other");
-  box.hidden = f.source.value !== "other";
-  if (box.hidden) f.sourceOther.value = "";
-}
-/** 고른 가입 경로. 안 골랐으면 null (새 가입자는 꼭 골라야 함 — DB는 값만 검사) */
-function sourceOf(f) {
-  if (!f.source.value) return null;
-  return { source: f.source.value, other: f.source.value === "other" ? f.sourceOther.value.trim() : "" };
 }
 
 // ---------- 인증 메일 다시 보내기 ----------
@@ -280,52 +278,6 @@ async function busy(f, fn) {
   try { await fn(); } catch (e) { setMsg("no", errorKey(e)); }
   finally { if (btn) btn.disabled = false; if (f.dataset.view === "delete") deleteReady(); if (f.dataset.view === "profile") profileReady(); }
 }
-// ---------- 성명 형식 (2026-11-10) ----------
-// 칸에서 나가면 검사하고, 그 뒤로는 고칠 때마다 다시 검사. soft 오류에 [확인]을 누르면 그 이름은 통과(한 글자라도 고치면 다시 검사)
-const nameState = new WeakMap();   // 폼 → { touched, confirmed: [확인]을 누른 이름 }
-const nameOf = f => nameState.get(f) || nameState.set(f, { touched: false, confirmed: null }).get(f);
-/** 성명 칸 검사 + 오류 줄 표시. @returns { ok, name(저장할 값), confirmed(흔하지 않은 이름을 본인이 확인) } */
-function checkNameField(f, show = true) {
-  const st = nameOf(f), r = checkName(f.fullName.value);
-  const confirmed = r.level === "soft" && st.confirmed === r.name;
-  const ok = r.level === "ok" || confirmed;
-  if (show) {
-    const box = f.querySelector(".name-err"), text = box.querySelector(".name-err-text");
-    box.hidden = ok;
-    box.querySelector(".name-help").hidden = r.level !== "soft";
-    // 오류 문구와 ? 안내 모두 페이지 언어로 (안내는 한글 이름 / 영문 이름에 따라)
-    text.dataset.i18n = "errNameInvalid"; text.textContent = t("errNameInvalid");
-    if (r.level === "soft") {
-      const tip = box.querySelector(".name-soft-text");
-      tip.dataset.i18n = r.script === "en" ? "nameSoftEn" : "nameSoftKo";
-      tip.textContent = t(tip.dataset.i18n);
-    }
-  }
-  return { ok, name: r.name, confirmed };
-}
-function wireNameField(f) {
-  const st = nameOf(f);
-  f.fullName.addEventListener("blur", () => { if (f.fullName.value.trim()) { st.touched = true; checkNameField(f); } });
-  f.fullName.addEventListener("input", () => { if (st.touched) checkNameField(f); });
-  f.querySelector(".name-ok").addEventListener("click", () => {
-    st.confirmed = checkName(f.fullName.value).name;
-    f.querySelector(".name-help").classList.remove("open");
-    checkNameField(f);
-  });
-}
-function resetNameField(f) {
-  const st = nameOf(f);
-  st.touched = false; st.confirmed = null;
-  f.querySelector(".name-err").hidden = true;
-}
-/** 제출할 때: 통과 못 하면 오류를 보여주고 칸으로 */
-function nameForSubmit(f) {
-  nameOf(f).touched = true;
-  const v = checkNameField(f);
-  if (!v.ok) { setMsg("", ""); f.fullName.focus(); }
-  return v;
-}
-
 // 아직 Supabase를 못 불러왔으면 네트워크 오류로 안내
 const needClient = () => (Account.client ? false : (setMsg("no", "errNetwork"), true));
 
@@ -346,8 +298,9 @@ const SUBMIT = {
   async signup(f) {
     const nickname = f.nickname.value.trim(), email = f.email.value.trim(), password = f.password.value;
     const chosenLang = f.lang.value;
+    liveAll(f);
     const nm = nameForSubmit(f);
-    if (!nm.ok) return;
+    if (!nm.ok) return setMsg("", "");
     const fullName = nm.name;
     if (!nickname || nickname.length > NICK_MAX) return setMsg("no", "errNickname");
     if (!validEmail(email)) return setMsg("no", "errEmail");
@@ -362,14 +315,14 @@ const SUBMIT = {
       { nickname, full_name: fullName, name_confirmed: nm.confirmed, preferred_lang: chosenLang, age14: true, terms_version: TERMS_VERSION,
         signup_source: src.source, signup_source_other: src.other }, here());
     if (error) return setMsg("no", errorKey(error));
-    f.reset(); resetNameField(f); showSourceOther(f);
+    f.reset(); resetNameField(f); showSourceOther(f); liveAll(f, true);
     // 이메일 인증을 켜 두어서 보통 세션이 없음 (이미 가입된 주소도 같은 안내 — 가입 여부를 알려주지 않으려고)
     if (data.session) close(); else { show("login", { kind: "ok", key: "msgSignupSent" }); showResend(email); }
     if (chosenLang !== lang()) setLang(chosenLang);   // 고른 언어를 바로 화면 언어로
   },
   async complete(f) {
     const nm = nameForSubmit(f);
-    if (!nm.ok) return;
+    if (!nm.ok) return setMsg("", "");
     const fullName = nm.name;
     if (Account.needsConsent()) {
       // 소셜 로그인 첫 방문: 동의는 DB(complete_signup)도 다시 검사함 — 여기는 편의용
@@ -496,6 +449,7 @@ export function initAuthDialog() {
   });
   form("delete").addEventListener("input", deleteReady);
   wireNameField(form("signup"));
+  wireLive(form("signup"));
   for (const f of [form("signup"), form("complete")]) f.source.addEventListener("change", () => showSourceOther(f));
   wireNameField(form("complete"));
   form("profile").addEventListener("input", profileReady);

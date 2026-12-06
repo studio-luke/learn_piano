@@ -101,6 +101,7 @@ export default {
   fullNameHint: "本人と先生だけが見られます。",
   prefLang: "使用言語",
   prefLangHint: "ログインするとこの言語で表示されます。",
+  reqNote: "必須項目",
   signupSource: "登録のきっかけ",
   sourcePick: "選択してください",
   source_friend: "知人の紹介",

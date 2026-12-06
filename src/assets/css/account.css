@@ -130,6 +130,13 @@ dialog.auth.side[open] { animation: side-in 180ms ease-out; }
    흔하지 않은 한글 이름이면 오른쪽에 ? — 마우스를 올리거나 누르면 안내와 [확인] (base.css .help) */
 .name-err { position: relative; display: flex; align-items: center; gap: 6px; margin: -6px 0 0; font-size: 12px; color: var(--danger); }
 .name-err[hidden] { display: none; }
+/* 이메일·비밀번호 즉시 경고 (가입 폼, 2026-12-06) */
+.field-err { margin: -6px 0 0; font-size: 12px; color: var(--danger); }
+/* 필수 칸 표시: .req-marks 폼에서 required 칸의 제목 뒤에 * (2026-12-06) */
+.req-marks .field:has(input[required], select[required]) > span:first-child:not(.field-head)::after,
+.req-marks .field:has(input[required]) > .field-head > span:first-child::after,
+.req-note .req { content: " *"; color: var(--danger); }
+.req-note { margin: 0; font-size: 12px; color: var(--muted); }
 .name-help { position: static; }   /* 설명은 ? 대신 오류 줄 기준으로 — 창 폭에 맞게 펼쳐져 잘리지 않음 */
 .name-help .help-btn { width: 20px; height: 20px; font-size: 12px; }
 .name-help .help-pop { top: calc(100% + 6px); left: 0; right: 0; width: auto; z-index: 2; }

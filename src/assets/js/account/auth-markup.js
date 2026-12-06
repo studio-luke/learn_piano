@@ -86,13 +86,17 @@ export const MARKUP = `
     <div class="auth-links"><button type="button" class="linkbtn" data-go="login" data-i18n="goLogin"></button></div>
   </div>
 
-  <form class="auth-form" data-view="signup" novalidate hidden>
+  <!-- req-marks: required 칸 제목 뒤에 * (account.css), 경고 줄 .field-err는 auth-dialog.js liveCheck가 채움 (2026-12-06) -->
+  <form class="auth-form req-marks" data-view="signup" novalidate hidden>
+    <p class="req-note"><span class="req">*</span> <span data-i18n="reqNote"></span></p>
     ${NAME_FIELD}
     <label class="field"><span data-i18n="nickname"></span><input type="text" name="nickname" autocomplete="nickname" maxlength="${NICK_MAX}" required><small data-i18n="nicknameHint"></small></label>
     <label class="field"><span data-i18n="email"></span><input type="email" name="email" autocomplete="email" required></label>
+    <p class="field-err" data-for="email" hidden></p>
     ${pw("password", "new-password", "password", PW_HINT)}
+    <p class="field-err" data-for="password" hidden></p>
     ${pw("password2", "new-password", "passwordConfirm")}
-    <label class="field"><span data-i18n="prefLang"></span><select name="lang" id="signupLang">${LANG_OPTIONS}</select><small data-i18n="prefLangHint"></small></label>
+    <label class="field"><span data-i18n="prefLang"></span><select name="lang" id="signupLang" required>${LANG_OPTIONS}</select><small data-i18n="prefLangHint"></small></label>
     ${SOURCE_FIELD}
     ${CONSENT}
     <button class="btn primary" type="submit" data-i18n="doSignup"></button>
@@ -160,12 +164,13 @@ export const MARKUP = `
   </div>
 
   <!-- 정보 추가 입력: 필수 항목이 새로 생긴 경우(성명만), 또는 소셜 로그인 첫 방문(.consent 부분까지 — 닉네임·언어·가입 경로·동의) -->
-  <form class="auth-form" data-view="complete" novalidate hidden>
+  <form class="auth-form req-marks" data-view="complete" novalidate hidden>
     <p class="auth-note" id="completeNote"></p>
+    <p class="req-note"><span class="req">*</span> <span data-i18n="reqNote"></span></p>
     ${NAME_FIELD}
     <div class="consent auth-form" hidden>
       <label class="field"><span data-i18n="nickname"></span><input type="text" name="nickname" autocomplete="nickname" maxlength="${NICK_MAX}" required><small data-i18n="nicknameHint"></small></label>
-      <label class="field"><span data-i18n="prefLang"></span><select name="lang">${LANG_OPTIONS}</select><small data-i18n="prefLangHint"></small></label>
+      <label class="field"><span data-i18n="prefLang"></span><select name="lang" required>${LANG_OPTIONS}</select><small data-i18n="prefLangHint"></small></label>
       ${SOURCE_FIELD}
       ${CONSENT}
     </div>

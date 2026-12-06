@@ -101,6 +101,7 @@ export default {
   fullNameHint: "Only you and your teacher can see this.",
   prefLang: "Preferred language",
   prefLangHint: "When you log in, the site is shown in this language.",
+  reqNote: "Required",
   signupSource: "How did you find us?",
   sourcePick: "Please choose",
   source_friend: "A friend",
