@@ -32,6 +32,7 @@ import { menuOpen } from "../naming/answer-menu.js";
 import { relatedIIs, readRelated, shownRoman } from "./blanks.js";   // 코드 ③의 빈칸엔 Related II도 (오답 안내 "범위에 없는 코드"를 따질 때)
 import { initChord3, resetChord3, newQuestion3, playAll, follow, advance3, revealAll3, renderSheet3, blankCount, blankNames } from "./chord3.js";
 import * as Rec from "./record.js";
+import { guestGate } from "../account/guest-limit.js";   // 비회원 하루 문제 수 제한 (2026-12-06)
 import { initChordSound, DUR, VEL, PART_GAP, isReplaying, seqNow, after, stopSound, play, playQ, chordAt, notesOf, playChord,
   arpNotes, scalePart, ascPart, cadPart, tonicPart, resolveNotes, bassNear, movedTo } from "./chord-sound.js";   // 소리 (2026-12-06 나눔)
 import { initChordSettings, useKeyedSettings, S, S2, saveS2, key2, keyLabel2, renderSettings2, warn2, setPad2 } from "./chord-settings.js";   // 출제 설정 (2026-12-04 나눔)
@@ -387,7 +388,7 @@ function placeSubmit() {
 }
 
 function next() {
-  if (C.phase !== "done") return;
+  if (C.phase !== "done" || !guestGate()) return;
   if (newQuestion()) ctx.cardTopIntoView();
 }
 
@@ -421,6 +422,7 @@ function onKey(e) {
 }
 
 function start() {
+  if (!guestGate()) return;
   if (newQuestion(true)) ctx.cardTopIntoView();
 }
 

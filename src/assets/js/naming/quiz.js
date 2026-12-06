@@ -24,6 +24,7 @@ import { Both } from "./both.js";
 import { BOTH, MODE } from "./tab.js";
 import { drawGrand } from "../ear/grand.js";
 import { Account } from "../account/account.js";
+import { guestGate } from "../account/guest-limit.js";   // 비회원 하루 문제 수 제한 (2026-12-06)
 import { t } from "../i18n/index.js";
 import { $, toast, chordHTML, esc } from "../common/dom.js";
 import { S, setLocked } from "./settings.js";
@@ -224,8 +225,10 @@ function renderAll() { renderPrompt(); renderFeedback(); renderHint(); renderNex
 
 // ---------- 문제 흐름 ----------
 
-export function newQuestion() {
+/** @param free  true면 비회원 문제 수에 세지 않음 — 출제 설정을 바꿔 문제를 다시 만들 때 */
+export function newQuestion(free = false) {
   if (countdown) return;   // 3·2·1 세는 중에는 다음 문제 무시
+  if (!free && !guestGate()) return;   // 비회원이 오늘 몫을 다 씀 → 가입 안내 창만
   const skipped = skipTimed();     // 타이머 중 넘김 → 오답
   settleTimed();                   // 남은 오답 기록 보내기
   let q = review && nextReview();

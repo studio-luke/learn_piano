@@ -160,6 +160,12 @@ dialog.mini-dlg::backdrop { background: rgba(40,25,15,.45); }
 dialog.mini-dlg p { margin: 0 0 16px; line-height: 1.6; word-break: keep-all; }
 .mini-dlg-url { width: 100%; box-sizing: border-box; margin-bottom: 16px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--sunken); font-size: 13px; }
 .mini-dlg-btns { display: flex; justify-content: flex-end; gap: 8px; }
+/* 비회원 하루 문제 수 안내 창 (account/guest-limit.js, 2026-12-06) */
+dialog.guest-dlg { position: relative; }
+.guest-close { position: absolute; top: 10px; right: 10px; margin: 0; }
+.guest-title { margin: 0 32px 10px 0; font-size: 18px; line-height: 1.4; word-break: keep-all; }
+.guest-benefits { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.guest-benefits li::before { content: "✓ "; color: var(--accent); font-weight: 700; }
 dialog.nav-drawer[open] { animation: nav-in 180ms ease-out; }
 @keyframes nav-in { from { transform: translateX(-48px); opacity: 0; } }
 .nav-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }

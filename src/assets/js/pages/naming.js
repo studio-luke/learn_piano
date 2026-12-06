@@ -41,7 +41,7 @@ if (BOTH) {
 }
 
 // ---------- 출제 설정·건반·입력·버튼 ----------
-initSettings(newQuestion);
+initSettings(() => newQuestion(true));   // 출제 설정을 바꿔 다시 낸 문제는 비회원 문제 수에 세지 않음
 // 건반: 문제로 눌린 건반은 그 음을 들려주고, 안 눌린 건반은 알림만 (2026-11-09).
 // 누른 것은 타이머의 "5분 무입력" 판정에서 입력으로 셈 — practice/timer.js가 화면 어디든 누르면 입력으로 치므로 따로 할 일 없음
 initKeys((m, pressed) => pressed ? Sound.note(m) : toast(t("keysQuestionOnly"), 2000));
@@ -150,7 +150,7 @@ const preset = initPresetLink({
     setTimer(false);
     Object.assign(S, p);
     if (S.optE) S.adv = true;   // [심화] 옵션이 켜져 있으면 펼쳐서 보여 줌
-    syncSettingsUI(); save(); newQuestion();
+    syncSettingsUI(); save(); newQuestion(true);
   },
   // 덮어쓸 원래 설정: 이 기기에 저장된 설정, 또는 로그인했고 계정에 이 탭의 설정이 있음
   hasPrior: () => HAD_SAVED || (Account.active() && !!remoteSettings(Account.profile.name_settings)),
@@ -163,7 +163,7 @@ Account.on("profile", async profile => {
   // (계정 name_settings 안의 이 탭 몫 — 양손은 both, naming/settings.js)
   const remote = remoteSettings(profile.name_settings);
   if (preset.consume()) save();
-  else if (remote) { setTimer(false); replaceSettings(remote); syncSettingsUI(); $("optLabels").checked = S.labels; newQuestion(); }
+  else if (remote) { setTimer(false); replaceSettings(remote); syncSettingsUI(); $("optLabels").checked = S.labels; newQuestion(true); }
   else save();
   // 머리글 숫자: 계정의 이 연습 누적 기록으로 (로그인·새로고침 때만, 그 뒤로는 화면에서 +1, DB에서도 +1)
   const totals = await Account.loadTotals(MODE);

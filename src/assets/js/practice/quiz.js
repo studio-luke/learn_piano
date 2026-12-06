@@ -14,6 +14,7 @@
 //   - 결과 없이 사라진 문제(도중에 끄기, 연결 끊김, 페이지 닫기) → "중단"으로 세어 타이머 세션에 저장
 import { Engine } from "../core/engine.js";
 import { Account } from "../account/account.js";
+import { guestGate } from "../account/guest-limit.js";   // 비회원 하루 문제 수 제한 (2026-12-06)
 import { t } from "../i18n/index.js";
 import { $, chordHTML, toast, symbolHTML } from "../common/dom.js";
 import { S, setLocked } from "./settings.js";
@@ -139,8 +140,10 @@ function stopCountdown() {
 
 // ---------- 문제 내기와 화면 ----------
 
-export function newQuestion() {
+/** @param free  true면 비회원 문제 수에 세지 않음 — 출제 설정을 바꿔 문제를 다시 만들 때 (설정을 만질 때마다 줄지 않게) */
+export function newQuestion(free = false) {
   if (countdown) return;   // 3·2·1 세는 중에는 다음 문제(N·→·버튼) 무시
+  if (!free && !guestGate()) return;   // 비회원이 오늘 몫을 다 씀 → 가입 안내 창만
   const skipped = skipTimed();     // 타이머 중 넘김 → 오답
   settleTimed();   // 남은 오답 기록 보내기
   let q = review && nextReview();

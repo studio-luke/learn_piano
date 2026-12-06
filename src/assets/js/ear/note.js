@@ -8,6 +8,7 @@ import { $, toast } from "../common/dom.js";
 import { store } from "../common/storage.js";
 import * as Ins from "./instruments.js";
 import { Account } from "../account/account.js";
+import { guestGate } from "../account/guest-limit.js";   // 비회원 하루 문제 수 제한 (2026-12-06)
 import { initKeys, markKeys } from "./keys.js";
 import { initStaff, showNotes, setSlots, setAnswerSlot, setGhostEnabled } from "./staff.js";
 import { makeDictation, BAR } from "./rhythm.js";
@@ -312,6 +313,7 @@ export function setAcc(v) {
 for (const b of document.querySelectorAll(".ear-acc")) b.onclick = () => setAcc(b.dataset.acc === "key" ? "key" : (V.acc === +b.dataset.acc ? "key" : +b.dataset.acc));
 
 $("btnStart").onclick = () => {
+  if (!guestGate()) return;
   newQuestion(true);
   // 폰: 시작하면 카드 위쪽이 화면 맨 위에 닿게 — 갈래·단계 막대는 위로 밀려나고 건반·버튼이 한 화면에 들어오게
   // (2026-11-24). 컴퓨터는 화면이 넉넉해서 그대로
@@ -380,14 +382,14 @@ $("btnRevealOne").onclick = () => {
   setFeedback("info", t("earN2ShownNext", { name: fullName(shown) }));
   renderNoteButtons();
 };
-$("btnNext").onclick = () => { if (canNext()) { newQuestion(false); cardTopIntoView(); } };
+$("btnNext").onclick = () => { if (canNext() && guestGate()) { newQuestion(false); cardTopIntoView(); } };
 
 // 단축키 (물리 키 기준): Enter·N·→ 다음 문제(끝난 문제), Space 문제 다시 듣기(큰 ▶와 같음 — 듣는 중이면 멈춤). 입력칸·드롭다운·로그인 창에서는 안 함
 document.addEventListener("keydown", e => {
   if (!isNoteMode() || authOpen() || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
   const tag = e.target && e.target.tagName;
   if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
-  if ((e.code === "Enter" || e.code === "KeyN" || e.code === "ArrowRight") && canNext()) { e.preventDefault(); newQuestion(false); cardTopIntoView(); }
+  if ((e.code === "Enter" || e.code === "KeyN" || e.code === "ArrowRight") && canNext()) { e.preventDefault(); if (guestGate()) { newQuestion(false); cardTopIntoView(); } }
   else if (e.code === "Space" && N.phase !== "idle") { e.preventDefault(); if (!V.refText) toggleReplay(); }
 });
 
