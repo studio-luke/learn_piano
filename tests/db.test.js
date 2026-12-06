@@ -261,6 +261,34 @@ test("db: full name rules, lock after sign-up, admin edit", async () => {
 });
 
 // 회원 ID (2026-11-10): 무작위 8자리(0 O 1 I 없음), 회원마다 다름, 본인은 읽기만, 예전 회원에게도 schema.sql을 실행하면 생김
+// 가입을 마치지 않은 계정 정리 (2026-12-06): 가입 1일 뒤 — 이메일 미인증, 소셜 첫 방문에서 동의 안 함. 그 밖의 계정은 그대로
+test("db: purge_unfinished_signups — unconfirmed email / unfinished social after 1 day, nothing else", async () => {
+  const db = await bootDb();
+  await addUsers(db);
+  const id = n => "00000000-0000-0000-0000-0000000001" + String(n).padStart(2, "0");
+  const meta = n => JSON.stringify({ nickname: "u" + n, full_name: "최학생", preferred_lang: "ko", age14: true, terms_version: "x" });
+  const email = (n, ago, confirmed) => db.query("insert into auth.users (id, email, raw_user_meta_data, created_at, email_confirmed_at) values ($1, $2, $3, now() - $4::interval, $5)",
+    [id(n), n + "@x", meta(n), ago, confirmed ? new Date() : null]);
+  const social = (n, ago) => db.query("insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data, created_at) values ($1, $2, '{\"name\":\"g\"}', '{\"provider\":\"google\"}', now() - $3::interval)",
+    [id(n), n + "@g", ago]);
+  await email(1, "2 days", false);    // 지움: 미인증 + 하루 지남
+  await email(2, "2 hours", false);   // 둠: 아직 하루 안 지남
+  await email(3, "30 days", true);    // 둠: 인증됨
+  await social(4, "2 days");          // 지움: 동의 안 함 + 하루 지남
+  await social(5, "2 days");          // 둠: 동의 마침
+  await social(6, "2 hours");         // 둠: 아직 하루 안 지남
+  await asUser(db, id(5), "select public.complete_signup('Gil Hong', 'g5', 'en', true, 'x', false, 'friend', null)");
+  await db.query("update auth.users set created_at = now() - interval '90 days' where id = any($1)", [[A, S1, S2]]);   // 오래된 정상 회원
+  const r = await db.query("select public.purge_unfinished_signups() n");
+  ok(r.rows[0].n === 2, "두 계정만 지움: " + r.rows[0].n);
+  const left = (await db.query("select id from auth.users")).rows.map(x => x.id);
+  ok(!left.includes(id(1)) && !left.includes(id(4)), "미인증 이메일·미완료 소셜 계정 삭제");
+  ok([id(2), id(3), id(5), id(6), A, S1, S2].every(x => left.includes(x)), "나머지는 그대로");
+  const p = await db.query("select count(*)::int n from public.profiles where id = any($1)", [[id(1), id(4)]]);
+  ok(p.rows[0].n === 0, "profiles도 함께 삭제");
+  ok(await (async () => { try { await asUser(db, S1, "select public.purge_unfinished_signups()"); return false; } catch { return true; } })(), "회원은 직접 부를 수 없음");
+});
+
 test("db: member ID — random 8-character code per member, read-only, given to existing members", async () => {
   const { schemaSQL } = await import("./db/harness.js");
   const db = await bootDb();

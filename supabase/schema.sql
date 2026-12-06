@@ -424,6 +424,29 @@ create extension if not exists pg_cron with schema pg_catalog;
 select cron.unschedule(jobid) from cron.job where jobname = 'purge-deleted-accounts';
 select cron.schedule('purge-deleted-accounts', '17 * * * *', 'select public.purge_deleted_accounts()');
 
+-- ---------- unfinished sign-ups (2026-12-06) ----------
+-- Fake addresses can pile up accounts that never finish signing up. One day after sign-up, remove:
+--   · email sign-ups whose address was never confirmed (the confirmation link itself expires after 24 hours)
+--   · social sign-ins that never agreed on the "complete" screen (profile still without age14 / terms)
+-- Nothing else hangs off these accounts yet (no records before consent), so deleting auth.users is enough
+-- (profiles cascades). The period also appears in the privacy policy — change both together.
+create or replace function public.purge_unfinished_signups()
+returns integer language plpgsql security definer set search_path = '' as $$
+declare
+  n integer;
+begin
+  delete from auth.users u
+    where u.created_at <= now() - interval '1 day'
+      and ((coalesce(u.raw_app_meta_data ->> 'provider', 'email') = 'email' and u.email_confirmed_at is null)
+           or exists (select 1 from public.profiles p where p.id = u.id and not p.age14_confirmed));
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
+revoke execute on function public.purge_unfinished_signups() from public, anon, authenticated;
+select cron.unschedule(jobid) from cron.job where jobname = 'purge-unfinished-signups';
+select cron.schedule('purge-unfinished-signups', '47 * * * *', 'select public.purge_unfinished_signups()');
+
 -- ---------- practice records (연습 기록, 2026-11-05) ----------
 -- practice_log: one row per question (date only, no time). practice_stats: running totals per account.
 -- review_queue: questions missed on the first try, for 틀린 문제 다시 풀기 — a question leaves the queue after
