@@ -16,7 +16,7 @@ import { Engine } from "../core/engine.js";
 import { Account } from "../account/account.js";
 import { guestGate } from "../account/guest-limit.js";   // 비회원 하루 문제 수 제한 (2026-12-06)
 import { t } from "../i18n/index.js";
-import { $, chordHTML, toast, symbolHTML } from "../common/dom.js";
+import { $, esc, chordHTML, toast, symbolHTML } from "../common/dom.js";
 import { S, setLocked } from "./settings.js";
 import { selected, setView, renderKeys, keyHooks } from "./keyboard.js";
 import { Sound } from "./audio.js";
@@ -32,7 +32,8 @@ import { timer, elapsed, startTiming, setTimer, TIME_MAX } from "./timer.js";
  *   attempted  첫 결과가 나왔는지 (그 뒤의 채점은 결과를 바꾸지 않음)
  *   skip       이 문제는 기록·집계하지 않음 (타이머 중 연결이 끊긴 문제)
  */
-export const state = { q: null, err: null, fb: null, answer: new Set(), good: new Set(), locked: false, attempted: false, skip: false };
+// started: [▶ 시작]을 눌렀는지. 시작 전에는 문제가 없고 locked라서 Enter·N도 [▶ 시작]과 같음 (pages/practice.js)
+export const state = { q: null, err: null, fb: null, answer: new Set(), good: new Set(), locked: true, attempted: false, skip: false, started: false };
 
 /** 머리글의 정답/시도·연속. 비회원은 이번 연습만, 로그인하면 계정 누적값(로그인·새로고침 때 받아 오고 그 뒤로는 +1) */
 export const stats = { first: 0, total: 0, streak: 0 };
@@ -141,9 +142,17 @@ function stopCountdown() {
 // ---------- 문제 내기와 화면 ----------
 
 /** @param free  true면 비회원 문제 수에 세지 않음 — 출제 설정을 바꿔 문제를 다시 만들 때 (설정을 만질 때마다 줄지 않게) */
+/** 페이지를 열 때: 문제 대신 [▶ 시작]만 (첫 문제는 시작을 누르거나, 다시 풀기·타이머가 시작될 때) */
+export function showStart() {
+  $("btnCheck").disabled = true; $("btnReveal").disabled = true;
+  renderPrompt();
+}
+
 export function newQuestion(free = false) {
   if (countdown) return;   // 3·2·1 세는 중에는 다음 문제(N·→·버튼) 무시
+  if (free && !state.started) return;   // 시작 전: 출제 설정을 바꿔도 문제를 내지 않음
   if (!free && !guestGate()) return;   // 비회원이 오늘 몫을 다 씀 → 가입 안내 창만
+  state.started = true;
   const skipped = skipTimed();     // 타이머 중 넘김 → 오답
   settleTimed();   // 남은 오답 기록 보내기
   let q = review && nextReview();
@@ -179,7 +188,12 @@ export function renderPrompt() {
     return;
   }
   sym.classList.remove("pop");
-  if (state.err) {
+  if (!state.started) {
+    // 시작 전: 코드 기호 자리에 [▶ 시작] (2026-12-06 — 페이지를 열기만 해도 문제가 나와 비회원 하루 문제 수가 줄던 것을 막음)
+    sym.innerHTML = `<button type="button" class="btn primary quiz-start" id="btnStart">${esc(t("earStart"))}</button>`;
+    sym.removeAttribute("aria-label"); sym.classList.remove("empty"); $("hint").textContent = "";
+    $("btnStart").onclick = () => newQuestion();
+  } else if (state.err) {
     sym.textContent = t(state.err); sym.removeAttribute("aria-label"); sym.classList.add("empty"); $("hint").textContent = "";
   } else if (state.q) {
     sym.innerHTML = symbolHTML(state.q); sym.setAttribute("aria-label", state.q.symbol); sym.classList.remove("empty"); $("hint").innerHTML = hintFor(state.q);

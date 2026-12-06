@@ -17,7 +17,10 @@
 .symbol.count.pop { animation: count-pop .45s ease-out; }
 @keyframes count-pop { from { transform: scale(1.35); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .symbol.count.pop { animation: none; } }
-.symbol.empty { font-size: 22px; font-family: var(--font-body); color: var(--muted); min-height: auto; padding-block: 24px; }
+/* 시작 전: 문제 자리의 [▶ 시작] (2026-12-06, 코드 추론하기는 naming.css .name-start로 악보 위에 겹침) */
+.quiz-start { font-family: var(--font-body); font-size: 16px; padding: 12px 28px; letter-spacing: 0; vertical-align: middle; }
+.quiz-start[hidden] { display: none; }
+.symbol.empty {; font-family: var(--font-body); color: var(--muted); min-height: auto; padding-block: 24px; }
 /* 괄호 안 항목이 2개 이상이면 재즈 차트처럼 세로로 쌓음 (높은 텐션이 위) */
 /* 괄호 부분(텐션·♭5)은 윗첨자처럼 작게 위로 (2026-11-07). 한 개는 .sup, 두 개 이상은 세로로 쌓은 .stack */
 .symbol .sup { font-size: 0.5em; vertical-align: 0.62em; margin-left: 0.03em; line-height: 0; }

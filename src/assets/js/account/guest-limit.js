@@ -18,25 +18,13 @@ const readN = () => countToday(store.getJSON(KEY), today());
 const writeN = n => store.setJSON(KEY, { day: today(), n });
 const isGuest = () => Account.configured && !Account.user;
 
-// 페이지를 열자마자 나오는 첫 문제는 로그인 상태를 확인하기 전일 수 있음 → 일단 내고, 확인이 끝났을 때
-// 비회원이면 그때 셈. 이미 다 풀었으면 그때 안내 창 (shortcut: 새로고침마다 첫 문제 하나는 보임 — 막아야 하면 페이지 쪽에서 확인 뒤에 출제)
-let pending = 0;
-Account.on("change", () => {
-  if (!Account.ready || !pending) return;
-  const p = pending; pending = 0;
-  if (Account.user) return;
-  const n = readN();
-  if (n >= GUEST_DAILY) return showBlock();
-  writeN(Math.min(GUEST_DAILY, n + p));
-});
-
 /**
  * 새 문제를 내기 직전에 부름. 회원이면 그냥 true.
  * 비회원은 하나 세고 true, 오늘 몫을 다 썼으면 가입 안내 창을 띄우고 false (문제를 내지 말 것).
  */
 export function guestGate() {
-  if (!Account.configured) return true;
-  if (!Account.ready) { pending++; return true; }
+  // 로그인 확인이 끝나기 전에 누르면 비회원으로 셈 — 모든 연습이 [▶ 시작]부터라 페이지를 열자마자 부르는 일은 없음
+  // (shortcut: 회원이 페이지를 열자마자 누르면 이 기기의 비회원 수가 하나 늘 수 있음, 회원은 이 수를 안 쓰므로 그대로 둠)
   if (!isGuest()) return true;
   const s = guestStep(readN());
   if (!s.allow) { showBlock(); return false; }

@@ -17,7 +17,7 @@ import { initKeys } from "../naming/keys.js";
 import { menuOpen } from "../naming/answer-menu.js";
 import { initKeypad, type, backspace, deleteForward, moveCaret, caretTo, caretAtEnd, selectAll, undo, redo, extendCaret } from "../naming/keypad.js";
 import {
-  state, stats, renderStats, newQuestion, tryNext, submit, reveal, showHint, answerChanged, draw,
+  state, stats, renderStats, newQuestion, showStart, tryNext, submit, reveal, showHint, answerChanged, draw,
   startReview, stopReview, inReview, renderPrompt, renderFeedback, renderHint, renderReview, timerHooks,
 } from "../naming/quiz.js";
 import { Sound } from "../practice/audio.js";
@@ -179,4 +179,4 @@ Account.on("signedOut", () => {
 // ---------- 시작 ----------
 $("optLabels").checked = S.labels;
 syncSettingsUI(); renderStats();
-newQuestion();
+showStart();   // 첫 문제는 [▶ 시작]을 누를 때 (?review=1이면 다시 풀기가 바로 시작)

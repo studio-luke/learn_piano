@@ -48,7 +48,8 @@ const N = BOTH ? Both : Naming;   // 이 탭의 출제·채점 (generate · chec
  *   hinted     힌트를 봤는지 (기록에 "힌트 사용")
  *   fb         결과 안내 { kind, build } — build는 언어를 바꾸면 다시 부르는 함수
  */
-export const state = { q: null, err: null, locked: false, attempted: false, skip: false, bad: new Set(), good: false, hinted: false, fb: null };
+// started: [▶ 시작]을 눌렀는지. 시작 전에는 문제가 없고 locked라서 Enter·→도 [▶ 시작]과 같음 (pages/naming.js)
+export const state = { q: null, err: null, locked: true, attempted: false, skip: false, bad: new Set(), good: false, hinted: false, fb: null, started: false };
 
 /** 머리글의 정답/시도·연속 (이 연습만). 비회원은 이번 연습만, 로그인하면 계정 누적값(로그인·새로고침 때 받아 오고 그 뒤로는 +1) */
 export const stats = { first: 0, total: 0, streak: 0 };
@@ -176,6 +177,7 @@ export function draw() {
 export function renderPrompt() {
   const cd = $("countdown");
   cd.hidden = !countdown;
+  $("btnStart").hidden = state.started || !!countdown;   // 시작 전: 빈 악보 위에 [▶ 시작] (2026-12-06)
   $("staff").hidden = !!countdown;
   if (countdown) { cd.textContent = String(countdown.n); cd.classList.remove("pop"); void cd.offsetWidth; cd.classList.add("pop"); }
   $("nameMsg").hidden = !state.err || !!countdown;
@@ -225,10 +227,21 @@ function renderAll() { renderPrompt(); renderFeedback(); renderHint(); renderNex
 
 // ---------- 문제 흐름 ----------
 
+/** 페이지를 열 때(탭을 바꿀 때도 새로 열림): 문제 대신 빈 악보 + [▶ 시작] (2026-12-06 — 들어가거나 탭만 바꿔도
+ *  문제가 나와 비회원 하루 문제 수가 줄던 것을 막음). 첫 문제는 시작을 누르거나, 다시 풀기·타이머가 시작될 때 */
+export function showStart() {
+  setPadEnabled(false);
+  $("btnCheck").disabled = true; $("btnReveal").disabled = true; $("btnListen").disabled = true; $("padHint").hidden = true;
+  renderAll();
+}
+$("btnStart").onclick = () => newQuestion();
+
 /** @param free  true면 비회원 문제 수에 세지 않음 — 출제 설정을 바꿔 문제를 다시 만들 때 */
 export function newQuestion(free = false) {
   if (countdown) return;   // 3·2·1 세는 중에는 다음 문제 무시
+  if (free && !state.started) return;   // 시작 전: 출제 설정을 바꿔도 문제를 내지 않음
   if (!free && !guestGate()) return;   // 비회원이 오늘 몫을 다 씀 → 가입 안내 창만
+  state.started = true;
   const skipped = skipTimed();     // 타이머 중 넘김 → 오답
   settleTimed();                   // 남은 오답 기록 보내기
   let q = review && nextReview();

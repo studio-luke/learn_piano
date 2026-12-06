@@ -20,7 +20,7 @@ import { ROUTES } from "../common/sitemap.js";
 
 Sound.preload();   // 피아노 녹음은 페이지를 열자마자 받기 시작 (소리로 푸는 건 첫 터치 뒤 — practice/audio.js)
 import {
-  state, stats, renderStats, newQuestion, tryNext, check, reveal, keysChanged,
+  state, stats, renderStats, newQuestion, showStart, tryNext, check, reveal, keysChanged,
   startReview, stopReview, inReview, renderPrompt, renderFeedback, renderReview, timerHooks,
 } from "../practice/quiz.js";
 
@@ -239,4 +239,4 @@ Account.on("signedOut", () => {
 
 // ---------- 시작 ----------
 syncSettingsUI(); syncToggles(); renderStats(); renderMidi();
-newQuestion();
+showStart();   // 첫 문제는 [▶ 시작]을 누를 때 (?review=1이면 다시 풀기가 바로 시작)
