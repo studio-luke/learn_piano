@@ -363,7 +363,8 @@
   /* [▶ 펼쳐 듣기]는 채점 뒤에 나타남 — 처음부터 자리(폭·높이)를 잡아 두어 나타날 때 ▶ 칸이 넓어지지 않게 */
   #panelChord:not(.c3) #btnCArp[hidden] { display: block !important; visibility: hidden; }   /* !important: base.css [hidden] { display: none !important }보다 앞서려고 */
   /* 코드 ② 아랫줄도 [▶ 스케일](틀린 뒤에 나타남 — ①에는 없음) 자리를 잡아 두어 줄 높이가 그대로 — 안 그러면 나타날 때 건반이 한 줄 내려감 */
-  #panelChord.c2 #btnC2Scale[hidden] { display: block !important; visibility: hidden; }
+  /* 해결 듣기가 있는 문제를 두 번 틀리면 스케일 자리를 [▶ 다이아토닉]이 씀 → 그때는 자리를 잡지 않음(.swapped, chord1.js) */
+  #panelChord.c2 #btnC2Scale[hidden]:not(.swapped) { display: block !important; visibility: hidden; }
   #panelChord:not(.c3) .ear-c-staff { grid-row: 2 / 4; }
   #panelChord:not(.c3) .answer, #panelChord:not(.c3) .ear-actions { grid-row: 2 / 5; }
   #panelChord:not(.c3) .keyboard.ear-c-kb, #panelChord:not(.c3) .ear-c-kbtools { grid-row: 5; }
