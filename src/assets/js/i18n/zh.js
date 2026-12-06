@@ -426,9 +426,12 @@ export default {
   answerAria: "和弦名称",
   backAria: "删除一个",
   parenNote: "张力音请写在括号内，例如 C7(♭9)",
-  optCsubName: "七和弦会带上 ♭9 9 ♯9 11 ♯11 ♭13 13 等张力音。",
   optInv: "允许转位",
   optInvSub: "根音不一定在最低处，音的顺序也会打乱。",
+  optInvSubBoth: "音的顺序会打乱。",   // 양손 탭 (2026-12-06)
+  nameTabBoth: "双手",
+  nameTabRight: "仅右手",
+  nameTabsAria: "练习方式",
   optEName: "出含有复杂记法的和弦",
   optEsubName: "出含有 E♯、C♭、A𝄫、F𝄪 等记法的和弦",
   optELocked: "开启转位后，乐谱始终使用简单记法。",

@@ -426,9 +426,12 @@ export default {
   answerAria: "Chord name",
   backAria: "Delete one",
   parenNote: "Write tensions in parentheses, e.g. C7(♭9)",
-  optCsubName: "Seventh chords can come with ♭9 9 ♯9 11 ♯11 ♭13 13.",
   optInv: "Allow inversions",
   optInvSub: "The root may not be the lowest note, and the notes come in mixed order.",
+  optInvSubBoth: "The notes come in mixed order.",   // 양손 탭 (2026-12-06)
+  nameTabBoth: "Both hands",
+  nameTabRight: "Right hand only",
+  nameTabsAria: "Practice style",
   optEName: "Include chords with complex spellings",
   optEsubName: "Chords spelled with E♯, C♭, A𝄫, F𝄪 and the like",
   optELocked: "With inversions on, notes are always spelled the simple way.",

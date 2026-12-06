@@ -87,7 +87,7 @@ const SLASH_HYBS = HYBRIDS.filter(([type, iv]) => HYBRID_KEEP.has(type + "|" + i
  * 분수코드 모양 하나 고르기 — 없으면 null. 위 코드의 종류가 출제 설정에서 켜져 있을 때만 (2026-11-26 —
  * 코드 초견의 "켜는 조건"(C/E는 M7·7이 켜져 있어도)은 쓰지 않음: 3화음을 고르지 않았는데 3화음 분수코드가 나왔음)
  */
-function pickSlash(types, rnd) {
+export function pickSlash(types, rnd) {
   const on = list => list.filter(x => types.includes(x.type));
   const inv = on(SLASH_INVS), hyb = on(SLASH_HYBS);
   const kind = !hyb.length ? inv : !inv.length ? hyb : rnd() < SLASH_INV_SHARE ? inv : hyb;

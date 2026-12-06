@@ -207,6 +207,29 @@ test("db: two practices kept apart by mode (play / name)", async () => {
   r = await db.query("select name_settings from public.profiles where id=$1", [S1]); ok(r.rows[0].name_settings.optInv === true, "name_settings 저장");
 });
 
+// 코드 추론하기 양손 탭 'name2' (2026-12-06): 기록·누적·틀린 문제 목록·타이머가 'name'과 따로, 분수코드 시간은 분수코드를 켠 세션만
+test("db: 코드 추론하기 양손 tab (name2) — own totals, review list and timer; slash chords need the slash option", async () => {
+  const db = await bootDb();
+  await addUsers(db, [[A, "admin"], [S1, "s1"]]);
+  await db.query("update public.profiles set age14_confirmed=true, terms_version='x'");
+  const as = (uid, sql, params) => asUser(db, uid, sql, params);
+  const rec = (mode, q, sym, first, opts = {}) => as(S1, "select public.record_attempt($1, $2, $3, current_date, $4, $5::jsonb, $6, $7, $8, false)",
+    [q, sym, first, !!opts.review, opts.spec === undefined ? spec : opts.spec, opts.ms ?? null, opts.sid ?? null, mode]);
+  await rec("name", "maj", "C/E", false); await rec("name2", "maj", "C/E", false); await rec("name2", "M7", "CM7", true);
+  let r = await db.query("select mode, total from public.practice_stats order by mode");
+  ok(JSON.stringify(r.rows) === JSON.stringify([{ mode: "name", total: 1 }, { mode: "name2", total: 2 }]), "누적 숫자 탭별 " + JSON.stringify(r.rows));
+  r = await db.query("select mode from public.review_queue order by mode"); ok(r.rows.map(x => x.mode).join() === "name,name2", "틀린 문제 목록 탭별");
+  const st = o => JSON.stringify({ types: ["maj", "min", "dim", "aug", "M7"], optB: false, bases: [], optC: false, cMax: 1, optE: false, optInv: false, ...o });
+  const sid = (await as(S1, "select public.start_timer_session($1::jsonb, 'name2') id", [st({ slash: false })])).rows[0].id;
+  await rec("name2", "maj", "D/F♯", true, { ms: 3000, sid }); await rec("name2", "maj", "G♯", true, { ms: 3000, sid });
+  const sid2 = (await as(S1, "select public.start_timer_session($1::jsonb, 'name2') id", [st({ slash: true })])).rows[0].id;
+  await rec("name2", "maj", "E/G♯", true, { ms: 4000, sid: sid2 });
+  r = await db.query("select symbol, duration_ms from public.practice_log where mode='name2' and day = current_date and first_try order by id");
+  ok(JSON.stringify(r.rows.map(x => x.duration_ms)) === JSON.stringify([null, null, 3000, 4000]), "분수코드 시간은 분수코드를 켠 세션만, 양손도 G♯ 근음 허용 " + JSON.stringify(r.rows));
+  r = await as(S1, "select public.practice_summary($1, '7d', current_date, null, null, 'name2') s", [S1]);
+  ok(r.rows[0].s.totals.total === 5 && r.rows[0].s.byQuality.reduce((a, x) => a + x.n, 0) === 5, "통계(양손) — 코드 표에 들어감");
+});
+
 // 성명 규칙 (2026-11-10): 화면(names.js checkName)과 DB(name_hard_ok)의 "확실한 오류" 판정이 같은지, 가입 뒤 잠금, 관리자 수정
 test("db: ear training levels (ear_note1 … ear_chord4) — records, 청음 tab totals, chord tables stay chords", async () => {
   const db = await bootDb();

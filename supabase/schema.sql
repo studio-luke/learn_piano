@@ -541,7 +541,7 @@ end $$;
 -- No timer and no 틀린 문제 list for them yet, so timer_sessions and review_queue keep 'play' / 'name' only.
 create or replace function public.is_practice_mode(m text)
 returns boolean language sql immutable set search_path = '' as $$
-  select m in ('play', 'name', 'ear_note1', 'ear_note2', 'ear_note3', 'ear_chord1', 'ear_chord2', 'ear_chord3', 'ear_chord4');
+  select m in ('play', 'name', 'name2', 'ear_note1', 'ear_note2', 'ear_note3', 'ear_chord1', 'ear_chord2', 'ear_chord3', 'ear_chord4');
 $$;
 -- which rows a stats tab covers: one practice, 'all' every practice, 'ear' every 청음 level
 create or replace function public.mode_in(p_mode text, m text)
@@ -552,12 +552,18 @@ $$;
 -- (청음 코드 ①② record the chord they played; the other 청음 levels record notes or a progression)
 create or replace function public.chord_mode(m text)
 returns boolean language sql immutable set search_path = '' as $$
-  select m in ('play', 'name', 'ear_chord1', 'ear_chord2');
+  select m in ('play', 'name', 'name2', 'ear_chord1', 'ear_chord2');
 $$;
 alter table public.practice_log drop constraint if exists practice_log_mode_check;
 alter table public.practice_log add constraint practice_log_mode_check check (public.is_practice_mode(mode));
 alter table public.practice_stats drop constraint if exists practice_stats_mode_check;
 alter table public.practice_stats add constraint practice_stats_mode_check check (public.is_practice_mode(mode));
+-- 2026-12-06, 코드 추론하기 양손 탭 'name2' (/trainer/chords-name/?mode=both — left-hand bass + right-hand chord, may be a
+-- slash chord "C/E"; the old 'name' is now the 오른손만 tab). It has a timer and a 틀린 문제 list like 'name'.
+alter table public.timer_sessions drop constraint if exists timer_sessions_mode_check;
+alter table public.timer_sessions add constraint timer_sessions_mode_check check (mode in ('play', 'name', 'name2'));
+alter table public.review_queue drop constraint if exists review_queue_mode_check;
+alter table public.review_queue add constraint review_queue_mode_check check (mode in ('play', 'name', 'name2'));
 
 -- 2026-11-10: add9 chords are now written with parentheses — Cadd9 → C(add9), Cmadd9 → Cm(add9), C-add9 → C-(add9)
 -- (the part in parentheses is shown small and raised, like a tension). Rename the old records so each chord keeps one name
@@ -682,7 +688,7 @@ grant execute on function public.record_attempt(text, text, boolean, date, boole
 -- timer on: checks the rule (5+ chord types; with option B, 7+ roots — user decision 2026-11-06) and opens a session.
 -- A session left open (page closed with the timer on) is closed first.
 drop function if exists public.start_timer_session(jsonb);   -- before p_mode (2026-11-08)
--- p_mode: which practice the timer is for ('play' / 'name'). Turning a timer on closes any open session of either practice.
+-- p_mode: which practice the timer is for ('play' / 'name' / 'name2'). Turning a timer on closes any open session of any practice.
 create or replace function public.start_timer_session(p_settings jsonb, p_mode text default 'play')
 returns bigint language plpgsql security definer set search_path = '' as $$
 declare
@@ -692,7 +698,7 @@ begin
   if uid is null then
     raise exception 'not signed in';
   end if;
-  if coalesce(p_mode, '') not in ('play', 'name') then
+  if coalesce(p_mode, '') not in ('play', 'name', 'name2') then
     raise exception 'bad mode';
   end if;
   if p_settings is null or jsonb_typeof(p_settings -> 'types') <> 'array' or pg_column_size(p_settings) > 2000 then
@@ -756,7 +762,8 @@ $$;
 -- chord type chosen; root among the chosen ones (option B); tensions only with option C and at most cMax of them
 -- (tension chords and 7alt count their own number); C♭ E♯ A♯ D♯ G♯ B♯ F♭ roots only with option E.
 -- 코드 추론하기 (p_mode 'name', 2026-11-08): with option E off it still spells some black-key roots the other way
--- (D♭m → C♯m, so the staff needs no F♭), so C♯ D♯ G♭ G♯ A♯ are allowed there too.
+-- (D♭m → C♯m, so the staff needs no F♭), so C♯ D♯ G♭ G♯ A♯ are allowed there too ('name2' the same, 2026-12-06).
+-- A slash chord ("C/E", 'name2' only) needs the session's slash option; its root is the chord's, not the bass.
 drop function if exists public.fits_settings(jsonb, text, text);   -- before p_mode
 create or replace function public.fits_settings(st jsonb, quality text, symbol text, p_mode text default 'play')
 returns boolean language sql immutable set search_path = '' as $$
@@ -767,7 +774,8 @@ returns boolean language sql immutable set search_path = '' as $$
          else cardinality(public.chord_tensions(quality, symbol)) - (case when quality in ('M9', 'm9', 'dom9', 'M13', 'dom13', 'm11') then 1 else 0 end)
            <= (case when coalesce((st ->> 'optC')::boolean, false) then coalesce((st ->> 'cMax')::int, 1) else 0 end) end)
     and (coalesce((st ->> 'optE')::boolean, false) or public.chord_root(symbol) in ('C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B')
-         or (p_mode = 'name' and public.chord_root(symbol) in ('C♯', 'D♯', 'G♭', 'G♯', 'A♯'))),
+         or (p_mode in ('name', 'name2') and public.chord_root(symbol) in ('C♯', 'D♯', 'G♭', 'G♯', 'A♯')))
+    and (position('/' in symbol) = 0 or coalesce((st ->> 'slash')::boolean, false)),
     false);
 $$;
 

@@ -23,10 +23,11 @@ const here = () => location.origin + location.pathname;
 const fmtDate = d => new Date(d).toLocaleDateString(locale(), { year: "numeric", month: "long", day: "numeric" });
 
 /**
- * 틀린 문제 다시 풀기를 누르면 할 일. mode = "play"(랜덤 코드 연습) | "name"(코드 추론하기).
+ * 틀린 문제 다시 풀기를 누르면 할 일. mode = "play"(랜덤 코드 연습) | "name"(코드 추론하기 오른손만) | "name2"(코드 추론하기 양손, 2026-12-06).
  * 기본: 그 연습 페이지로 이동(?review=1). 연습 페이지는 자기 연습이면 바로 시작하도록 바꿔 끼움
  */
-export const hooks = { startReview: (mode = "play") => { location.href = `${pageUrl(mode === "name" ? ROUTES.nameTrainer : ROUTES.trainer)}?review=1`; } };
+const REVIEW_URL = { play: () => pageUrl(ROUTES.trainer) + "?review=1", name: () => pageUrl(ROUTES.nameTrainer) + "?mode=right&review=1", name2: () => pageUrl(ROUTES.nameTrainer) + "?mode=both&review=1" };
+export const hooks = { startReview: (mode = "play") => { location.href = (REVIEW_URL[mode] || REVIEW_URL.play)(); } };
 
 // 구글 공식 버튼 그리기 (지금 보이는 화면의 슬롯만 — 숨겨진 칸은 폭을 잴 수 없어서)
 function drawGoogle() {
@@ -132,11 +133,11 @@ function render() {
 async function countReview() {
   setReviewOpen(false);   // 사이드바를 열 때마다 목록은 접힌 채로
   $("reviewCount").textContent = "";
-  const [play, name] = await Promise.all([Account.reviewCount("play"), Account.reviewCount("name")]);
-  const n = play + name;
+  const [play, name, name2] = await Promise.all([Account.reviewCount("play"), Account.reviewCount("name"), Account.reviewCount("name2")]);
+  const n = play + name + name2;
   $("reviewCount").textContent = n || "";
   $("menuReview").disabled = !n;
-  for (const [mode, c] of [["play", play], ["name", name]]) {
+  for (const [mode, c] of [["play", play], ["name2", name2], ["name", name]]) {
     const b = $("reviewSub").querySelector(`[data-review="${mode}"]`);
     b.hidden = !c; b.querySelector(".badge").textContent = c || "";
   }

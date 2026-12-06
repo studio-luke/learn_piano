@@ -189,7 +189,8 @@ export const MARKUP = `
       <button class="menu-item" type="button" id="menuReview" aria-expanded="false" aria-controls="reviewSub"><span data-i18n="menuReview"></span><span class="badge" id="reviewCount"></span></button>
       <div class="side-sub" id="reviewSub" hidden>
         <button class="menu-item menu-sub" type="button" data-review="play"><span data-i18n="navTrainer"></span><span class="badge"></span></button>
-        <button class="menu-item menu-sub" type="button" data-review="name"><span data-i18n="navNameTrainer"></span><span class="badge"></span></button>
+        <button class="menu-item menu-sub" type="button" data-review="name2"><span><span data-i18n="navNameTrainer"></span> · <span data-i18n="nameTabBoth"></span></span><span class="badge"></span></button>
+        <button class="menu-item menu-sub" type="button" data-review="name"><span><span data-i18n="navNameTrainer"></span> · <span data-i18n="nameTabRight"></span></span><span class="badge"></span></button>
       </div>
     </nav>
     <!-- 계정 설정 묶음 (2026-11-07: 메뉴가 모두 나란히 있어 읽기 어려움 → 제목으로 나눔) -->

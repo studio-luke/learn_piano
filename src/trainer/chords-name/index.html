@@ -1,7 +1,8 @@
 <!doctype html>
 <!-- ===== 코드 추론하기 — 주소 /trainer/chords-name/ =====
      눌린 건반(과 3단계에서 붙일 오선지 악보)을 보고 코드 이름을 키패드로 입력하는 연습.
-     화면 구성: 머리글(공통) · 연습 카드(악보, 건반, 입력칸, 키패드, 버튼) · 출제 설정 · 바닥글(공통)
+     화면 구성: 머리글(공통) · 탭 [양손 | 오른손만] · 연습 카드(악보, 건반, 입력칸, 키패드, 버튼) · 출제 설정 · 바닥글(공통)
+     탭(2026-12-06)은 주소 ?mode=both · ?mode=right — 누르면 그 주소로 새로 열림 (assets/js/naming/tab.js)
      랜덤 코드 연습(trainer/chords/)의 화면을 바탕으로 해서 practice.css를 함께 쓰고, 이 페이지만의 모양은 naming.css.
      동작은 assets/js/pages/naming.js에서 시작해요. 규칙은 chordoven-spec.md "코드 추론하기". -->
 <html lang="ko">
@@ -27,6 +28,12 @@
 <body>
 <div class="app">
   <header class="top" id="siteHeader"></header>
+
+  <!-- 탭: 지금 탭은 aria-current (assets/js/pages/naming.js가 맞춤). 양손은 큰보표·청음 연습의 배치 규칙 (naming/both.js) -->
+  <nav class="name-tabs" aria-label="연습 방식" data-i18n-aria="nameTabsAria">
+    <a class="name-tab" id="tabBoth" href="?mode=both" data-i18n="nameTabBoth">양손</a>
+    <a class="name-tab" id="tabRight" href="?mode=right" data-i18n="nameTabRight">오른손만</a>
+  </nav>
 
   <main class="layout">
     <!-- 연습 카드 -->
@@ -104,14 +111,16 @@
           <div class="bases" id="bases"></div>
           <div><button class="white-btn" id="basesWhite" type="button" aria-pressed="false" data-i18n="whiteKeys">흰 건반</button><button class="linkbtn" id="basesAll" type="button" data-i18n="selectAll">모두 선택</button><button class="linkbtn" id="basesNone" type="button" data-i18n="selectNone">모두 해제</button></div>
         </div>
-        <label class="check"><input type="checkbox" id="optC"><span><span data-i18n="optC">세븐코드에 텐션 추가 허용</span><small data-i18n="optCsubName"></small></span></label>
+        <label class="check"><input type="checkbox" id="optC"><span><span data-i18n="optC">세븐코드에 텐션 추가 허용</span></span></label>
         <div class="sub" id="cBox" hidden>
           <div class="chips radios" role="radiogroup" aria-label="텐션 개수" data-i18n-aria="tensionCount">
             <label class="chip"><input type="radio" name="cMax" id="cMax1" value="1" checked><span data-i18n="max1">최대 1개</span></label>
             <label class="chip"><input type="radio" name="cMax" id="cMax2" value="2"><span data-i18n="max2">최대 2개</span></label>
           </div>
         </div>
-        <label class="check"><input type="checkbox" id="optInv"><span><span data-i18n="optInv">자리바꿈 허용</span><small data-i18n="optInvSub"></small></span></label>
+        <label class="check"><input type="checkbox" id="optInv"><span><span data-i18n="optInv">자리바꿈 허용</span><small id="optInvSub" data-i18n="optInvSub"></small></span></label>
+        <!-- 분수코드 허용: 양손 탭만 (naming/settings.js가 오른손만 탭에서 숨김) -->
+        <label class="check" id="slashLabel" hidden><input type="checkbox" id="optSlash"><span><span data-i18n="improvSlash">분수코드 허용</span><small data-i18n="improvSlashSub"></small></span></label>
       </div>
 
       <button class="more-toggle" id="advToggle" type="button" aria-expanded="false" aria-controls="advBox"><span data-i18n="hMore">더보기</span><span class="chev" aria-hidden="true">▾</span></button>

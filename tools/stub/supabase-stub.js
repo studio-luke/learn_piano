@@ -39,7 +39,7 @@
   window.__db = db; window.__calls = [];
   // 통계 탭이 어느 기록을 보는지 (schema.sql mode_in · chord_mode와 같게 — 2026-12-06): "all" 전부, "ear" 청음 단계 전부
   const modeIn = (M, m) => M === "all" || (m || "play") === M || (M === "ear" && /^ear_/.test(m || ""));
-  const chordMode = m => ["play", "name", "ear_chord1", "ear_chord2"].includes(m || "play");
+  const chordMode = m => ["play", "name", "name2", "ear_chord1", "ear_chord2"].includes(m || "play");
   const rpcs = {
     complete_signup({ p_full_name, p_nickname, p_lang, p_signup_source = null, p_signup_source_other = null }) { Object.assign(db.profiles[0], { full_name: p_full_name, nickname: p_nickname, preferred_lang: p_lang, age14_confirmed: true, terms_version: "2026-11-05", signup_source: p_signup_source, signup_source_other: p_signup_source_other }); return null; },
     record_attempt(a) {

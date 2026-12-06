@@ -1,6 +1,8 @@
 // ===== 코드 추론하기 — 출제 설정 =====
 // 오른쪽 "출제 설정" 카드의 상태(S)와 화면. 랜덤 코드 연습(practice/settings.js)과 모양은 같지만 고를 수 있는 옵션이 달라서
 // 따로 저장해요: 이 기기 localStorage chordoven.nameSettings.v1, 로그인했으면 계정 profiles.name_settings (2026-11-08).
+// 양손 탭(2026-12-06, naming/tab.js)은 또 따로: 이 기기 chordoven.nameBothSettings.v1, 계정은 같은 name_settings 안의 both
+//   (오른손만 탭의 값은 예전처럼 name_settings 바로 아래 — 열을 늘리지 않으려고)
 //
 // S의 항목
 //   types        코드 종류별 출제 여부 { maj: true, M7: false, … } (텐션 코드 종류 M9 M13 m9 m11 9 13은 없음)
@@ -8,6 +10,7 @@
 //   optC, cMax   옵션 C(세븐코드에 텐션) 켜짐, 텐션 최대 개수(1 또는 2)
 //   optInv       자리바꿈 허용
 //   optE         옵션 E(복잡한 표현이 포함된 코드 출제) — 자리바꿈을 켜면 쓰지 않음(비활성화, 값은 그대로 둠)
+//   slash        분수코드 허용 (양손 탭만)
 //   adv          [심화] 묶음 펼침
 //   labels       건반에 음이름 표시
 import { Engine } from "../core/engine.js";
@@ -16,8 +19,10 @@ import { Account } from "../account/account.js";
 import { t, applyI18n } from "../i18n/index.js";
 import { $, toast, chipHTML } from "../common/dom.js";
 import { store } from "../common/storage.js";
+import { BOTH } from "./tab.js";
+import { setKeypadMode } from "./keypad.js";
 
-const KEY = "nameSettings.v1";
+const KEY = BOTH ? "nameBothSettings.v1" : "nameSettings.v1";
 
 export const DEFAULTS = {
   // 처음 방문의 코드 종류: 랜덤 코드 연습의 기본값과 같음 (3화음·sus·7화음·6화음 전부 + add9, madd9)
@@ -28,7 +33,7 @@ export const DEFAULTS = {
     "6": true, m6: true,
     add9: true, madd9: true,
   },
-  optB: false, bases: Array(12).fill(false), optC: false, cMax: 1, optInv: false, optE: false,
+  optB: false, bases: Array(12).fill(false), optC: false, cMax: 1, optInv: false, optE: false, slash: false,
   adv: false, labels: false,
 };
 
@@ -41,8 +46,20 @@ export const HAD_SAVED = !!(saved && typeof saved === "object");
   if (HAD_SAVED) Object.assign(S, saved);
 }
 const saveLocal = () => store.setJSON(KEY, S);
-/** 저장: 이 기기 + (로그인했으면) 계정의 name_settings */
-export function save() { saveLocal(); Account.settingsChanged(S, "name_settings"); }
+/** 저장: 이 기기 + (로그인했으면) 계정의 name_settings (다른 탭의 값은 그대로 두고 이 탭 몫만 바꿈) */
+export function save() {
+  saveLocal();
+  const cur = (Account.profile && Account.profile.name_settings) || {};
+  const { both, ...right } = cur;
+  Account.settingsChanged(BOTH ? { ...right, both: { ...S } } : { ...S, ...(both ? { both } : {}) }, "name_settings");
+}
+/** 계정 name_settings 중 이 탭의 값 (없으면 null) */
+export function remoteSettings(ns) {
+  if (!ns) return null;
+  if (BOTH) return ns.both || null;
+  const { both, ...right } = ns;
+  return Object.keys(right).length ? right : null;
+}
 /** S의 내용을 통째로 바꿈 (기본값 + 계정의 값). 로그인 때 계정 설정을 받을 때 씀 */
 export function replaceSettings(remote) {
   for (const k of Object.keys(S)) delete S[k];
@@ -95,6 +112,7 @@ export function initSettings(changed) {
   $("cMax2").onchange = () => { S.cMax = 2; settingsChanged(); };
   $("optInv").onchange = e => { S.optInv = e.target.checked; settingsChanged(); };
   $("optE").onchange = e => { S.optE = e.target.checked; settingsChanged(); };
+  $("optSlash").onchange = e => { S.slash = e.target.checked; settingsChanged(); };
   $("advToggle").onclick = () => { S.adv = !S.adv; syncSettingsUI(); save(); };
   // 잠긴 설정을 누르면 왜 잠겼는지 알려줌
   $("sheetLock").onclick = () => { if (lockReason) toast(t(lockReason)); };
@@ -113,6 +131,8 @@ export function syncSettingsUI() {
   $("optC").checked = S.optC; $("cBox").hidden = !S.optC;
   $("cMax1").checked = S.cMax !== 2; $("cMax2").checked = S.cMax === 2;
   $("optInv").checked = S.optInv;
+  $("slashLabel").hidden = !BOTH; $("optSlash").checked = !!S.slash;
+  if (BOTH) setKeypadMode("full", { slash: !!S.slash });   // 분수코드 허용이면 키패드에 / 키
   // 자리바꿈을 켜면 옵션 E는 비활성화 + 이유 안내 (2026-11-08)
   $("optE").checked = S.optE; $("optE").disabled = S.optInv;
   $("optELabel").classList.toggle("off", S.optInv); $("optELocked").hidden = !S.optInv;

@@ -32,7 +32,7 @@ function lift(n) {
  * @param el     그릴 상자
  * @param upper  위 화음 음 [{ midi, l, a, oct, name }] — 비우면 오선·음자리표만
  * @param bass   베이스 음 (없으면 null)
- * @param cls    음표 색: "" | "good"(정답 — 초록)
+ * @param cls    음표 색: "" | "good"(정답 — 초록), 또는 음마다 정하는 함수 note → 글자 (코드 추론하기 양손 탭의 "bad" 주황, 2026-12-06)
  */
 export function drawGrand(el, upper = [], bass = null, cls = "", sig = null) {
   const sigN = sig ? sig.count : 0, DX = sigN ? sigN * SIG_W + 4 : 0, WW = W + DX;
@@ -51,13 +51,14 @@ export function drawGrand(el, upper = [], bass = null, cls = "", sig = null) {
       : `<text class="st-clef bass" x="${X0 + 3}" y="${y0 + 3 * SP + 2}">𝄢</text>`;
     return s;
   };
+  const clsOf = n => (typeof cls === "function" ? cls(n) : cls);
   const notesSvg = (notes, dy) => {
     if (!notes.length) return "";
     const { heads, accs, ledgers } = layout(notes);
     let s = `<g transform="translate(${DX},0)">`;
     for (const g of ledgers) s += `<line class="st-ledger" x1="${g.x1}" x2="${g.x2}" y1="${g.y + dy}" y2="${g.y + dy}"/>`;
-    for (const a of accs) s += `<path class="st-acc ${cls}" transform="translate(${a.x.toFixed(2)},${a.y + dy})" d="${a.a === "n" ? NATURAL_PATH : ACC_PATH[String(a.a)]}"/>`;
-    for (const h of heads) s += `<path class="st-head ${cls}" fill-rule="evenodd" d="${headPath(h.x, h.y + dy)}"/>`;
+    for (const a of accs) s += `<path class="st-acc ${clsOf(a.note)}" transform="translate(${a.x.toFixed(2)},${a.y + dy})" d="${a.a === "n" ? NATURAL_PATH : ACC_PATH[String(a.a)]}"/>`;
+    for (const h of heads) s += `<path class="st-head ${clsOf(h.note)}" fill-rule="evenodd" d="${headPath(h.x, h.y + dy)}"/>`;
     return s + `</g>`;
   };
   let svg = `<svg viewBox="0 ${VB_TOP} ${WW} ${H - VB_TOP}" aria-hidden="true">`;

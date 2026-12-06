@@ -2,7 +2,8 @@
 // 랜덤 코드 연습의 practice/quiz.js와 같은 규칙이에요 (4단계, 2026-11-08). 다른 점만:
 //   - 답은 건반이 아니라 코드 이름 (core/naming.js check). 빈 칸 제출은 시도로 치지 않고, 근음 소문자·괄호 밖 텐션 같은
 //     표기 오류는 오답
-//   - 기록은 연습 구분 "name"으로 (DB practice_log.mode), 힌트를 봤으면 hinted (정답은 정답, 시간도 평균에 포함)
+//   - 기록은 연습 구분 "name"(오른손만 탭) · "name2"(양손 탭, 2026-12-06)로 (DB practice_log.mode), 힌트를 봤으면 hinted (정답은 정답, 시간도 평균에 포함)
+//   - 양손 탭은 출제·채점이 naming/both.js (core/naming.js와 같은 모양의 문제), 악보는 큰보표(ear/grand.js), 건반에는 위 화음만
 //   - 틀린 문제 다시 풀기: 첫 번째는 처음과 같은 음 배치, 한 번 맞힌 뒤 두 번째는 같은 방식의 다른 배치 (core/naming.js fromSpec)
 //
 // 한 문제의 흐름:
@@ -19,6 +20,9 @@
 //   - 5분 무입력 → 오답·5분, 타이머 꺼짐
 //   - 결과 없이 사라진 문제(도중에 끄기, 연결 끊김, 페이지 닫기) → "중단"으로 세어 타이머 세션에 저장
 import { Naming } from "../core/naming.js";
+import { Both } from "./both.js";
+import { BOTH, MODE } from "./tab.js";
+import { drawGrand } from "../ear/grand.js";
 import { Account } from "../account/account.js";
 import { t } from "../i18n/index.js";
 import { $, toast, chordHTML, esc } from "../common/dom.js";
@@ -29,7 +33,7 @@ import { answerText, clearAnswer, setPadEnabled } from "./keypad.js";
 import { Sound } from "../practice/audio.js";
 import { timer, elapsed, startTiming, setTimer, TIME_MAX } from "../practice/timer.js";
 
-const MODE = "name";   // DB의 연습 구분 (supabase/schema.sql practice_log.mode)
+const N = BOTH ? Both : Naming;   // 이 탭의 출제·채점 (generate · check · specOf · fromSpec)
 
 /**
  * 지금 문제 상태
@@ -58,7 +62,7 @@ for (const ev of ["pointerdown", "keydown"]) document.addEventListener(ev, () =>
 // ---------- 결과 기록 ----------
 
 // answer: 첫 오답 때 입력한 글자(state.given — 2026-11-09, 선생님·학생이 어떻게 틀렸는지 보려고). 정답이면 보내지 않음
-const record = (q, first, ms = null) => Account.record(q, first, !!review, ms, { mode: MODE, hint: state.hinted, spec: Naming.specOf(q), answer: state.given });
+const record = (q, first, ms = null) => Account.record(q, first, !!review, ms, { mode: MODE, hint: state.hinted, spec: N.specOf(q), answer: state.given });
 
 // 첫 결과(정답/오답)가 나옴: 숫자에 더하고 기록.
 // given = 첫 오답 때 입력한 글자. 제출하지 않은 오답(정답 확인·넘김·5분 무입력)은 "" → 화면에 "제출 안 함"
@@ -100,7 +104,7 @@ export const inReview = () => !!review;
 
 /** 다시 풀기 시작. 다시 만들 수 있는 문제가 하나도 없으면 false */
 export function startReview(items) {
-  const queue = (items || []).filter(it => Naming.fromSpec(it.spec, true));   // 다시 만들 수 없는 문제는 건너뜀
+  const queue = (items || []).filter(it => N.fromSpec(it.spec, true));   // 다시 만들 수 없는 문제는 건너뜀
   if (!queue.length) return false;
   review = { queue, cur: null };
   newQuestion();
@@ -118,7 +122,7 @@ function nextReview() {
   const choices = review.queue.length > 1 ? review.queue.filter(it => it !== prev) : review.queue;
   review.cur = choices.length ? choices[Math.floor(Math.random() * choices.length)] : null;
   if (review.cur) review.queue.splice(review.queue.indexOf(review.cur), 1);
-  return review.cur && Naming.fromSpec(review.cur.spec, review.cur.hits === 0);
+  return review.cur && N.fromSpec(review.cur.spec, review.cur.hits === 0);
 }
 export function renderReview() {
   $("reviewBar").hidden = !review;
@@ -157,9 +161,15 @@ function stopCountdown() {
 // ---------- 화면 그리기 ----------
 
 export function draw() {
-  const notes = state.q ? state.q.notes : [];
-  drawKeys(notes, state.bad, S.labels, state.good);
-  drawStaff(notes, state.bad, state.good);   // 악보는 음이름 없이 (음이름 표시는 건반에만)
+  const q = state.q, notes = q ? q.notes : [];
+  if (!BOTH) {
+    drawKeys(notes, state.bad, S.labels, state.good);
+    drawStaff(notes, state.bad, state.good);   // 악보는 음이름 없이 (음이름 표시는 건반에만)
+    return;
+  }
+  // 양손: 건반은 위 화음만(F3~D6 — 베이스는 큰보표에만), 악보는 큰보표
+  drawKeys(q ? q.upper : [], state.bad, S.labels, state.good);
+  drawGrand($("staff"), q ? q.upper : [], q ? q.bass : null, n => (state.good ? "good" : state.bad.has(n.midi) ? "bad" : ""));
 }
 /** 악보 자리: 3·2·1, 또는 악보 + (문제를 낼 수 없으면) 안내 */
 export function renderPrompt() {
@@ -220,7 +230,7 @@ export function newQuestion() {
   settleTimed();                   // 남은 오답 기록 보내기
   let q = review && nextReview();
   if (review && !q) return stopReview(true);   // 다시 풀기를 다 끝냄
-  if (!q) q = Naming.generate(S, Math.random, state.q);   // 바로 앞 문제와 같은 근음은 피함
+  if (!q) q = N.generate(S, Math.random, state.q);   // 바로 앞 문제와 같은 근음은 피함
   Sound.stopAll();   // 다음 문제로 넘어가면 앞 문제의 소리를 모두 멈춤 (2026-11-09) — 새 문제 소리는 아래에서
   Object.assign(state, { q: q.error ? null : q, err: q.error || null, locked: false, attempted: false, skip: false, bad: new Set(), good: false, hinted: false, fb: null });
   clearAnswer();
@@ -248,7 +258,7 @@ const ERR_KEY = { lowerRoot: "errLowerRoot", noParen: "errNoParen", unknown: "er
 
 export function submit() {
   const q = state.q; if (!q || state.locked) return;
-  const r = Naming.check(answerText(), q);
+  const r = N.check(answerText(), q);
   if (r.error === "empty") return setFeedback("info", () => esc(t("errEmpty")));   // 빈 칸은 시도로 치지 않음
   if (!state.attempted) { state.attempted = true; finish(q, r.correct, answerText()); }
   // 처음엔 틀렸다가 맞힘: 타이머가 켜져 있으면 맞힐 때까지의 시간
@@ -274,6 +284,8 @@ export function submit() {
       if (r.missing.length) lines.push(`<span class="why">${esc(t("wrongExtra"))}: <b>${esc(r.missing.join(", "))}</b></span>`);
       if (r.noAlt) lines.push(`<span class="why">${esc(t("altNeed"))}</span>`);   // 7alt인데 ♭9·♯9·♭13이 없음
       if (r.bassWrong) lines.push(`<span class="why">${esc(t("wrongBass"))}</span>`);
+      if (r.slashMissing) lines.push(`<span class="why">${esc(t("earC2SlashMissing"))}</span>`);   // 양손: 분수코드인데 베이스를 안 씀
+      if (r.slashBass) lines.push(`<span class="why">${esc(t("earC2SlashBass"))}</span>`);         // 양손: 쓴 베이스가 다름
       return `<strong>${esc(t("notYet"))}</strong>${lines.join("")}`;
     });
   }

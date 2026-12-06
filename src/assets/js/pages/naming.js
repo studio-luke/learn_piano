@@ -1,5 +1,6 @@
 // ===== 코드 추론하기 (trainer/chords-name/index.html) — 시작점 =====
 // 각 부분을 만들고 서로 연결해요. 규칙은 core/naming.js, 문제 흐름·기록·다시 풀기는 naming/quiz.js.
+//   naming/tab.js       탭 [양손 | 오른손만] (주소 ?mode=both · right, 2026-12-06) — 양손 탭의 출제·채점은 naming/both.js
 //   naming/settings.js  출제 설정 카드     naming/keys.js   건반(문제 표시·눌린 음 듣기)     naming/keypad.js  코드 입력 키패드
 //   naming/staff.js     오선지 악보(SVG)    naming/quiz.js   문제 흐름·기록·다시 풀기
 //   practice/audio.js   피아노 소리, practice/timer.js 타이머 (둘 다 랜덤 코드 연습과 함께 씀)
@@ -10,7 +11,8 @@ import { hooks as authHooks, isOpen as authOpen } from "../account/auth-dialog.j
 import { t, onLangChange } from "../i18n/index.js";
 import { $, toast } from "../common/dom.js";
 import { store } from "../common/storage.js";
-import { S, save, HAD_SAVED, initSettings, syncSettingsUI, replaceSettings, DEFAULTS } from "../naming/settings.js";
+import { S, save, HAD_SAVED, initSettings, syncSettingsUI, replaceSettings, remoteSettings, DEFAULTS } from "../naming/settings.js";
+import { TAB, BOTH, MODE } from "../naming/tab.js";
 import { initKeys } from "../naming/keys.js";
 import { menuOpen } from "../naming/answer-menu.js";
 import { initKeypad, type, backspace, deleteForward, moveCaret, caretTo, caretAtEnd, selectAll, undo, redo, extendCaret } from "../naming/keypad.js";
@@ -28,6 +30,15 @@ import { ROUTES } from "../common/sitemap.js";
 Sound.preload();   // 피아노 녹음은 페이지를 열자마자 받기 시작 (소리로 푸는 건 첫 터치 뒤 — practice/audio.js)
 
 startPage({ title: "navNameTrainer", stats: true });
+
+// ---------- 탭 [양손 | 오른손만] (2026-12-06) ----------
+// 지금 탭 표시. 양손은 연습 카드에 .both(큰보표 크기 — naming.css), 자리바꿈 설명이 다르고, 베이스(C2~)용 피아노 녹음도 받음
+$(BOTH ? "tabBoth" : "tabRight").setAttribute("aria-current", "page");
+if (BOTH) {
+  document.querySelector(".desk.naming").classList.add("both");
+  $("optInvSub").dataset.i18n = "optInvSubBoth"; $("optInvSub").textContent = t("optInvSubBoth");
+  Sound.loadFull();
+}
 
 // ---------- 출제 설정·건반·입력·버튼 ----------
 initSettings(newQuestion);
@@ -114,25 +125,25 @@ Midi.on("pedal", on => Sound.pedal(on));
 Midi.on("state", () => { if (Midi.devices.length) Sound.loadFull(); });   // 88건반 녹음도 미리 받기
 Midi.autoConnect();
 
-// ---------- 타이머 (랜덤 코드 연습과 같은 규칙, 세션은 연습 구분 "name") ----------
-initTimer(timerHooks, { mode: "name", S, sessionSettings: review => timerSettings(S, review, { optInv: !!S.optInv }) });
+// ---------- 타이머 (랜덤 코드 연습과 같은 규칙, 세션은 연습 구분 "name" · 양손 탭 "name2") ----------
+initTimer(timerHooks, { mode: MODE, S, sessionSettings: review => timerSettings(S, review, { optInv: !!S.optInv, ...(BOTH ? { slash: !!S.slash } : {}) }) });
 
 // ---------- 언어가 바뀌면 JS로 그린 문구를 다시 ----------
 onLangChange(() => { syncSettingsUI(); renderPrompt(); renderFeedback(); renderHint(); renderReview(); renderTimer(); });
 
 // ---------- 회원 기능과 연결 ----------
-// 사이드바의 "틀린 문제 다시 풀기 → 코드 추론하기": 이 페이지에서는 바로 시작, 랜덤 코드 연습은 그 페이지로 이동
+// 사이드바의 "틀린 문제 다시 풀기 → 코드 추론하기": 지금 탭이면 바로 시작, 다른 탭·랜덤 코드 연습은 그 페이지로 이동
 async function beginReview() {
-  const items = await Account.reviewItems("name");
+  const items = await Account.reviewItems(MODE);
   if (!startReview(items)) toast(t("reviewNone"), 2000);
 }
 const goTrainerReview = authHooks.startReview;
-authHooks.startReview = mode => (mode === "name" ? beginReview() : goTrainerReview(mode));
+authHooks.startReview = mode => (mode === MODE ? beginReview() : goTrainerReview(mode));
 
 // 출제 설정 공유 링크(?preset=…): 관리자에게 [링크 만들기] 버튼, 링크로 들어오면 바꿀지 묻기 (common/share-settings.js)
 // [바꾸기] → 링크의 설정을 넣고(음이름 표시·타이머는 그대로) 이 기기와 계정(name_settings)에 저장, 새 문제
 const preset = initPresetLink({
-  spec: { route: ROUTES.nameTrainer, types: NAME_TYPES.map(x => x.id), flags: ["B", "C", "E", "I"] },
+  spec: { route: ROUTES.nameTrainer, query: "mode=" + TAB, types: NAME_TYPES.map(x => x.id), flags: BOTH ? ["B", "C", "E", "I", "S"] : ["B", "C", "E", "I"] },
   S,
   defaults: () => DEFAULTS,
   apply(p) {
@@ -141,21 +152,23 @@ const preset = initPresetLink({
     if (S.optE) S.adv = true;   // [심화] 옵션이 켜져 있으면 펼쳐서 보여 줌
     syncSettingsUI(); save(); newQuestion();
   },
-  // 덮어쓸 원래 설정: 이 기기에 저장된 설정, 또는 로그인했고 계정에 코드 추론하기 설정이 있음
-  hasPrior: () => HAD_SAVED || (Account.active() && !!Account.profile.name_settings),
+  // 덮어쓸 원래 설정: 이 기기에 저장된 설정, 또는 로그인했고 계정에 이 탭의 설정이 있음
+  hasPrior: () => HAD_SAVED || (Account.active() && !!remoteSettings(Account.profile.name_settings)),
 });
 
 // 다른 페이지에서 [다시 풀기]로 들어옴. 출제 설정 공유 링크와 함께 오면 다시 풀기는 시작하지 않음(다시 풀기 중에는 출제 설정이 잠겨서)
 let reviewFromUrl = !preset.pending && new URLSearchParams(location.search).get("review") === "1";
 Account.on("profile", async profile => {
   // 출제 설정: 링크로 방금 바꿨으면 그 설정을 계정에 올리고, 아니면 계정에 있으면 받아 오고(타이머는 끔), 첫 로그인이면 이 기기 설정을 계정에 올림
-  if (preset.consume()) Account.settingsChanged(S, "name_settings");
-  else if (profile.name_settings) { setTimer(false); replaceSettings(profile.name_settings); syncSettingsUI(); $("optLabels").checked = S.labels; newQuestion(); }
-  else Account.settingsChanged(S, "name_settings");
+  // (계정 name_settings 안의 이 탭 몫 — 양손은 both, naming/settings.js)
+  const remote = remoteSettings(profile.name_settings);
+  if (preset.consume()) save();
+  else if (remote) { setTimer(false); replaceSettings(remote); syncSettingsUI(); $("optLabels").checked = S.labels; newQuestion(); }
+  else save();
   // 머리글 숫자: 계정의 이 연습 누적 기록으로 (로그인·새로고침 때만, 그 뒤로는 화면에서 +1, DB에서도 +1)
-  const totals = await Account.loadTotals("name");
+  const totals = await Account.loadTotals(MODE);
   if (totals) { Object.assign(stats, totals); renderStats(); }
-  if (reviewFromUrl) { reviewFromUrl = false; history.replaceState(null, "", location.pathname); beginReview(); }
+  if (reviewFromUrl) { reviewFromUrl = false; history.replaceState(null, "", location.pathname + "?mode=" + TAB); beginReview(); }
 });
 Account.on("signedOut", () => {
   setTimer(false);

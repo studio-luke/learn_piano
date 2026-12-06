@@ -427,9 +427,12 @@ export default {
   answerAria: "코드 이름",
   backAria: "한 칸 지우기",
   parenNote: "텐션은 괄호 안에 써 주세요. 예: C7(♭9)",
-  optCsubName: "세븐코드에 ♭9 9 ♯9 11 ♯11 ♭13 13 텐션이 붙어 나와요.",
   optInv: "자리바꿈 허용",
   optInvSub: "근음이 맨 아래가 아닐 수 있고, 음의 순서가 섞여 나와요.",
+  optInvSubBoth: "음의 순서가 섞여서 나와요.",   // 양손 탭 (2026-12-06)
+  nameTabBoth: "양손",
+  nameTabRight: "오른손만",
+  nameTabsAria: "연습 방식",
   optEName: "복잡한 표현이 포함된 코드 출제",
   optEsubName: "E♯, C♭, A𝄫, F𝄪 등의 표현이 포함된 코드 출제",
   optELocked: "자리바꿈을 켜면 악보는 늘 쉬운 표현으로 나와요.",

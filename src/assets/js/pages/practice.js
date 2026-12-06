@@ -199,9 +199,9 @@ async function beginReview() {
   const items = await Account.reviewItems();
   if (items && items.length) startReview(items);
 }
-// 사이드바에서 고른 연습: 랜덤 코드 연습이면 여기서 바로 시작, 코드 추론하기는 그 페이지로 이동
+// 사이드바에서 고른 연습: 랜덤 코드 연습이면 여기서 바로 시작, 코드 추론하기(두 탭)는 그 페이지로 이동
 const goOtherReview = authHooks.startReview;
-authHooks.startReview = mode => (mode === "name" ? goOtherReview(mode) : beginReview());
+authHooks.startReview = mode => (mode === "play" ? beginReview() : goOtherReview(mode));
 
 // 출제 설정 공유 링크(?preset=…): 관리자에게 [링크 만들기] 버튼, 링크로 들어오면 바꿀지 묻기 (common/share-settings.js)
 // [바꾸기] → 링크의 설정을 넣고(소리·음이름·키보드·MIDI·타이머는 그대로) 이 기기와 계정에 저장, 새 문제

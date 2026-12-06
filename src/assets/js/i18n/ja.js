@@ -426,9 +426,12 @@ export default {
   answerAria: "コード名",
   backAria: "1つ消す",
   parenNote: "テンションはかっこの中に書いてください。例：C7(♭9)",
-  optCsubName: "セブンスコードに♭9 9 ♯9 11 ♯11 ♭13 13のテンションが付いて出ます。",
   optInv: "転回形を許可",
   optInvSub: "ルートが一番下とは限らず、音の順番も入れ替わって出ます。",
+  optInvSubBoth: "音の順番が入れ替わって出ます。",   // 양손 탭 (2026-12-06)
+  nameTabBoth: "両手",
+  nameTabRight: "右手のみ",
+  nameTabsAria: "練習のしかた",
   optEName: "複雑な表記を含むコードを出題",
   optEsubName: "E♯、C♭、A𝄫、F𝄪などの表記を含むコードを出題",
   optELocked: "転回形をオンにすると、楽譜は常にやさしい表記になります。",

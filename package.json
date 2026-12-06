@@ -8,7 +8,7 @@
     "dev": "node tools/serve.js",
     "dev:stub": "node tools/serve.js --stub",
     "build": "node tools/build.js",
-    "test": "node --test tests/engine.test.js tests/naming.test.js tests/ear.test.js tests/ear-chords.test.js tests/ear-diatonic.test.js tests/schema.test.js tests/account.test.js tests/build.test.js tests/preset.test.js tests/db.test.js tests/comments.test.js",
+    "test": "node --test tests/engine.test.js tests/naming.test.js tests/naming-both.test.js tests/ear.test.js tests/ear-chords.test.js tests/ear-diatonic.test.js tests/schema.test.js tests/account.test.js tests/build.test.js tests/preset.test.js tests/db.test.js tests/comments.test.js",
     "test:improv": "node --test tests/improv.test.js",
     "test:all": "node --test tests/*.test.js",
     "audit": "node tools/build.js && node tests/audit/run.js"

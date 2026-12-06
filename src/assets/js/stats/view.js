@@ -161,7 +161,7 @@ export function answerHTML(r) {
   if (r.answer == null) return r.first === false || r.first === undefined ? `<span class="st-dim" title="${esc(t("answerOld"))}">–</span>` : "";
   if (r.answer === "") return `<span class="st-dim">${esc(t("notSubmitted"))}</span>`;
   // 코드 추론하기는 입력한 글자 그대로, 청음은 쉼표·음 길이만 언어별 글자로 (멜로디·진행은 "맞힌 칸/전체 · #자리 정답→입력" — ear/record.js)
-  if (r.mode === "name") return `<span class="st-answer">${esc(r.answer)}</span>`;
+  if (isName(r.mode)) return `<span class="st-answer">${esc(r.answer)}</span>`;
   if (isEar(r.mode)) return `<span class="st-answer">${esc(earText(r.answer))}</span>`;
   return `<span class="st-answer">${esc(r.answer.split(",").map(m => KEY_NAMES[+m % 12]).join(" "))}</span>`;
 }
@@ -286,7 +286,11 @@ function levelHTML(data, mode, pre) {
 // 마이페이지·학생 목록·학생 기록이 함께 써요. 고른 탭은 주소 ?mode=play / ?mode=name에 남겨서 새로고침·뒤로 가기·링크 공유 때 그대로.
 // 메뉴로 들어오면(주소에 mode가 없으면) 전체 통계부터. "play"·"name"은 DB practice_log.mode와 같은 값, "all"은 둘을 합친 것
 // 청음 연습 탭 (2026-12-06): "ear" = 모든 단계 합산, 탭 아래 단계 버튼으로 "ear_note1" … "ear_chord4"(DB mode와 같은 값)
-export const MODES = ["all", "play", "name", "ear"];
+// 코드 추론하기 탭 (2026-12-06): 탭 아래 [양손 "name2" | 오른손만 "name"] 버튼 — 합산은 없음, 탭을 누르면 양손부터(페이지 기본 탭과 같게)
+export const MODES = ["all", "play", "name2", "ear"];
+/** 코드 추론하기의 기록인지 ("name" 오른손만 · "name2" 양손) */
+export const isName = m => m === "name" || m === "name2";
+const handName = m => t(m === "name2" ? "nameTabBoth" : "nameTabRight");
 export const EAR_LEVELS = ["note1", "note2", "note3", "chord1", "chord2", "chord3", "chord4"];
 const CHORD_EAR = ["ear_chord1", "ear_chord2"];   // 코드 이름을 남기는 청음 단계 (DB chord_mode와 같게)
 /** 청음 연습의 탭·기록인지 ("ear" 또는 "ear_<단계>") */
@@ -298,13 +302,13 @@ const earLevelName = lv => {
   return `${t(track === "note" ? "earTrackNote" : "earTrackChord")} ${CIRCLED[n]} ${t((track === "note" ? "earN" : "earC") + n)}`;
 };
 /** 연습 이름 (탭 글자·틀린 문제 묶음 제목) */
-export const modeName = m => t(m === "all" ? "statsAll" : m === "name" ? "navNameTrainer" : isEar(m) ? "navEar" : "navTrainer");
+export const modeName = m => (isName(m) ? `${t("navNameTrainer")} · ${handName(m)}` : t(m === "all" ? "statsAll" : isEar(m) ? "navEar" : "navTrainer"));
 /** "연습 종류" 열의 짧은 이름 (전체 탭의 최근 문제·오답 목록) */
-export const modeTag = m => (isEar(m) ? `${t("tagEar")} · ${earLevelName(m.slice(4))}` : t(m === "name" ? "tagName" : "tagPlay"));
+export const modeTag = m => (isEar(m) ? `${t("tagEar")} · ${earLevelName(m.slice(4))}` : isName(m) ? `${t("tagName")} · ${handName(m)}` : t("tagPlay"));
 /** 주소의 ?mode → 지금 고른 연습 */
 export const currentMode = () => {
   const m = new URLSearchParams(location.search).get("mode");
-  return ["play", "name", "ear", ...EAR_LEVELS.map(l => "ear_" + l)].includes(m) ? m : "all";
+  return ["play", "name", "name2", "ear", ...EAR_LEVELS.map(l => "ear_" + l)].includes(m) ? m : "all";
 };
 // 청음 단음 ①의 도수 표 (DB quality = 으뜸음에서 반음 몇 개, ear/note.js recBegin) — 장조 기준 이름
 const DEGREES = ["1", "♭2", "2", "♭3", "3", "4", "♯4", "5", "♭6", "6", "♭7", "7"];
@@ -321,9 +325,10 @@ export function setModeInUrl(mode) {
 /** 탭 버튼 줄 (청음 탭이면 그 아래 단계 버튼 줄 — 같은 data-mode라 modeClicked가 함께 받음) */
 export function modeTabsHTML(mode) {
   const tabs = `<div class="st-modes" role="tablist" aria-label="${esc(t("modeTabsAria"))}">${MODES.map(m =>
-    `<button type="button" role="tab" class="st-mode" data-mode="${m}" aria-selected="${m === mode || (m === "ear" && isEar(mode))}">${esc(modeName(m))}</button>`).join("")}</div>`;
-  if (!isEar(mode)) return tabs;
+    `<button type="button" role="tab" class="st-mode" data-mode="${m}" aria-selected="${m === mode || (m === "ear" && isEar(mode)) || (m === "name2" && isName(mode))}">${esc(m === "name2" ? t("navNameTrainer") : modeName(m))}</button>`).join("")}</div>`;
   const lv = (m, label) => `<button type="button" class="chip-btn" data-mode="${m}" aria-pressed="${m === mode}">${esc(label)}</button>`;
+  if (isName(mode)) return `${tabs}<div class="st-levels" role="group" aria-label="${esc(t("nameTabsAria"))}">${lv("name2", handName("name2"))}${lv("name", handName("name"))}</div>`;
+  if (!isEar(mode)) return tabs;
   return `${tabs}<div class="st-levels" role="group" aria-label="${esc(t("earLevelsAria"))}">${lv("ear", t("earAllLevels"))}${EAR_LEVELS.map(l => lv("ear_" + l, earLevelName(l))).join("")}</div>`;
 }
 /** 탭·단계 버튼을 눌렀으면 그 연습("all" | "play" | "name" | "ear" | "ear_<단계>"), 아니면 null */
@@ -342,7 +347,7 @@ export function reviewHTML(data, withButton, mode) {
   let inner;
   if (!rv.length) inner = `<p class="st-empty">${esc(t("reviewEmpty"))}</p>`;
   else if (mode === "all") {
-    inner = `<p class="note">${esc(t("reviewNote"))}</p>` + ["play", "name"].map(m => {
+    inner = `<p class="note">${esc(t("reviewNote"))}</p>` + ["play", "name2", "name"].map(m => {
       const list = rv.filter(r => (r.mode || "play") === m);
       if (!list.length) return "";
       return `<div class="st-review-group"><div class="st-head"><h4>${esc(modeName(m))} <span class="st-count">${list.length}</span></h4>${withButton ? button(m) : ""}</div><div class="st-chips">${chips(list)}</div></div>`;

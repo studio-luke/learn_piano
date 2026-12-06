@@ -88,7 +88,7 @@ let roman = false;   // 도수 입력을 받는지 (소문자 i·v를 대문자�
 /**
  * 키패드 줄 그리기 — mode "full" | "noRoot"(코드 ①) | "roman"(코드 ②) | "romanExt"(코드 ②, 화성 범위를 넓혔을 때) | "name"(코드 ④ 조성 없이)
  * @param tens   코드 ②에서 텐션 허용을 켰는지 (11 · 13 키)
- * @param slash  코드 ②에서 분수코드를 켰는지 (/ 키)
+ * @param slash  코드 ②에서 분수코드를 켰는지 (/ 키) — "full"이면 코드 추론하기 양손 탭의 분수코드 허용 (괄호 줄 끝에, 2026-12-06)
  * @param related  코드 ③인지 (Related 키)
  */
 export function setKeypadMode(mode, { tens = false, slash = false, related = false } = {}) {
@@ -97,7 +97,7 @@ export function setKeypadMode(mode, { tens = false, slash = false, related = fal
   pad.classList.toggle("no-root", mode === "noRoot");
   pad.classList.toggle("roman", roman);
   pad.classList.toggle("ext", mode === "romanExt");
-  pad.innerHTML = (mode === "noRoot" ? ROWS_NO_ROOT : roman ? romanRows(mode === "romanExt", tens, slash, related) : mode === "name" ? nameRows(tens, slash) : ROWS).map((row, i) =>
+  pad.innerHTML = (mode === "noRoot" ? ROWS_NO_ROOT : roman ? romanRows(mode === "romanExt", tens, slash, related) : mode === "name" ? nameRows(tens, slash) : slash ? [...ROWS.slice(0, 3), [...ROWS[3], "/"]] : ROWS).map((row, i) =>
     `<div class="pad-row r${i}">${row.map(k => `<button class="pad-key${KEY_LABEL[k] ? " roman" : ""}" type="button" data-k="${k}"${k === "Related" ? ` aria-label="Related"` : ""}>${keyText(k)}</button>`).join("")}</div>`).join("");
   setPadEnabled(enabled);
 }
