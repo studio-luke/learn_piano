@@ -10,3 +10,6 @@ CLAUDE.md
 chordoven-spec.md
 docs/
 .DS_Store
+
+# Claude Code 워킹트리 (저장소 안 폴더에 만들어짐 — 브랜치마다 따로 커밋)
+.claude/worktrees/
