@@ -229,10 +229,14 @@ test("db: ear training levels (ear_note1 … ear_chord4) — records, 청음 tab
   // 청음 전체 탭: 청음 단계만 합산, 표는 코드 이름이 남는 단계(코드 ①)만
   r = await as(S1, "select public.practice_summary($1, '7d', current_date, null, null, 'ear') s", [S1]); let s = r.rows[0].s;
   ok(s.totals.total === 4 && s.totals.first === 1 && s.byDay[0].n === 4, "청음 탭 합계 " + JSON.stringify(s.totals));
-  ok(JSON.stringify(s.byQuality.map(x => x.q)) === '["dom7"]' && JSON.stringify(s.byRoot.map(x => x.r)) === '["G"]', "청음 탭 표는 코드만 " + JSON.stringify([s.byQuality, s.byRoot]));
+  // 청음 전체 탭: 줄마다 단계(m) — 화면이 단계별로 나눠 그림, 베이스 표는 코드 단계만, 최근 문제는 단계마다
+  const qm = s.byQuality.map(x => x.m + ":" + x.q).sort().join(" ");
+  ok(qm === "ear_chord1:dom7 ear_note1:3 ear_note1:4 ear_note3:dia" && JSON.stringify(s.byRoot.map(x => x.m + ":" + x.r)) === '["ear_chord1:G"]', "청음 탭 단계별 줄 " + JSON.stringify([s.byQuality, s.byRoot]));
+  ok(s.recent.length === 4 && s.recent[0].mode === "ear_note3" && s.recent[0].answer === "3/40 · D4", "청음 탭 최근 문제 " + JSON.stringify(s.recent));
   // 단음 ① 탭: 도수(quality) 표, 베이스 표는 없음
   r = await as(S1, "select public.practice_summary($1, '7d', current_date, null, null, 'ear_note1') s", [S1]); s = r.rows[0].s;
   ok(s.totals.total === 2 && JSON.stringify(s.byQuality.map(x => x.q).sort()) === '["3","4"]' && s.byRoot.length === 0, "단음 ① " + JSON.stringify(s));
+  ok(s.byQuality.every(x => x.m === null) && s.recent.length === 2, "단계 탭은 m 없음, 최근 문제는 그 단계만");
   // 전체 탭: 모든 연습 합계, 코드 표에는 단음 기록이 섞이지 않음
   r = await as(S1, "select public.practice_summary($1, '7d', current_date, null, null, 'all') s", [S1]); s = r.rows[0].s;
   ok(s.totals.total === 5 && !s.byQuality.some(x => /^\d+$|dia/.test(x.q)) && JSON.stringify(s.byRoot.map(x => x.r).sort()) === '["C","G"]', "전체 탭 " + JSON.stringify([s.totals, s.byQuality, s.byRoot]));
@@ -241,6 +245,12 @@ test("db: ear training levels (ear_note1 … ear_chord4) — records, 청음 tab
   r = await as(A, "select public.student_overview($1, current_date, 'ear') s", [S1]);
   ok(r.rows[0].s.recent.length === 4 && r.rows[0].s.byRoot.length === 1, "선생님 화면 청음 탭");
   r = await as(A, "select total from public.student_list('ear')"); ok(r.rows.find(x => x.total === 4), "학생 목록 청음 합계");
+  for (let i = 0; i < 22; i++) await rec("ear_note2", "dia", "C:C4 D4", i % 2 === 0, "1/2 · E4");
+  r = await as(S1, "select public.practice_summary($1, '7d', current_date, null, null, 'ear') s", [S1]);
+  ok(r.rows[0].s.recent.filter(x => x.mode === "ear_note2").length === 20, "최근 문제는 단계마다 20개까지");
+  // 청음 단계 탭의 오답 카드: 조건 없이 그 단계의 오답 전체
+  r = await as(S1, "select public.wrong_answers($1, 'custom', current_date, current_date - 30, current_date, 'ear_note2') s", [S1]);
+  ok(r.rows[0].s.total === 11 && r.rows[0].s.items[0].answer === "1/2 · E4", "단계 전체 오답 " + JSON.stringify(r.rows[0].s.total));
   e = null; try { await as(S1, "select public.practice_summary($1, '7d', current_date, null, null, 'nope')", [S1]); } catch (x) { e = x; } ok(e, "없는 탭은 거절");
 });
 

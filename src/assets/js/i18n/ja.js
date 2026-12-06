@@ -248,6 +248,7 @@ export default {
   habitJoined: "登録日",
   habitWeek: "最近7日",
   recentH: "最近解いた問題",
+  recentEarH: "最近解いた問題（直近20問）",
   colDate: "日付",
   colChord: "コード",
   colKind: "種類",

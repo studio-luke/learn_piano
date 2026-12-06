@@ -845,22 +845,27 @@ begin
     'time', (select jsonb_build_object('ms', round(avg(duration_ms) filter (where not review)), 't', count(duration_ms) filter (where not review))
       from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode)),
     -- per row: n questions, ok right first try, ms average time, t questions with a time
-    'byQuality', coalesce((select jsonb_agg(jsonb_build_object('q', quality, 'n', n, 'ok', ok, 'ms', ms, 't', tc)) from (
-      select quality, count(*) as n, count(*) filter (where first_try) as ok, round(avg(duration_ms) filter (where not review)) as ms, count(duration_ms) filter (where not review) as tc
-      from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode) and (p_mode not in ('all', 'ear') or public.chord_mode(mode))
-        and day between since and until group by quality) x), '[]'::jsonb),
-    'byRoot', coalesce((select jsonb_agg(jsonb_build_object('r', r, 'n', n, 'ok', ok, 'ms', ms, 't', tc)) from (
-      select public.chord_root(symbol) as r, count(*) as n, count(*) filter (where first_try) as ok, round(avg(duration_ms) filter (where not review)) as ms, count(duration_ms) filter (where not review) as tc
-      from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode) and public.chord_mode(mode) and day between since and until group by 1) x), '[]'::jsonb),
+    -- 'm' (청음 전체 단계 탭 'ear'만, 2026-12-06): 그 줄의 단계(mode) — 화면이 단계마다 따로 표를 그림. 다른 탭은 null(묶지 않음)
+    'byQuality', coalesce((select jsonb_agg(jsonb_build_object('q', quality, 'm', m, 'n', n, 'ok', ok, 'ms', ms, 't', tc)) from (
+      select quality, case when p_mode = 'ear' then mode end as m, count(*) as n, count(*) filter (where first_try) as ok, round(avg(duration_ms) filter (where not review)) as ms, count(duration_ms) filter (where not review) as tc
+      from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode) and (p_mode <> 'all' or public.chord_mode(mode))
+        and day between since and until group by 1, 2) x), '[]'::jsonb),
+    'byRoot', coalesce((select jsonb_agg(jsonb_build_object('r', r, 'm', m, 'n', n, 'ok', ok, 'ms', ms, 't', tc)) from (
+      select public.chord_root(symbol) as r, case when p_mode = 'ear' then mode end as m, count(*) as n, count(*) filter (where first_try) as ok, round(avg(duration_ms) filter (where not review)) as ms, count(duration_ms) filter (where not review) as tc
+      from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode) and public.chord_mode(mode) and day between since and until group by 1, 2) x), '[]'::jsonb),
     -- per chord type and tension (M7's 9 apart from m7's 9); src/stats.js folds M9 / 13 … into their seventh chord
-    'byTension', coalesce((select jsonb_agg(jsonb_build_object('q', quality, 'x', x, 'n', n, 'ok', ok, 'ms', ms, 't', tc)) from (
-      select quality, x, count(*) as n, count(*) filter (where first_try) as ok, round(avg(duration_ms) filter (where not review)) as ms, count(duration_ms) filter (where not review) as tc
+    'byTension', coalesce((select jsonb_agg(jsonb_build_object('q', quality, 'x', x, 'm', m, 'n', n, 'ok', ok, 'ms', ms, 't', tc)) from (
+      select quality, x, case when p_mode = 'ear' then mode end as m, count(*) as n, count(*) filter (where first_try) as ok, round(avg(duration_ms) filter (where not review)) as ms, count(duration_ms) filter (where not review) as tc
       from public.practice_log, unnest(public.chord_tensions(quality, symbol)) as x
-      where user_id = p_user and public.mode_in(p_mode, mode) and public.chord_mode(mode) and day between since and until group by quality, x) x), '[]'::jsonb),
+      where user_id = p_user and public.mode_in(p_mode, mode) and public.chord_mode(mode) and day between since and until group by 1, 2, 3) x), '[]'::jsonb),
     'byDay', coalesce((select jsonb_agg(jsonb_build_object('d', d, 'n', n, 'ok', ok) order by d) from (
       select case when monthly then date_trunc('month', day)::date else day end as d,
         count(*) as n, count(*) filter (where first_try) as ok
       from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode) and day between since and until group by 1) y), '[]'::jsonb),
+    -- 최근 푼 문제 (청음 탭만, 2026-12-06): 고른 기간 안에서 단계마다 최근 20개 — 표가 없는 단계(멜로디·진행)에서 문제·입력한 답을 보여 줌
+    'recent', case when p_mode like 'ear%' then coalesce((select jsonb_agg(jsonb_build_object('d', day, 'symbol', symbol, 'q', quality, 'first', first_try, 'mode', mode, 'answer', answer) order by id desc) from (
+      select id, day, symbol, quality, first_try, mode, answer, row_number() over (partition by mode order by id desc) as k
+      from public.practice_log where user_id = p_user and public.mode_in(p_mode, mode) and day between since and until) r where k <= 20), '[]'::jsonb) else '[]'::jsonb end,
     -- mode: which practice the wrong question belongs to (the 전체 통계 tab lists the two practices apart)
     'review', coalesce((select jsonb_agg(jsonb_build_object('symbol', symbol, 'q', quality, 'hits', hits, 'mode', mode) order by added_at)
       from public.review_queue where user_id = p_user and public.mode_in(p_mode, mode)), '[]'::jsonb)

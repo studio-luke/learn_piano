@@ -25,11 +25,20 @@ export function tensionName(r) {
 export const card = (label, value, sub = "") =>
   `<div class="st-stat"><span>${esc(label)}</span><b>${value}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div>`;
 
-/** 전체 기간 숫자 카드들: 연습한 코드, 정답, 오답, 정답률, 최고 연속, 문제당 평균 시간 */
-export function totalsHTML(data) {
+/**
+ * 전체 기간 숫자 카드들: 연습한 코드, 정답, 오답, 정답률, 최고 연속, 문제당 평균 시간.
+ * 청음 단계 탭(mode "ear_<단계>")은 오답 숫자가 버튼 — 누르면 그 단계의 전체 기간 오답 목록 (2026-12-06, wrongClicked "all")
+ */
+export function totalsHTML(data, mode) {
   const tot = data.totals || { total: 0, first: 0, streak: 0, best: 0 };
   const tm = data.time || { ms: null, t: 0 };
-  return `${card(t("sTotal"), tot.total)}${card(t("sCorrect"), tot.first)}${card(t("sWrong"), tot.total - tot.first)}
+  const wrong = tot.total - tot.first;
+  let wrongV = wrong;
+  if (wrong && /^ear_/.test(mode || "")) {
+    shown.all = { rows: [{ mode }], name: () => earLevelName(mode.slice(4)), firstDay: data.firstDay };
+    wrongV = `<button type="button" class="st-wrong-btn" data-wrong="all:0" title="${esc(t("wrongListTip"))}">${wrong}</button>`;
+  }
+  return `${card(t("sTotal"), tot.total)}${card(t("sCorrect"), tot.first)}${card(t("sWrong"), wrongV)}
     ${card(t("sRate"), pct(tot.first, tot.total) + "%")}${card(t("sBest"), tot.best, t("sStreak", { n: tot.streak }))}
     ${card(t("sAvgTime"), tm.t ? esc(sec(tm.ms)) : "–", t("sTimed", { n: tm.t || 0 }))}`;
 }
@@ -156,15 +165,35 @@ export function answerHTML(r) {
   return `<span class="st-answer">${esc(r.answer.split(",").map(m => KEY_NAMES[+m % 12]).join(" "))}</span>`;
 }
 
-/** 오답 숫자를 눌렀으면 { title(줄 이름), filter(DB 조건) }, 아니면 null */
+/**
+ * 오답 숫자를 눌렀으면 { title(줄 이름), filter(DB 조건), mode?(청음 전체 탭에서 누른 단계), range?·custom?·sub?(기간이 표와 다를 때) }, 아니면 null.
+ * 표 id: "type" | "root" | "tension", 청음 전체 탭은 앞에 단계("ear_chord1.type"), "all" = 청음 단계 탭의 오답 카드(전체 기간)
+ */
 export function wrongClicked(e) {
   const b = e.target.closest("[data-wrong]");
   if (!b) return null;
   const [id, i] = b.dataset.wrong.split(":");
   const tb = shown[id], r = tb && tb.rows[+i];
   if (!r) return null;
-  const filter = id === "type" ? { quals: [r.q] } : id === "root" ? { root: r.pc } : { quals: r.qs, tension: r.x };
-  return { title: tb.name(r), filter };
+  if (id === "all") return { title: tb.name(r), filter: {}, mode: r.mode, range: "custom", custom: { from: tb.firstDay || localDay(), to: localDay() }, sub: t("sAllTime") };
+  const [lv, kind] = id.includes(".") ? id.split(".") : [null, id];
+  const filter = kind === "type" ? { quals: [r.q] } : kind === "root" ? { root: r.pc } : { quals: r.qs, tension: r.x };
+  return { title: tb.name(r), filter, ...(lv ? { mode: lv } : {}) };
+}
+
+/** 문제 칸: 코드 이름, 청음 멜로디·진행은 "조 | 음·코드들"(symbol "D:F♯4 G4", 조성 없이 "-:…", 쉼표 r — ear/note.js recSym) */
+export function questionHTML(r) {
+  const m = isEar(r.mode) && /^([^:]*):(.*)$/.exec(r.symbol || "");
+  if (!m) return chordHTML(r.symbol);
+  return `${m[1] !== "-" ? `<span class="st-tag">${esc(m[1])}</span> ` : ""}${esc(m[2].replace(/(^| )r(?= |$)/g, "$1–"))}`;
+}
+
+/** 최근 푼 문제 (청음의 표 없는 단계 — 멜로디·진행, 2026-12-06): 고른 기간 안에서 최근 20개, 날짜 | 문제 | 결과 | 입력한 답 */
+function recentHTML(rows) {
+  if (!rows.length) return "";
+  return `<div class="st-part"><h4>${esc(t("recentEarH"))}</h4><div class="st-scroll"><table class="st-table"><thead><tr><th class="num">${esc(t("colDate"))}</th><th>${esc(t("colQuestion"))}</th><th>${esc(t("colResult"))}</th><th>${esc(t("colAnswer"))}</th></tr></thead>
+    <tbody>${rows.map(r => `<tr><td class="num st-dim">${esc(dateText(r.d, { month: "numeric", day: "numeric" }))}</td><td class="st-type">${questionHTML(r)}</td>
+      <td><span class="st-res ${r.first ? "ok" : "no"}">${esc(t(r.first ? "sCorrect" : "sWrong"))}</span></td><td>${answerHTML(r)}</td></tr>`).join("")}</tbody></table></div></div>`;
 }
 
 /**
@@ -199,7 +228,7 @@ export async function wrongDialog(w, sub, mode, load) {
   const all = mode === "all";
   const rows = items.map(r => `<tr><td class="num st-dim">${esc(dateText(r.d, { month: "numeric", day: "numeric" }))}</td>
     ${all ? `<td class="st-dim st-nowrap">${esc(modeTag(r.mode))}</td>` : ""}
-    <td class="st-type">${chordHTML(r.symbol)}${r.review ? ` <span class="st-tag">${esc(t("reviewTag"))}</span>` : ""}${r.hint ? ` <span class="st-tag">${esc(t("hintBtn"))}</span>` : ""}</td>
+    <td class="st-type">${questionHTML(r)}${r.review ? ` <span class="st-tag">${esc(t("reviewTag"))}</span>` : ""}${r.hint ? ` <span class="st-tag">${esc(t("hintBtn"))}</span>` : ""}</td>
     <td>${answerHTML({ ...r, first: false })}</td></tr>`).join("");
   body.innerHTML = `${total > items.length ? `<p class="note">${esc(t("wrongListMore", { n: items.length, total }))}</p>` : ""}
     <div class="st-scroll"><table class="st-table"><thead><tr><th class="num">${esc(t("colDate"))}</th>${all ? `<th>${esc(t("colMode"))}</th>` : ""}<th>${esc(t("colQuestion"))}</th><th>${esc(t("colAnswer"))}</th></tr></thead>
@@ -212,16 +241,30 @@ export const helpHTML = (labelKey, textKey) =>
 
 /**
  * 기간별 표 (선택한 기간). 코드 이름이 남는 연습(랜덤 코드·코드 추론·청음 코드 ①②, 전체)은 코드 종류(텐션 제외)·베이스·텐션,
- * 청음 단음 ①은 도수 표 하나, 그 밖의 청음 단계(멜로디·진행)와 청음 전체는 표 없음 (2026-12-06)
+ * 청음 단음 ①은 도수 표 하나, 그 밖의 청음 단계(멜로디·진행)는 최근 푼 문제 목록 (2026-12-06).
+ * 청음 전체 탭("ear")은 단계마다 제목 아래 그 단계의 표·목록을 차례로 (DB가 줄마다 단계 m을 붙여 줌)
  */
 export function tablesHTML(data, mode) {
-  if (mode === "ear_note1") return `<div class="st-part"><h4>${esc(t("byDegreeH"))}</h4>${tableHTML("type", t("colDegree"), degreeRows(data.byQuality), r => degreeName(r.q))}</div>`;
-  if (isEar(mode) && !CHORD_EAR.includes(mode)) return "";
+  if (mode !== "ear") return levelHTML(data, mode, "");
+  const of = (rows, m) => (rows || []).filter(r => r.m === m);
+  return EAR_LEVELS.map(l => {
+    const m = "ear_" + l;
+    const inner = levelHTML({ byQuality: of(data.byQuality, m), byRoot: of(data.byRoot, m), byTension: of(data.byTension, m), recent: data.recent }, m, m + ".");
+    return inner ? `<div class="st-level"><h4 class="st-level-h">${esc(earLevelName(l))}</h4>${inner}</div>` : "";
+  }).join("");
+}
+// 한 연습(단계)의 표들. pre = 표 id 앞에 붙일 단계 (청음 전체 탭에서 같은 표가 단계마다 있어서)
+function levelHTML(data, mode, pre) {
+  if (mode === "ear_note1") {
+    const table = tableHTML(pre + "type", t("colDegree"), degreeRows(data.byQuality), r => degreeName(r.q));
+    return table && `<div class="st-part"><h4>${esc(t("byDegreeH"))}</h4>${table}</div>`;
+  }
+  if (isEar(mode) && !CHORD_EAR.includes(mode)) return recentHTML((data.recent || []).filter(r => r.mode === mode));
   const parts = [
-    ["byTypeH", tableHTML("type", t("colType"), qualityRows(data.byQuality, Engine.TYPES), r => typeName(r.q)), `<small>${esc(t("byTypeNote"))}</small>`],
-    ["byRootH", tableHTML("root", t("colRoot"), rootRows(data.byRoot), r => rootName(r.pc)), ""],
+    ["byTypeH", tableHTML(pre + "type", t("colType"), qualityRows(data.byQuality, Engine.TYPES), r => typeName(r.q)), `<small>${esc(t("byTypeNote"))}</small>`],
+    ["byRootH", tableHTML(pre + "root", t("colRoot"), rootRows(data.byRoot), r => rootName(r.pc)), ""],
     // 텐션을 어떻게 세는지는 ? 버튼 설명으로
-    ["byTensionH", tableHTML("tension", t("colTension"), tensionRows(data.byTension, Engine.TYPES), tensionName), helpHTML("tensionHelpLabel", "byTensionNote")],
+    ["byTensionH", tableHTML(pre + "tension", t("colTension"), tensionRows(data.byTension, Engine.TYPES), tensionName), helpHTML("tensionHelpLabel", "byTensionNote")],
   ].filter(p => p[1]);
   return parts.map(([h, table, extra]) => `<div class="st-part"><h4>${esc(t(h))} ${extra}</h4>${table}</div>`).join("");
 }

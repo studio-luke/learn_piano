@@ -43,7 +43,7 @@ function render() {
   if (failed) { body.innerHTML = `<p class="st-empty">${esc(t("errLoad"))}</p>`; return; }
   if (!data) { body.innerHTML = `<p class="st-empty">${esc(t("loading"))}</p>`; return; }
   body.innerHTML = `${modeTabsHTML(mode)}
-    <section class="st-card"><h3>${esc(t("sAllTime"))}</h3><div class="st-stats">${totalsHTML(data)}</div><p class="note">${esc(t("sCorrectNote"))}</p></section>
+    <section class="st-card"><h3>${esc(t("sAllTime"))}</h3><div class="st-stats">${totalsHTML(data, mode)}</div><p class="note">${esc(t("sCorrectNote"))}</p></section>
     <section class="st-card"><div class="st-head"><h3>${esc(t("byDayH"))}</h3>${picker.html(data.firstDay, data.practiceDays)}</div>
       ${chartHTML(data)}${tablesHTML(data, mode)}</section>
     ${reviewHTML(data, true, mode)}`;
@@ -60,7 +60,9 @@ body.addEventListener("click", e => {
   const w = wrongClicked(e);
   if (w && data) {
     const d = data;
-    return wrongDialog(w, d.range === "custom" ? picker.label() : t("range" + d.range), mode, () => Account.wrongAnswers(Account.user.id, d.range, d.custom, mode, w.filter));
+    // 청음 전체 탭은 누른 표의 단계(w.mode), 오답 카드는 전체 기간(w.range — 2026-12-06)
+    return wrongDialog(w, w.sub || (d.range === "custom" ? picker.label() : t("range" + d.range)), w.mode || mode,
+      () => Account.wrongAnswers(Account.user.id, w.range || d.range, w.range ? w.custom : d.custom, w.mode || mode, w.filter));
   }
   const rb = e.target.closest("[data-review-mode]");
   if (rb) hooks.startReview(rb.dataset.reviewMode);   // 그 연습의 페이지로 이동해 다시 풀기

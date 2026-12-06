@@ -248,6 +248,7 @@ export default {
   habitJoined: "Joined",
   habitWeek: "Last 7 days",
   recentH: "Recent questions",
+  recentEarH: "Recent questions (last 20)",
   colDate: "Date",
   colChord: "Chord",
   colKind: "Type",

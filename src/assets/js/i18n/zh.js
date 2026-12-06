@@ -248,6 +248,7 @@ export default {
   habitJoined: "注册日期",
   habitWeek: "最近 7 天",
   recentH: "最近做的题",
+  recentEarH: "最近做的题（最近 20 道）",
   colDate: "日期",
   colChord: "和弦",
   colKind: "类型",

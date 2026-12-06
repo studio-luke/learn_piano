@@ -15,7 +15,7 @@ import { Account } from "../account/account.js";
 import { errorKey } from "../account/helpers.js";
 import { t, locale, onLangChange } from "../i18n/index.js";
 import { $, esc, chordHTML } from "../common/dom.js";
-import { PeriodPicker, totalsHTML, chartHTML, tablesHTML, reviewHTML, card, dateText, sec, qualityName, modeTag, rootName, tensionName, currentMode, setModeInUrl, modeTabsHTML, modeClicked, sortClicked, wrongClicked, wrongDialog, answerHTML } from "../stats/view.js";
+import { PeriodPicker, totalsHTML, chartHTML, tablesHTML, reviewHTML, card, dateText, sec, qualityName, modeTag, rootName, tensionName, currentMode, setModeInUrl, modeTabsHTML, modeClicked, sortClicked, wrongClicked, wrongDialog, answerHTML, questionHTML } from "../stats/view.js";
 import { localDay, buckets, rootRows, tensionRows, weakest, pct, WEAK_MIN } from "../stats/data.js";
 import { Engine } from "../core/engine.js";
 import { gateHTML, wireGate, leaveOnSignOut } from "../stats/gate.js";
@@ -89,7 +89,7 @@ function render() {
   // 전체 통계 탭에서만 "연습 종류" 열 (두 연습이 섞여 있어서 — 2026-11-09: 태그 대신 날짜와 코드 사이의 열로)
   const modeCol = mode === "all";
   const recentRows = (ov.recent || []).map(r => `<tr><td class="num st-dim">${esc(dateText(r.d, { month: "numeric", day: "numeric" }))}</td>
-    ${modeCol ? `<td class="st-dim st-nowrap">${esc(modeTag(r.mode))}</td>` : ""}<td class="st-type">${chordHTML(r.symbol)}${r.review ? ` <span class="st-tag">${esc(t("reviewTag"))}</span>` : ""}${r.hint ? ` <span class="st-tag">${esc(t("hintBtn"))}</span>` : ""}</td><td class="st-dim">${chordHTML(qualityName(r.q, r.mode))}</td>
+    ${modeCol ? `<td class="st-dim st-nowrap">${esc(modeTag(r.mode))}</td>` : ""}<td class="st-type">${questionHTML(r)}${r.review ? ` <span class="st-tag">${esc(t("reviewTag"))}</span>` : ""}${r.hint ? ` <span class="st-tag">${esc(t("hintBtn"))}</span>` : ""}</td><td class="st-dim">${chordHTML(qualityName(r.q, r.mode))}</td>
     <td><span class="st-res ${r.first ? "ok" : "no"}">${esc(t(r.first ? "sCorrect" : "sWrong"))}</span></td><td>${answerHTML(r)}</td>
     <td class="num st-dim">${r.ms != null ? esc(sec(r.ms)) : ""}</td></tr>`).join("");
   const recent = `<section class="st-card"><h3>${esc(t("recentH"))}</h3>${recentRows ? `<div class="st-scroll"><table class="st-table">
@@ -99,7 +99,7 @@ function render() {
   const tables = tablesHTML(data, mode);
   body.innerHTML = `${who}${modeTabsHTML(mode)}
     <div class="st-two st-top">${weak}${habit}</div>
-    <section class="st-card st-line"><div class="st-stats">${totalsHTML(data)}</div></section>
+    <section class="st-card st-line"><div class="st-stats">${totalsHTML(data, mode)}</div></section>
     <section class="st-card"><div class="st-head"><h3>${esc(t("byDayH"))}</h3>${picker.html(data.firstDay, data.practiceDays)}</div>
       ${chartHTML(data)}${tables ? `<div class="st-two">${tables}</div>` : ""}</section>
     ${recent}${reviewHTML(data, false, mode)}`;
@@ -138,7 +138,9 @@ body.addEventListener("click", e => {
   const w = wrongClicked(e);
   if (w && data) {
     const d = data;
-    return wrongDialog(w, d.range === "custom" ? picker.label() : t("range" + d.range), mode, () => Account.wrongAnswers(uid, d.range, d.custom, mode, w.filter));
+    // 청음 전체 탭은 누른 표의 단계(w.mode), 오답 카드는 전체 기간(w.range — 2026-12-06)
+    return wrongDialog(w, w.sub || (d.range === "custom" ? picker.label() : t("range" + d.range)), w.mode || mode,
+      () => Account.wrongAnswers(uid, w.range || d.range, w.range ? w.custom : d.custom, w.mode || mode, w.filter));
   }
   const m = modeClicked(e);
   if (m && m !== mode) { mode = m; setModeInUrl(m); load(); }   // 탭을 바꿈: 기간은 그대로, 그 연습의 기록을 새로

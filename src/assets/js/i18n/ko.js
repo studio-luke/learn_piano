@@ -249,6 +249,7 @@ export default {
   habitJoined: "가입일",
   habitWeek: "최근 7일",
   recentH: "최근 푼 문제",
+  recentEarH: "최근 푼 문제 (최근 20개)",
   colDate: "날짜",
   colChord: "코드",
   colKind: "종류",
