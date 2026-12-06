@@ -5,7 +5,8 @@ import { $ } from "../common/dom.js";
 import { markKeys } from "./keys.js";
 import { renderScore, stepAtY } from "./score.js";
 import { judgeToken } from "./rhythm.js";
-import { signature, spellMidi, midiOf, sigAcc } from "./theory.js";
+import { signature, spellMidi, midiOf, sigAcc, fullName } from "./theory.js";
+import * as Rec from "./record.js";
 import { IS_PC, revealNextButton } from "./shared.js";
 import { N, V, dictation, key } from "./note-state.js";
 import { listenFrom } from "./note-sound.js";
@@ -178,8 +179,8 @@ export function submitToken(input) {
     if (input.midi !== undefined) markKeys(new Map([[input.midi, "good"]]));
     // 리듬만: 맞힌 음표의 실제 음을 들려줌 (건반을 누르지 않으니 — 2026-11-24)
     if (N.write === "rhythm" && !target.rest) playPicked(target.note.midi);
-    if (N.dAns >= N.dict.length) { N.phase = "done"; setFeedback("ok", t("earN3Done")); revealNextButton(); }
-    else setFeedback("ok", t("earN3Next"));
+    if (N.dAns >= N.dict.length) { N.phase = "done"; Rec.finish(); setFeedback("ok", t("earN3Done")); revealNextButton(); }
+    else { Rec.item(); setFeedback("ok", t("earN3Next")); }
   } else {
     // 틀린 입력을 그 자리에 빨갛게 (그릴 수 없는 길이 — 점2분·점16분 — 는 가까운 모양으로)
     const shown = input.dur === 12 ? 8 : input.dur === 1.5 ? 1 : input.dur;
@@ -191,15 +192,17 @@ export function submitToken(input) {
     const pitchOff = !target.rest && input.midi !== undefined && N.write !== "rhythm" && (r === "pitch" || r === "no") && input.midi !== target.note.midi;
     const dir = pitchOff ? " " + t(target.note.midi > input.midi ? "earHigher" : "earLower") : "";
     const msg = (r === "len" ? t("earN3LenOk") : r === "pitch" ? t("earN3PitchOk") : r === "octUp" || r === "octDown" ? octHint(r, input.midi, target.note.midi) : t("earWrong")) + dir;
+    // 기록에 남길 첫 오답 입력 — 음표면 음이름(리듬만 받아쓸 때는 "note"), 쉼표면 "rest" (2026-12-06, ear/record.js)
+    const recAns = input.rest ? "rest" : input.midi !== undefined ? fullName(input.note || spellMidi(key(), input.midi)) : "note";
     // 쉼표 자리에 음표: 기회(첫 오답 봐주기)를 쓰지 않고 바로 오답 + "쉼표가 와야 할 자리예요." (2026-11-24)
-    if (target.rest && !input.rest) { N.wrong = true; setFeedback("no", t("earN3NeedRest")); }
+    if (target.rest && !input.rest) { N.wrong = true; Rec.miss(recAns); setFeedback("no", t("earN3NeedRest")); }
     // 음표 자리에 쉼표도 마찬가지로 바로 오답 + "음표가 와야 할 자리예요." (2026-11-24)
-    else if (!target.rest && input.rest) { N.wrong = true; setFeedback("no", t("earN3NeedNote")); }
+    else if (!target.rest && input.rest) { N.wrong = true; Rec.miss(recAns); setFeedback("no", t("earN3NeedNote")); }
     // 쉼표 자리에 길이가 다른 쉼표: 기회를 쓰지 않고 바로 오답 + 더 짧은/긴 쉼표 안내 — 기회는 첫 음을 못 듣고 시작했을 때
     // 음을 잘못 짚는 경우를 봐주려는 것이라 쉼표에는 안 맞음 (2026-11-25)
-    else if (target.rest) { N.wrong = true; setFeedback("no", t(input.dur > target.dur ? "earN3RestShorter" : "earN3RestLonger")); }
+    else if (target.rest) { N.wrong = true; Rec.miss(recAns); setFeedback("no", t(input.dur > target.dur ? "earN3RestShorter" : "earN3RestLonger")); }
     else if (N.life) { N.life = false; setFeedback("no", t("earLife") + (r === "no" ? dir : " " + msg)); }
-    else { N.wrong = true; setFeedback("no", msg); }
+    else { N.wrong = true; Rec.miss(recAns); setFeedback("no", msg); }
   }
   drawScore();
   renderNoteButtons();

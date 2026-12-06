@@ -186,6 +186,8 @@ export function revealAll3() {
   return out;
 }
 
+/** 지금 문제의 빈칸 코드 이름들, 앞에서부터 (기록용 — ear/record.js, 2026-12-06) */
+export const blankNames = () => P.blanks.map(i => P.chords[i].q.name);
 /** 지금 문제의 빈칸 수 (시작 전이면 0) */
 export const blankCount = () => P.blanks.length;
 /** 빈칸이 여럿이고 아직 마지막 빈칸이 아닌지 (안내 문구) */

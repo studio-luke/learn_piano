@@ -31,7 +31,8 @@ import { makeChordKeys } from "./chord-keys.js";
 import { initKeypad, setKeypadMode, answerText, clearAnswer, setPadEnabled, type, backspace, deleteForward, moveCaret, extendCaret, caretTo, caretAtEnd, selectAll, undo, redo } from "../naming/keypad.js";
 import { menuOpen } from "../naming/answer-menu.js";
 import { relatedIIs, readRelated, shownRoman } from "./blanks.js";   // 코드 ③의 빈칸엔 Related II도 (오답 안내 "범위에 없는 코드"를 따질 때)
-import { initChord3, resetChord3, newQuestion3, playAll, follow, advance3, revealAll3, renderSheet3, blankCount } from "./chord3.js";
+import { initChord3, resetChord3, newQuestion3, playAll, follow, advance3, revealAll3, renderSheet3, blankCount, blankNames } from "./chord3.js";
+import * as Rec from "./record.js";
 import { initChordSettings, useKeyedSettings, S, S2, saveS2, key2, keyLabel2, renderSettings2, warn2, setPad2 } from "./chord-settings.js";   // 출제 설정 (2026-12-04 나눔)
 
 const DUR = 2.2, VEL = 0.42, BASS_VEL = 0.5;   // 코드 한 번 "짠"의 길이(초)·세기
@@ -244,13 +245,26 @@ function render() {
  * 새 문제.
  * @param intro  코드 ②: 기준 소리를 처음부터(스케일 → 다이아토닉 상행 → 1-6-2-5-1) — 시작·조 바꿈
  */
+/**
+ * 기록 시작 (2026-12-06, ear/record.js). ①② symbol = 코드 이름, quality = 코드 종류 id(통계의 코드 종류·베이스·텐션 표),
+ * ③④ symbol = 조 + 빈칸 코드들("C:Dm7 G7", 조성 없이는 "-:…"), quality = 화성 범위 r0~r5 · 조성 없이 atonal
+ */
+function recBegin() {
+  if (prog()) {
+    const names = blankNames();
+    Rec.begin(level, tonal() ? "r" + S2.range : "atonal", `${tonal() ? S2.root + (S2.minor ? "m" : "") : "-"}:${names.join(" ")}`, names.length);
+  } else Rec.begin(level, C.q.alt ? "7alt" : C.q.type, C.q.name);
+}
+
 function newQuestion(intro = false) {
   clearKeys();   // 고른 건반은 문제마다 지움 (2026-12-04)
   if (prog()) {   // 코드 ③ · ④: 진행 (ear/chord3.js)
     // 입력칸 · 안내를 먼저 비움 (2026-12-04 — 예전엔 ③에서 비우지 않아 앞 문제의 답이 남았음)
     clearAnswer();
     setFeedback("", "");
-    return newQuestion3(intro);
+    const ok = newQuestion3(intro);
+    if (ok) recBegin();
+    return ok;
   }
   let q, item = null;
   if (two()) {
@@ -274,6 +288,7 @@ function newQuestion(intro = false) {
     q.name = item.name;
   } else q = makeChord({ ...S, bassLow: Ins.lowest(ctx.inst()) }, Math.random, C.q);   // 베이스는 고른 악기가 낼 수 있는 음까지
   Object.assign(C, { q, item, phase: "ask", wrong: null, tries: 0, solved: false, intro: false });
+  recBegin();
   clearAnswer();
   setFeedback("", "");
   if (two() && (intro || S2.tonicEach)) {
@@ -335,6 +350,7 @@ function submit() {
   const a = answerNow();
   if (a.notRelated) {   // "Related IIm7"인데 다음 코드가 그 V7이 아님 → 오답 (내 답 듣기는 없음)
     C.wrong = { chord: null }; C.tries++;
+    Rec.miss(answerText());   // 학생이 쓴 글자 그대로
     setFeedback("no", esc(t("earC3NotRelated")));
     render();
     return;
@@ -350,6 +366,7 @@ function submit() {
     const name = keyed() ? labelHTML(C.item) : nameHTML(C.q.name, C.q.type);
     const solvedQ = C.q;   // 코드 ③ · ④: advance3가 다음 빈칸으로 바꾸기 전에 맞힌 빈칸을 잡아 둠
     if (prog() && advance3()) {
+      Rec.item();
       setFeedback("ok", t("earC3RightNext", { name }));
       Object.assign(C, { wrong: null, tries: 0 });
       clearAnswer();
@@ -358,6 +375,7 @@ function submit() {
       return;
     }
     C.phase = "done"; C.solved = true;
+    Rec.finish();
     setFeedback("ok", t("earRight", { name }));
     render();
     play(notesOf(solvedQ));   // 맞히면 문제 소리를 한 번 더 (▶ 다시 듣기와 같은 소리, 2026-11-25 — 코드 ③은 맞힌 빈칸 코드만, 2026-12-04)
@@ -366,6 +384,7 @@ function submit() {
   }
   C.wrong = { chord: r.chord };
   C.tries++;
+  Rec.miss(answerText());   // 학생이 쓴 글자 그대로
   if (keyed()) {
     // 코드 ②·③: 근음(맞음 + 무엇이 다른지 / 더 높음·낮음) · 다이아토닉이 아님 · 철자만 다름 — 이어 붙임
     setFeedback("no", r.msgs.map(m => t(m.key, Object.fromEntries(Object.entries(m.vars || {}).map(([k, v]) => [k, nameHTML(v, C.item.type)])))).join(" "));
@@ -382,6 +401,7 @@ function submit() {
 function reveal() {
   if (C.phase !== "ask" || C.intro) return;
   C.phase = "done";
+  Rec.finish(true);
   // 코드 ③: 남은 빈칸을 모두 — "정답은 Dm7 (IIm7) · G7 (V7)". 코드 ④는 칸이 많아 짧게 "정답을 악보에 표시했어요." (2026-12-04)
   if (four()) { revealAll3(); setFeedback("info", t("earC4RevealedAll")); }
   else setFeedback("info", t("earReveal", { name: prog() ? revealAll3().map(labelHTML).join(" · ") : two() ? labelHTML(C.item) : nameHTML(C.q.name, C.q.type) }));
@@ -396,11 +416,13 @@ function revealOne() {
   if (C.phase !== "ask" || C.intro || !split()) return;
   const item = C.item, q = C.q;
   if (advance3("shown")) {
+    Rec.item(true);
     setFeedback("info", t("earC4ShownNext", { name: labelHTML(item) }));
     Object.assign(C, { wrong: null, tries: 0 });
     clearAnswer();
   } else {
     C.phase = "done";
+    Rec.finish(true);
     setFeedback("info", t("earReveal", { name: labelHTML(item) }));
     ctx.revealNextButton();
   }

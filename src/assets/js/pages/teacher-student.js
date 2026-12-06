@@ -6,7 +6,7 @@
 //   4. 연습량 그래프 + 코드 종류·베이스·텐션 표 (기간 선택)
 //   5. 최근 푼 문제 50개 (날짜·(전체 탭이면 연습 종류)·코드·종류·결과·입력한 답·걸린 시간)
 //   6. 틀린 문제 목록
-// 맨 위 탭 [전체 통계 | 랜덤 코드 연습 | 코드 추론하기]로 어느 연습을 볼지 골라요 (4-3 2026-11-08, 전체 통계 2026-11-09 —
+// 맨 위 탭 [전체 통계 | 랜덤 코드 연습 | 코드 추론하기 | 청음 연습(아래 단계 버튼 — 2026-12-06)]로 어느 연습을 볼지 골라요 (4-3 2026-11-08, 전체 통계 2026-11-09 —
 // 주소 ?mode=play / ?mode=name, 없으면 전체). 힌트를 쓴 문제는 최근 문제에 "힌트" 표, 전체 통계 탭에서는 날짜와 코드 사이에 "연습 종류" 열.
 // 표 머리를 누르면 정렬 (stats/view.js sortClicked). 로그아웃하면 홈으로 (2026-11-09).
 // 데이터: practice_summary(기간별) + student_overview(이 화면 전용, 관리자만) — 둘 다 p_mode로 연습 구분.
@@ -15,7 +15,7 @@ import { Account } from "../account/account.js";
 import { errorKey } from "../account/helpers.js";
 import { t, locale, onLangChange } from "../i18n/index.js";
 import { $, esc, chordHTML } from "../common/dom.js";
-import { PeriodPicker, totalsHTML, chartHTML, tablesHTML, reviewHTML, card, dateText, sec, typeName, rootName, tensionName, currentMode, setModeInUrl, modeTabsHTML, modeClicked, sortClicked, wrongClicked, wrongDialog, answerHTML } from "../stats/view.js";
+import { PeriodPicker, totalsHTML, chartHTML, tablesHTML, reviewHTML, card, dateText, sec, qualityName, modeTag, rootName, tensionName, currentMode, setModeInUrl, modeTabsHTML, modeClicked, sortClicked, wrongClicked, wrongDialog, answerHTML } from "../stats/view.js";
 import { localDay, buckets, rootRows, tensionRows, weakest, pct, WEAK_MIN } from "../stats/data.js";
 import { Engine } from "../core/engine.js";
 import { gateHTML, wireGate, leaveOnSignOut } from "../stats/gate.js";
@@ -27,7 +27,7 @@ const body = $("statsBody");
 const uid = new URLSearchParams(location.search).get("id");
 const picker = new PeriodPicker();
 let data = null, ov = null, loading = false, failed = false, seq = 0;
-let mode = currentMode();   // 고른 연습 "all" | "play" | "name"
+let mode = currentMode();   // 고른 연습 "all" | "play" | "name" | "ear" | "ear_<단계>"
 let ovMode = null;          // ov가 어느 연습의 것인지 (탭을 바꾸면 새로 받되, 받는 동안은 예전 것을 흐리게 보여줌)
 // 학생 성명 고치기 (2026-11-10 — 가입 뒤 성명은 관리자만, 나중에 선생님도): null = 보기, { value, err } = 고치는 중
 let nameEdit = null;
@@ -69,7 +69,7 @@ function render() {
     : `<p class="st-who"><b>${esc(ov.nickname)}</b><span>${esc(ov.full_name)}</span>${nameTag}<button type="button" class="linkbtn" data-name="edit">${esc(t("nameEdit"))}</button></p>`;
   const weak = `<section class="st-card"><h3>${esc(t("weakH"))}</h3>
     <div class="st-pair">
-      <div><h4>${esc(t("weakTypes"))}</h4>${weakList(ov.byQuality || [], r => typeName(r.q))}</div>
+      <div><h4>${esc(t(mode === "ear_note1" ? "weakDegrees" : "weakTypes"))}</h4>${weakList(ov.byQuality || [], r => qualityName(r.q, mode))}</div>
       <div><h4>${esc(t("weakRoots"))}</h4>${weakList(rootRows(ov.byRoot), r => rootName(r.pc))}</div>
       <div><h4>${esc(t("weakTensions"))}</h4>${weakList(tensionRows(ov.byTension, Engine.TYPES), tensionName)}</div>
     </div>
@@ -89,14 +89,14 @@ function render() {
   // 전체 통계 탭에서만 "연습 종류" 열 (두 연습이 섞여 있어서 — 2026-11-09: 태그 대신 날짜와 코드 사이의 열로)
   const modeCol = mode === "all";
   const recentRows = (ov.recent || []).map(r => `<tr><td class="num st-dim">${esc(dateText(r.d, { month: "numeric", day: "numeric" }))}</td>
-    ${modeCol ? `<td class="st-dim st-nowrap">${esc(t(r.mode === "name" ? "tagName" : "tagPlay"))}</td>` : ""}<td class="st-type">${chordHTML(r.symbol)}${r.review ? ` <span class="st-tag">${esc(t("reviewTag"))}</span>` : ""}${r.hint ? ` <span class="st-tag">${esc(t("hintBtn"))}</span>` : ""}</td><td class="st-dim">${chordHTML(typeName(r.q))}</td>
+    ${modeCol ? `<td class="st-dim st-nowrap">${esc(modeTag(r.mode))}</td>` : ""}<td class="st-type">${chordHTML(r.symbol)}${r.review ? ` <span class="st-tag">${esc(t("reviewTag"))}</span>` : ""}${r.hint ? ` <span class="st-tag">${esc(t("hintBtn"))}</span>` : ""}</td><td class="st-dim">${chordHTML(qualityName(r.q, r.mode))}</td>
     <td><span class="st-res ${r.first ? "ok" : "no"}">${esc(t(r.first ? "sCorrect" : "sWrong"))}</span></td><td>${answerHTML(r)}</td>
     <td class="num st-dim">${r.ms != null ? esc(sec(r.ms)) : ""}</td></tr>`).join("");
   const recent = `<section class="st-card"><h3>${esc(t("recentH"))}</h3>${recentRows ? `<div class="st-scroll"><table class="st-table">
     <thead><tr><th class="num">${esc(t("colDate"))}</th>${modeCol ? `<th>${esc(t("colMode"))}</th>` : ""}<th>${esc(t("colChord"))}</th><th>${esc(t("colKind"))}</th><th>${esc(t("colResult"))}</th><th>${esc(t("colAnswer"))}</th><th class="num">${esc(t("colTook"))}</th></tr></thead>
     <tbody>${recentRows}</tbody></table></div>` : `<p class="st-empty">${esc(t("noData"))}</p>`}</section>`;
 
-  const tables = tablesHTML(data);
+  const tables = tablesHTML(data, mode);
   body.innerHTML = `${who}${modeTabsHTML(mode)}
     <div class="st-two st-top">${weak}${habit}</div>
     <section class="st-card st-line"><div class="st-stats">${totalsHTML(data)}</div></section>
