@@ -182,7 +182,8 @@ $("btnPlay").onclick = togglePlay;
 // ---------- 출제 설정 변경 기록 (2026-12-11, common/track.js) ----------
 // 문제가 없는 페이지라 재생을 시작할 때 지난 재생과 비교하고, 재생 중에 바꾸면 마지막으로 만진 뒤 5초 지나 한 번에 보냄
 // (옵션을 연달아 여러 개 바꾸는 동안 이벤트가 여러 개 나가지 않게). 바뀐 게 없으면 trackSettings가 보내지 않음
-const settingsNow = () => trackSettings(mode === "prog" ? "improv_prog" : "improv_random", mode === "prog" ? ProgS : RandomS);
+// 기록 이름은 탭마다(improv_random · improv_harmony · improv_prog) — 무작위 코드·화성 진행은 같은 설정 객체라 이름이 같으면 탭 이동이 설정 변경(gen)으로 세짐
+const settingsNow = () => trackSettings("improv_" + mode, mode === "prog" ? ProgS : RandomS);
 let settingsWait = 0;
 for (const id of ["sheetRandom", "sheetProg"]) for (const ev of ["click", "input"]) $(id).addEventListener(ev, () => {
   if (!metro.running) return;

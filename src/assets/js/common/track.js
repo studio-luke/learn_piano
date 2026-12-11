@@ -72,7 +72,9 @@ export function trackSettings(scope, S) {
 
 // ---------- 문제 화면 버튼까지 걸린 시간 (2026-12-11) ----------
 // 문제마다 보내면 양이 많아서, 브라우저에 모아 두었다가 페이지가 가려질 때(탭 닫기·다른 앱으로) practice_summary 하나로 보냄.
-// 시간은 "문제가 뜬 때부터" — 첫 입력(건반·버튼·키 아무거나)까지, 버튼마다(id 있는 버튼) 그 문제에서 처음 누를 때까지.
+// 시간은 "문제가 뜬 때부터" — 첫 입력까지, 버튼마다(id 있는 버튼) 그 문제에서 처음 누를 때까지.
+// 첫 입력 = 연습 카드(.desk · 청음 .ear-card) 안을 누르거나, 출제 설정·머리글·창 밖에서 친 키(컴퓨터 키보드 건반은 페이지 어디서나 들어와서).
+// 출제 설정·언어 바꾸기는 답을 입력한 게 아니라서 뺌 (2026-12-11). 폰에서 카드를 짚고 스크롤을 시작하는 것은 구별하지 못함
 // 타이머와 상관없이 잼. 키보드 단축키(Enter·G·N 등)는 버튼 클릭이 아니라서 버튼 시간에 안 들어가고 첫 입력에만 들어감.
 const ux = { n: 0, t0: 0, first: false, pressed: new Set(), firstMs: [], btn: {} };
 
@@ -83,9 +85,10 @@ export function uxQuestion(scope, S) {
 }
 const since = () => Math.round(performance.now() - ux.t0);
 function firstInput() { if (ux.t0 && !ux.first) { ux.first = true; ux.firstMs.push(since()); } }
+const ANSWER_AREA = ".desk, .ear-card", NOT_ANSWER = ".sheet, header, dialog";
 const BROWSER = typeof window !== "undefined";   // node 테스트(tests/ear.test.js 등)가 청음 파일을 불러올 때는 듣지 않음
-if (BROWSER) addEventListener("pointerdown", firstInput, true);
-if (BROWSER) addEventListener("keydown", e => { if (!e.repeat) firstInput(); }, true);
+if (BROWSER) addEventListener("pointerdown", e => { if (e.target.closest?.(ANSWER_AREA)) firstInput(); }, true);
+if (BROWSER) addEventListener("keydown", e => { if (!e.repeat && !e.target.closest?.(NOT_ANSWER)) firstInput(); }, true);
 if (BROWSER) addEventListener("click", e => {
   const b = e.target.closest?.("button[id]");
   if (!b || !ux.t0) return;
