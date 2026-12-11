@@ -53,6 +53,9 @@ async function loadProfile() {
   const { data, error } = await sb.from("profiles").select(PROFILE_COLS).eq("id", user.id).single();
   if (error) { console.warn("profile", error); return; }
   profile = data;
+  // 관리자 기기는 이용 통계에서 뺌 (2026-12-11): Umami는 이 값이 있으면 스스로 보내지 않고, PostHog는 tools/build.js ANALYTICS가 시작하지 않음.
+  // 한 번 로그인한 기기는 로그아웃 뒤에도 계속 빠짐 (운영자가 사이트를 확인하는 방문이 통계에 섞이지 않게)
+  if (profile.role === "admin") try { localStorage.setItem("umami.disabled", "1"); } catch {}
   emit("change");
   // 탈퇴 신청 후 7일 안: 다른 걸 동기화하기 전에 복구할지 먼저 물어봄
   if (profile.deleted_at) return emit("restore");
