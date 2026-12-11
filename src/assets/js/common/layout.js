@@ -12,6 +12,7 @@ import { initAuthDialog } from "../account/auth-dialog.js";
 import { SITEMAP, ROUTES, ROOT, pageUrl, PRACTICE_ROUTES } from "./sitemap.js";
 import { store } from "./storage.js";
 import { $ } from "./dom.js";
+import { GUEST_DAILY } from "../account/helpers.js";   // 머리글 "비회원 n/20"의 20
 
 const LANG_SELECT = `
   <label class="lang">
@@ -60,8 +61,8 @@ function lastPractice() {
   return { route: v.route, query: typeof v.mode === "string" && /^[a-z]+$/.test(v.mode) ? "?mode=" + v.mode : "" };
 }
 
-// 머리글. stats=true면 연습 페이지의 "정답/시도 · 연속" 표시, back=true면 "← 연습으로" 링크(마지막 연습 페이지로)
-function headerHTML({ stats, back }) {
+// 머리글. stats=true면 연습 페이지의 "정답/시도 · 연속" 표시, guest=true면 "비회원 n/20"만(청음 — 정답/시도가 없는 연습), back=true면 "← 연습으로" 링크(마지막 연습 페이지로)
+function headerHTML({ stats, guest, back }) {
   const last = back && lastPractice();
   return `
     <div class="brand">
@@ -71,9 +72,10 @@ function headerHTML({ stats, back }) {
     </div>
     <div class="top-right">
       ${back ? `<a class="linkbtn top-back" href="${pageUrl(last.route) + last.query}" data-route="${last.route}" data-query="${last.query}" data-i18n="backPractice"></a>` : ""}
-      ${stats ? `<div class="stats" aria-label="연습 기록" data-i18n-aria="statsAria">
-        <span class="stat"><span data-i18n="firstTry"></span> <b id="stFirst">0</b> / <b id="stTotal">0</b></span>
-        <span class="stat"><span data-i18n="streak"></span> <b id="stStreak">0</b></span>
+      ${stats || guest ? `<div class="stats" aria-label="연습 기록" data-i18n-aria="statsAria"${stats ? "" : " hidden"}>
+        ${stats ? `<span class="stat" id="stScore"><span data-i18n="firstTry"></span> <b id="stFirst">0</b> / <b id="stTotal">0</b></span>` : ""}
+        <span class="stat" id="stGuestBox" hidden><span data-i18n="guestStat"></span> <b id="stGuest">0</b> / ${GUEST_DAILY}</span>
+        ${stats ? `<span class="stat"><span data-i18n="streak"></span> <b id="stStreak">0</b></span>` : ""}
       </div>` : ""}
       ${LANG_SELECT}
       <button class="account-btn" id="accountBtn" type="button" hidden><span id="accountLogin" data-i18n="login"></span><span class="avatar avatar-xs" id="accountAvatar" aria-hidden="true" hidden></span><span id="accountName" hidden></span></button>
@@ -149,13 +151,14 @@ function wireHelp() {
  * 페이지 시작: 머리글·바닥글·메뉴를 그리고, 문구를 현재 언어로 바꾸고, 로그인 창을 붙이고, 로그인 상태 확인을 시작해요.
  * @param title  탭 제목 문구 키 (예: "menuMy") — 탭에는 "마이페이지 · ChordOven"처럼 보임
  * @param stats  머리글에 정답/시도·연속 표시를 넣을지 (연습 페이지)
+ * @param guest  stats 없이 "비회원 n/20"만 넣을지 (청음 연습). stats가 있으면 저절로 들어감 — 보이고 숨기는 건 account/guest-limit.js
  * @param back   머리글에 "← 연습으로" 링크를 넣을지
  */
-export function startPage({ title = "docTitle", stats = false, back = false } = {}) {
+export function startPage({ title = "docTitle", stats = false, guest = false, back = false } = {}) {
   cleanAddressBar();
   rememberPractice();
   const header = $("siteHeader"), footer = $("siteFooter");
-  if (header) header.innerHTML = headerHTML({ stats, back });
+  if (header) header.innerHTML = headerHTML({ stats, guest, back });
   if (footer) { footer.innerHTML = FOOTER; footer.setAttribute("aria-labelledby", "contactH"); }
   document.body.insertAdjacentHTML("beforeend", drawerHTML());
 

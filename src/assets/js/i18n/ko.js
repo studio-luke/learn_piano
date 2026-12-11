@@ -190,6 +190,7 @@ export default {
   errNickname: "닉네임을 입력해 주세요 (최대 20자).",
   errAgree: "필수 항목에 모두 동의해 주세요.",
   errSource: "가입 경로를 선택해 주세요.",
+  guestStat: "비회원",   // 머리글 "비회원 n/20"
   guestNoticeTitle: "비회원은 하루 {n}문제까지 연습할 수 있어요",
   guestNoticeText: "오늘 {left}문제 남았어요. 무료 회원가입하면 제한 없이 연습할 수 있어요.",
   guestBlockTitle: "오늘의 무료 연습 {n}문제를 모두 풀었어요",

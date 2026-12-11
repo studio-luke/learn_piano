@@ -189,6 +189,7 @@ export default {
   errNickname: "Please enter a nickname (up to 20 characters).",
   errAgree: "Please check all the required items.",
   errSource: "Please tell us how you found us.",
+  guestStat: "Guest",   // 머리글 "비회원 n/20"
   guestNoticeTitle: "Without an account, you can practise {n} questions a day",
   guestNoticeText: "{left} left for today. Sign up for free to practise without limits.",
   guestBlockTitle: "You've used today's {n} free questions",
