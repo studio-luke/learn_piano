@@ -17,6 +17,7 @@
 //   pedal(on)        서스테인 페달(CC 64)을 밟음/뗌 (64 이상 = 밟음)
 //   state()          연결 상태나 기기 목록이 바뀜 → Midi.state, Midi.devices를 다시 읽으면 됨
 //   채널은 구분하지 않아요(어느 채널이든 같은 건반으로 봄).
+import { trackFeature } from "../common/track.js";
 
 /** 이 브라우저가 Web MIDI를 지원하는지 (Safari·옛 브라우저는 false) */
 const supported = typeof navigator !== "undefined" && typeof navigator.requestMIDIAccess === "function";
@@ -46,6 +47,7 @@ export const Midi = {
     if (access) return Promise.resolve(true);
     asking ||= navigator.requestMIDIAccess({ sysex: false }).then(a => {
       access = a;
+      trackFeature("midi");   // 이용 통계: MIDI 연결 (전에 허용한 브라우저의 자동 연결 포함)
       access.onstatechange = bindInputs;   // 건반을 꽂거나 뺄 때
       bindInputs();
       return true;

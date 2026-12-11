@@ -11,6 +11,7 @@ import { $, toast } from "../common/dom.js";
 import { ROUTES, pageUrl } from "../common/sitemap.js";
 import { drawAvatar, squareJpeg } from "./avatar.js";
 import { googleOn, preloadGoogle, renderGoogle } from "./google.js";
+import { track } from "../common/track.js";
 import { SIDE, TITLES, PROVIDERS, PROVIDER_NAMES, MARKUP, EAR_REVIEW } from "./auth-markup.js";
 import { validEmail, showSourceOther, sourceOf, wireNameField, resetNameField, nameForSubmit, wireLive, liveAll } from "./signup-fields.js";
 
@@ -328,6 +329,7 @@ const SUBMIT = {
       { nickname, full_name: fullName, name_confirmed: nm.confirmed, preferred_lang: chosenLang, age14: true, terms_version: TERMS_VERSION,
         signup_source: src.source, signup_source_other: src.other }, here());
     if (error) return setMsg("no", errorKey(error));
+    track("signup_submit");   // 이용 통계: 가입 폼 제출 성공 (인증 메일 발송)
     f.reset(); resetNameField(f); showSourceOther(f); liveAll(f, true);
     // 이메일 인증을 켜 두어서 보통 세션이 없음 (이미 가입된 주소도 같은 안내 — 가입 여부를 알려주지 않으려고)
     if (data.session) close(); else { show("login", { kind: "ok", key: "msgSignupSent" }); showResend(email); }

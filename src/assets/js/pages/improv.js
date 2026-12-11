@@ -16,6 +16,7 @@ import { $, toast } from "../common/dom.js";
 import { store } from "../common/storage.js";
 import { Sound } from "../practice/audio.js";
 import { Midi } from "../input/midi.js";
+import { trackStart } from "../common/track.js";
 import { createMetronome, clampBpm, BPM_MIN, BPM_MAX } from "../improv/metronome.js";
 import { initKeys, press } from "../improv/keys.js";
 import { initSettings, syncSettingsUI, presetSource, applyPreset, HAD_SAVED, setGen, DEFAULTS } from "../improv/settings.js";
@@ -171,6 +172,7 @@ function togglePlay() {
   if (metro.running) { metro.stop(); return; }
   // 무작위 코드 모드: 첫 코드를 뽑을 수 없는 설정이면(코드 종류·베이스 0개) 시작하지 않고 이유를 알림
   if (chordMode(mode)) { const err = Random.start(); if (err) { toast(t(err)); return; } }
+  trackStart();   // 코드 초견은 비회원 제한(guestGate)을 거치지 않으므로 첫 재생을 연습 시작으로 셈
   metro.start({ bpm, beats: mode === "prog" ? prog.meter.pulses : 4, countIn: true });   // 소리를 낼 수 없어도 소리 없이 진행 (onSilent)
   renderPlay();
 }

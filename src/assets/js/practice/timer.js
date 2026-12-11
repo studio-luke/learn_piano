@@ -14,6 +14,7 @@
 import { Account } from "../account/account.js";
 import { t } from "../i18n/index.js";
 import { $, toast } from "../common/dom.js";
+import { trackFeature } from "../common/track.js";
 
 export const TIME_MAX = 5 * 60 * 1000;
 /** 타이머를 켤 때 필요한 코드 종류 수와 (옵션 B일 때) 베이스 수 */
@@ -106,7 +107,7 @@ export function markInput() { if (timer.cur && timer.cur.end == null) timer.cur.
 export function initTimer(h, c) {
   hooks = h; cfg = c;
   $("timerBtn").onclick = () => {
-    if (!timer.on) { const block = timerBlock(cfg.S); if (block) return toast(t(block)); }
+    if (!timer.on) { const block = timerBlock(cfg.S); if (block) return toast(t(block)); trackFeature("timer"); }
     setTimer(!timer.on);
   };
 

@@ -10,6 +10,7 @@ import { t } from "../i18n/index.js";
 import { $, esc } from "../common/dom.js";
 import { store } from "../common/storage.js";
 import { GUEST_DAILY, GUEST_NOTICE, countToday, guestStep } from "./helpers.js";
+import { track, trackStart } from "../common/track.js";
 
 const KEY = "guestCount";   // localStorage chordoven.guestCount = { day: "YYYY-MM-DD"(이 기기 날짜), n: 오늘 낸 문제 수 }
 
@@ -25,6 +26,7 @@ const isGuest = () => Account.configured && !Account.user;
 export function guestGate() {
   // 로그인 확인이 끝나기 전에 누르면 비회원으로 셈 — 모든 연습이 [▶ 시작]부터라 페이지를 열자마자 부르는 일은 없음
   // (shortcut: 회원이 페이지를 열자마자 누르면 이 기기의 비회원 수가 하나 늘 수 있음, 회원은 이 수를 안 쓰므로 그대로 둠)
+  trackStart();   // 모든 연습이 새 문제 직전에 여기를 지나므로 연습 시작도 여기서 셈 (회원·비회원 모두)
   if (!isGuest()) return true;
   const s = guestStep(readN());
   if (!s.allow) { showBlock(); return false; }
@@ -48,27 +50,30 @@ const benefitList = () => `<ul class="guest-benefits">${BENEFITS.map(k => `<li>$
 
 // GUEST_NOTICE문제째: 하루 GUEST_DAILY문제까지라는 안내 + [계속하기]
 function showNotice() {
+  track("guest_notice");
   const d = dialog();
   d.innerHTML = `<h2 class="guest-title">${esc(t("guestNoticeTitle", { n: GUEST_DAILY }))}</h2>
     <p>${esc(t("guestNoticeText", { n: GUEST_DAILY, left: GUEST_DAILY - GUEST_NOTICE }))}</p>${benefitList()}
     <div class="mini-dlg-btns"><button type="button" class="btn" data-join>${esc(t("guestJoin"))}</button><button type="button" class="btn primary" data-close>${esc(t("guestContinue"))}</button></div>`;
-  wire(d);
+  wire(d, "notice");
 }
 
 // 오늘 몫을 다 씀: 가입 안내 + [무료 회원가입] [로그인]. 닫아도 다음 문제를 내려 하면 다시 나옴
 function showBlock() {
+  track("guest_block");
   const d = dialog();
   d.innerHTML = `<form method="dialog" class="guest-close"><button class="icon-btn" aria-label="${esc(t("close"))}">✕</button></form>
     <h2 class="guest-title">${esc(t("guestBlockTitle", { n: GUEST_DAILY }))}</h2>
     <p>${esc(t("guestBlockText"))}</p>${benefitList()}
     <div class="mini-dlg-btns"><button type="button" class="btn" data-login>${esc(t("guestLogin"))}</button><button type="button" class="btn primary" data-join>${esc(t("guestJoin"))}</button></div>`;
-  wire(d);
+  wire(d, "block");
 }
 
-function wire(d) {
+/** @param from  "notice" | "block" — 어느 창의 가입 버튼인지 (이용 통계 guest_join_click) */
+function wire(d, from) {
   const go = v => () => { d.close(); openAuth(v); };
   const join = d.querySelector("[data-join]"), login = d.querySelector("[data-login]"), close = d.querySelector("[data-close]");
-  if (join) join.onclick = go("join");
+  if (join) join.onclick = () => { track("guest_join_click", { from }); go("join")(); };
   if (login) login.onclick = go("login");
   if (close) close.onclick = () => d.close();
   if (!d.open) d.showModal();

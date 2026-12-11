@@ -24,6 +24,7 @@ import { Account } from "../account/account.js";
 import { ROOT } from "./sitemap.js";
 import { t } from "../i18n/index.js";
 import { $, esc, toast } from "./dom.js";
+import { trackFeature } from "./track.js";
 import { PRESET_PARAM, encodePreset, decodePreset, samePreset } from "./preset.js";
 
 /** 기본 형식(코드 종류를 고르는 페이지) — 다른 형식은 initPresetLink의 codec으로 */
@@ -66,6 +67,7 @@ function miniDialog(html) {
 
 /** 링크를 클립보드에 복사. 안 되면(http LAN 주소 등 보안 컨텍스트가 아닌 곳) 링크를 고른 상태로 보여 줌 */
 async function copyLink(url) {
+  trackFeature("share");
   try {
     await navigator.clipboard.writeText(url);
     toast(t("presetCopied"));

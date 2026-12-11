@@ -14,8 +14,10 @@ import { t, onLangChange } from "../i18n/index.js";
 import { $, esc } from "../common/dom.js";
 import { PeriodPicker, totalsHTML, chartHTML, tablesHTML, reviewHTML, currentMode, setModeInUrl, modeTabsHTML, modeClicked, sortClicked, wrongClicked, wrongDialog } from "../stats/view.js";
 import { gateHTML, wireGate, leaveOnSignOut } from "../stats/gate.js";
+import { trackFeature } from "../common/track.js";
 
 startPage({ title: "menuMy", back: true });
+trackFeature("stats");   // 이용 통계: 마이페이지 통계 열람
 
 const body = $("statsBody");
 const picker = new PeriodPicker();

@@ -24,7 +24,8 @@ import { Both } from "./both.js";
 import { BOTH, MODE } from "./tab.js";
 import { drawGrand } from "../ear/grand.js";
 import { Account } from "../account/account.js";
-import { guestGate } from "../account/guest-limit.js";   // 비회원 하루 문제 수 제한 (2026-12-06)
+import { guestGate } from "../account/guest-limit.js";
+import { trackFeature } from "../common/track.js";   // 비회원 하루 문제 수 제한 (2026-12-06)
 import { t } from "../i18n/index.js";
 import { $, toast, chordHTML, esc } from "../common/dom.js";
 import { S, setLocked } from "./settings.js";
@@ -108,6 +109,7 @@ export const inReview = () => !!review;
 export function startReview(items) {
   const queue = (items || []).filter(it => N.fromSpec(it.spec, true));   // 다시 만들 수 없는 문제는 건너뜀
   if (!queue.length) return false;
+  trackFeature("review");
   review = { queue, cur: null };
   newQuestion();
   return true;

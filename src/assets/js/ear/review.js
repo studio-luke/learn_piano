@@ -5,6 +5,7 @@
 // 그동안 출제 설정은 잠그고 조는 그 문제의 조로 바꿈(저장 안 함 — note-state saveS · chord-settings saveS2), 끝나면 onStop이 저장된 설정으로 되돌림.
 import { $, toast } from "../common/dom.js";
 import { t } from "../i18n/index.js";
+import { trackFeature } from "../common/track.js";
 
 let RV = null;   // { queue: 아직 남은 [{ symbol, spec, hits }], cur: 지금 문제, onStop(done) }
 export const reviewing = () => !!RV;
@@ -18,6 +19,7 @@ export const decodeSpec = o => JSON.parse(JSON.stringify(o), (k, v) => (v && Arr
 export function startReview(items, onStop) {
   const queue = (items || []).filter(it => it.spec);
   if (!queue.length) return false;
+  trackFeature("review");
   RV = { queue, cur: null, onStop };
   renderReview();
   return true;

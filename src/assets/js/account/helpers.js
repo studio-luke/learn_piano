@@ -2,7 +2,7 @@
 // 순수 함수만 있어서 Node에서 바로 테스트해요 (tests/account.test.js).
 
 /** 가입할 때 동의하는 약관·개인정보처리방침의 날짜. 두 페이지를 고치면 이 값과 두 페이지의 시행일을 함께 바꿀 것 */
-export const TERMS_VERSION = "2026-12-06";
+export const TERMS_VERSION = "2026-12-18";
 export const PW_MIN = 8, NICK_MAX = 20, NAME_MAX = 50;
 /** 탈퇴 유예 기간(일). supabase/schema.sql의 interval '7 days' 두 곳과 같아야 함 */
 export const GRACE_DAYS = 7;

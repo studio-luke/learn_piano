@@ -14,7 +14,8 @@
 //   - 결과 없이 사라진 문제(도중에 끄기, 연결 끊김, 페이지 닫기) → "중단"으로 세어 타이머 세션에 저장
 import { Engine } from "../core/engine.js";
 import { Account } from "../account/account.js";
-import { guestGate } from "../account/guest-limit.js";   // 비회원 하루 문제 수 제한 (2026-12-06)
+import { guestGate } from "../account/guest-limit.js";
+import { trackFeature } from "../common/track.js";   // 비회원 하루 문제 수 제한 (2026-12-06)
 import { t } from "../i18n/index.js";
 import { $, esc, chordHTML, toast, symbolHTML } from "../common/dom.js";
 import { S, setLocked } from "./settings.js";
@@ -86,6 +87,7 @@ export const inReview = () => !!review;
 export function startReview(items) {
   const queue = items.filter(it => Engine.rebuild(it.spec, S));   // 다시 만들 수 없는 문제는 건너뜀
   if (!queue.length) return;
+  trackFeature("review");
   review = { queue, cur: null };
   newQuestion();
 }
