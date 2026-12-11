@@ -142,7 +142,7 @@
           <div class="ear-actions">
             <!-- 맞힐 음이 여럿일 때(단음 ② 2개 · ③): [정답(1개)](지금 음만 보여 주고 다음으로) — [정답 확인] 자리는 [전체 정답] (2026-12-04, ear/note.js) -->
             <button class="btn" id="btnRevealOne" type="button" disabled hidden data-i18n="revealOne">정답(1개)🥲</button>
-            <button class="btn" id="btnReveal" type="button" disabled data-i18n="reveal">정답 확인🥲</button>
+            <button class="btn" id="btnReveal" type="button" disabled data-i18n="reveal">기권🥲</button>
             <button class="btn next" id="btnNext" type="button" disabled data-i18n="next">다음 문제 →</button>
           </div>
         </div>
@@ -207,7 +207,7 @@
           <div class="ear-actions">
             <!-- 맞힐 칸이 여럿일 때(코드 ③ 빈칸 2개 · ④): [정답(1개)](지금 칸만 보여 주고 다음 칸으로) — [정답 확인] 자리는 [전체 정답] (2026-12-04) -->
             <button class="btn" id="btnCRevealOne" type="button" disabled hidden data-i18n="revealOne">정답(1개)🥲</button>
-            <button class="btn" id="btnCReveal" type="button" disabled data-i18n="reveal">정답 확인🥲</button>
+            <button class="btn" id="btnCReveal" type="button" disabled data-i18n="reveal">기권🥲</button>
             <button class="btn next" id="btnCNext" type="button" disabled data-i18n="next">다음 문제 →</button>
           </div>
         </div>
@@ -218,7 +218,7 @@
              ③     조성 | BPM(같은 줄) · 조 밖의 음 포함 ─ 최소 박자 · 마디 수 ─ 받아쓸 것 · 멜로디 개연성 · 문제마다 기준음 재생 · MIDI 입력 허용
            단계에 맞지 않는 묶음·구분선은 pages/ear.js renderSettings가 hidden으로 -->
       <aside class="sheet" id="sheetNote" aria-label="출제 설정" data-i18n-aria="settings">
-        <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2></div>
+        <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2><span class="sheet-tools"><button class="linkbtn reset-btn" id="presetBtnEReset" type="button" data-i18n="resetDefaults">↺ 기본값으로</button><button class="linkbtn preset-btn" id="presetBtnE" type="button" data-i18n="presetMake">🔗 출제 설정 링크 복사</button></span></div>
         <!-- 다시 풀기 중 잠금 (ear/review.js) -->
         <p class="lock-note" hidden></p>
         <button class="sheet-lock" type="button" hidden tabindex="-1" aria-hidden="true"></button>
@@ -309,7 +309,7 @@
 
       <!-- 코드 ①의 출제 설정 (기기에 저장 chordoven.ear.chord1.v1 — ear/chord1.js) -->
       <aside class="sheet" id="sheetChord" aria-label="출제 설정" data-i18n-aria="settings" hidden>
-        <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2></div>
+        <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2><span class="sheet-tools"><button class="linkbtn reset-btn" id="presetBtnE1Reset" type="button" data-i18n="resetDefaults">↺ 기본값으로</button><button class="linkbtn preset-btn" id="presetBtnE1" type="button" data-i18n="presetMake">🔗 출제 설정 링크 복사</button></span></div>
         <!-- 다시 풀기 중 잠금 (ear/review.js) -->
         <p class="lock-note" hidden></p>
         <button class="sheet-lock" type="button" hidden tabindex="-1" aria-hidden="true"></button>
@@ -343,7 +343,7 @@
            조성 · 화성 범위(누적, 처음 다이아토닉 — 2026-11-29, ear/nondiatonic.js) · 코드 모양 [3화음 · 6화음 · 7화음 · add9](처음 6·7화음) ·
            도수 I~VII(♯·♭ 없이, 두 개 이상) ─ 자리바꿈 허용 · 문제마다 기준 코드 재생 · 텐션 허용(처음 꺼짐) -->
       <aside class="sheet" id="sheetChord2" aria-label="출제 설정" data-i18n-aria="settings" hidden>
-        <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2></div>
+        <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2><span class="sheet-tools"><button class="linkbtn reset-btn" id="presetBtnE2Reset" type="button" data-i18n="resetDefaults">↺ 기본값으로</button><button class="linkbtn preset-btn" id="presetBtnE2" type="button" data-i18n="presetMake">🔗 출제 설정 링크 복사</button></span></div>
         <!-- 다시 풀기 중 잠금 (ear/review.js) -->
         <p class="lock-note" hidden></p>
         <button class="sheet-lock" type="button" hidden tabindex="-1" aria-hidden="true"></button>

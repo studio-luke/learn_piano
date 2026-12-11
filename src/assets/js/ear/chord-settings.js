@@ -56,19 +56,48 @@ function withSaved(defaults, saved) {
   for (const k of Object.keys(defaults)) if (saved && saved[k] !== undefined) defaults[k] = saved[k];
   return defaults;
 }
+// 단계마다 처음 설정 (2026-12-11 — [기본값으로]·출제 설정 공유 링크가 같이 씀, ear/share.js).
+// 코드 ② · ③ · ④는 같은 모양에 다른 것만 own으로: 화성 범위 처음 '모달'(5, 2026-12-04), 텐션 허용 · 분수코드 허용은 처음 꺼짐,
+// ③은 자리바꿈 허용 켜짐, ④도 자리바꿈 허용 켜짐 · BPM 처음 120 (4마디 진행이라 조금 빠르게, 2026-12-04)
+const KEYED_OWN = { chord2: {}, chord3: { inv: true }, chord4: { inv: true, c3bpm: 120 } };
+const STORE_OF = { chord1: STORE, chord2: STORE2, chord3: STORE3, chord4: STORE4 };
+/** 그 단계의 처음 설정 (새 객체) */
+export function chordDefaults(lv) {
+  if (lv === "chord1") return { types: DEFAULT_TYPES.slice(), inv: false, tens: false, tenMax: 1, tenOmit: true, slash: false };
+  return { root: "C", minor: false, range: 5, cats: DEFAULT_CATS.slice(), degs: [1, 2, 3, 4, 5, 6, 7], inv: false, tonicEach: true, tens: false, tenMax: 1, tenOmit: true, slash: false, slashRoot: true,
+    c3count: 1, c3bpm: BPM_DEFAULT, c3metro: false, c4split: "mid", atonal: false, ...KEYED_OWN[lv] };
+}
+/** 그 단계의 출제 설정을 기기에 저장하는 이름 */
+export const chordStoreKey = lv => STORE_OF[lv];
+/** 그 단계의 지금 출제 설정 (코드 ①은 S, ②·③·④는 S2 — 단계를 바꿀 때 S2가 그 단계 것으로 바뀌어 있음) */
+export const chordSettingsOf = lv => (lv === "chord1" ? S : S2);
+/**
+ * 그 단계의 출제 설정을 p로 바꿈 (2026-12-11, [기본값으로]·공유 링크). 기기에 저장한 뒤 다시 읽어서 값 검사는 평소 읽기와 같게.
+ * 다음 문제부터 — 다만 조(조성 없이 포함)가 바뀌면 조를 손으로 바꿨을 때처럼(h.keyChanged — 시작한 뒤라면 새 문제)
+ */
+export function applyChordSettings(lv, p) {
+  const cur = chordSettingsOf(lv);
+  store.setJSON(STORE_OF[lv], { ...cur, ...p });
+  if (lv === "chord1") { S = loadS(); renderSettings(); return; }
+  const keyMoved = p.root !== cur.root || p.minor !== cur.minor || !!p.atonal !== !!cur.atonal;
+  loadKeyed(); useKeyedSettings(lv);
+  if (keyMoved) h.keyChanged(); else renderSettings2();
+  if (h.keyed()) setPad2();
+}
 function loadS() {
-  const s = withSaved({ types: DEFAULT_TYPES.slice(), inv: false, tens: false, tenMax: 1, tenOmit: true, slash: false }, store.getJSON(STORE));
+  const s = withSaved(chordDefaults("chord1"), store.getJSON(STORE));
   const known = new Set(GROUPS.flatMap(g => g.ids));
   s.types = s.types.filter(id => known.has(id));
   if (!s.types.length) s.types = DEFAULT_TYPES.slice();
+  s.tenMax = s.tenMax === 2 ? 2 : 1;
   return s;
 }
 export const saveS = () => store.setJSON(STORE, S);
-/** 코드 ② · ③ 설정 읽기 (기본값은 같고 — 화성 범위 처음 '모달'(5, 2026-12-04), 텐션 허용 · 분수코드 허용은 처음 꺼짐 — 다른 것만 own으로: ③은 자리바꿈 허용 켜짐) */
-function loadS2(key, own = {}) {
-  const s = withSaved({ root: "C", minor: false, range: 5, cats: DEFAULT_CATS.slice(), degs: [1, 2, 3, 4, 5, 6, 7], inv: false, tonicEach: true, tens: false, tenMax: 1, tenOmit: true, slash: false, slashRoot: true,
-    c3count: 1, c3bpm: BPM_DEFAULT, c3metro: false, c4split: "mid", atonal: false, ...own }, store.getJSON(key));
+/** 코드 ② · ③ · ④ 설정 읽기 (처음 값은 chordDefaults) */
+function loadS2(lv) {
+  const s = withSaved(chordDefaults(lv), store.getJSON(STORE_OF[lv]));
   s.c3count = s.c3count === 2 ? 2 : 1;
+  s.tenMax = s.tenMax === 2 ? 2 : 1;
   if (!["one", "mid", "two"].includes(s.c4split)) s.c4split = "mid";
   s.atonal = !!s.atonal;
   s.c3bpm = Math.min(BPM_MAX, Math.max(BPM_MIN, Math.round(+s.c3bpm) || BPM_DEFAULT));
@@ -81,9 +110,9 @@ function loadS2(key, own = {}) {
 }
 /** 코드 ② · ③ · ④ 설정을 기기에서 읽음 */
 function loadKeyed() {
-  S2only = loadS2(STORE2);
-  S3 = loadS2(STORE3, { inv: true });   // 코드 ③은 자리바꿈 허용이 처음 켜짐 (2026-12-04)
-  S4 = loadS2(STORE4, { inv: true, c3bpm: 120 });   // 코드 ④도 자리바꿈 허용이 처음 켜짐, BPM은 처음 120 (4마디 진행이라 조금 빠르게, 2026-12-04)
+  S2only = loadS2("chord2");
+  S3 = loadS2("chord3");
+  S4 = loadS2("chord4");
 }
 /** 틀린 문제 다시 풀기가 끝나면 (ear/review.js — 조를 문제마다 바꿔 두었음) 저장된 설정으로 되돌림 */
 export function reloadKeyed() {

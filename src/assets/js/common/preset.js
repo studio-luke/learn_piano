@@ -129,3 +129,34 @@ export function sameProg(p, cur) {
   if (!!p.slash !== !!cur.slash || !!p.meters !== !!cur.meters || !!p.ten !== !!cur.ten) return false;
   return !p.ten || p.tenMax === cur.tenMax;
 }
+
+// ---------- 청음 연습 (2026-12-11) ----------
+// 단계(?mode)마다 출제 설정 모양이 달라서 글자 형식 대신: 처음 설정과 다른 값만 JSON으로 담아 base64url로 → ?mode=<단계>&epreset=1.<base64url>
+// 읽을 때는 처음 설정(spec.defaults())에 있는 키만, 같은 자료형만 받음(다른 자료형이 하나라도 있으면 링크 전체를 버림).
+// 모르는 키는 건너뜀(나중에 없어진 옵션일 수 있어서). 값의 범위(조 이름·BPM 등)는 페이지가 설정을 읽을 때 다시 맞춤(ear/share.js)
+export const EAR_PARAM = "epreset";
+const b64url = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const fromB64url = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)));
+/** v가 처음 값 d와 같은 자료형인지 — 배열은 짧고, 안에 객체가 없고, 처음 값의 원소와 같은 자료형 */
+function sameKind(v, d) {
+  if (Array.isArray(d)) return Array.isArray(v) && v.length <= 64 && v.every(x => x !== null && typeof x !== "object" && (d.length === 0 || typeof x === typeof d[0]));
+  return typeof v === typeof d && (typeof d !== "string" || v.length <= 40);
+}
+/** 청음 출제 설정 → epreset 값. spec.defaults()는 지금 단계의 처음 설정 */
+export function encodeEar(S, spec) {
+  const d = spec.defaults(), diff = {};
+  for (const k of Object.keys(d)) if (JSON.stringify(S[k]) !== JSON.stringify(d[k])) diff[k] = S[k];
+  return VERSION + "." + b64url(JSON.stringify(diff));
+}
+/** epreset 값 → 지금 단계의 출제 설정 전체(링크에 없는 값은 처음 값). 잘못된 값이면 null */
+export function decodeEar(value, spec) {
+  if (typeof value !== "string" || value.length > MAX_LEN || !/^1\.[A-Za-z0-9_-]*$/.test(value)) return null;
+  let o;
+  try { o = JSON.parse(fromB64url(value.slice(2))); } catch { return null; }
+  if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+  const d = spec.defaults(), out = structuredClone(d);
+  for (const k of Object.keys(d)) if (k in o) { if (!sameKind(o[k], d[k])) return null; out[k] = o[k]; }
+  return out;
+}
+/** 청음: 링크 설정 p가 지금 설정 cur와 같은지 (처음 설정에 있는 키만 비교) */
+export const sameEar = (p, cur, spec) => Object.keys(spec.defaults()).every(k => JSON.stringify(p[k]) === JSON.stringify(cur[k]));

@@ -26,6 +26,7 @@ import { Midi } from "../input/midi.js";
 import { initPresetLink } from "../common/share-settings.js";
 import { NAME_TYPES } from "../core/naming.js";
 import { ROUTES } from "../common/sitemap.js";
+import { applyNext } from "../practice/apply-next.js";
 
 Sound.preload();   // 피아노 녹음은 페이지를 열자마자 받기 시작 (소리로 푸는 건 첫 터치 뒤 — practice/audio.js)
 
@@ -41,7 +42,9 @@ if (BOTH) {
 }
 
 // ---------- 출제 설정·건반·입력·버튼 ----------
-initSettings(() => newQuestion(true));   // 출제 설정을 바꿔 다시 낸 문제는 비회원 문제 수에 세지 않음
+// 출제 설정을 바꾸면 다음 문제부터 (2026-12-11, practice/apply-next.js) — 지금 문제는 그대로
+const settingsApplied = applyNext(state, newQuestion);
+initSettings(settingsApplied);
 // 건반: 문제로 눌린 건반은 그 음을 들려주고, 안 눌린 건반은 알림만 (2026-11-09).
 // 누른 것은 타이머의 "5분 무입력" 판정에서 입력으로 셈 — practice/timer.js가 화면 어디든 누르면 입력으로 치므로 따로 할 일 없음
 initKeys((m, pressed) => pressed ? Sound.note(m) : toast(t("keysQuestionOnly"), 2000));
@@ -150,7 +153,7 @@ const preset = initPresetLink({
     setTimer(false);
     Object.assign(S, p);
     if (S.optE) S.adv = true;   // [심화] 옵션이 켜져 있으면 펼쳐서 보여 줌
-    syncSettingsUI(); save(); newQuestion(true);
+    syncSettingsUI(); save(); settingsApplied();
   },
   // 덮어쓸 원래 설정: 이 기기에 저장된 설정, 또는 로그인했고 계정에 이 탭의 설정이 있음
   hasPrior: () => HAD_SAVED || (Account.active() && !!remoteSettings(Account.profile.name_settings)),

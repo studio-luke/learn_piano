@@ -31,8 +31,15 @@ export const S = loadS();
 export function loadS() {
   const s = Object.assign({}, S_DEFAULTS, store.getJSON("earNote.v1") || {}, store.getJSON(`ear.${ctx.mode}.v1`) || {});
   if (!KEY_ROOTS[s.minor ? "minor" : "major"].includes(s.root)) s.root = "C";
+  // 허용 값 밖이면 처음 값 (2026-12-11 — 출제 설정 공유 링크로 들어온 값도 여기서 거름, ear/share.js)
+  const oneOf = (k, ok) => { if (!ok.includes(s[k])) s[k] = S_DEFAULTS[k]; };
+  oneOf("speed", [0, 1, 2, 3]); oneOf("count", [1, 2]); oneOf("min", [4, 2, 1]); oneOf("bars", [1, 2]);
+  oneOf("write", ["both", "pitch", "rhythm"]); oneOf("chance", ["high", "mid", "low", "random"]);
+  s.bpm = Math.min(160, Math.max(40, Math.round(+s.bpm) || S_DEFAULTS.bpm));
   return s;
 }
+/** 지금 단계의 출제 설정을 저장하는 이름 (chordoven.ear.<단계>.v1) */
+export const noteStoreKey = () => `ear.${ctx.mode}.v1`;
 /** 단계를 바꿨을 때 그 단계의 설정으로 (S는 여러 파일이 같은 객체를 쥐고 있어서 내용만 바꿈) */
 export function reloadS() {
   const s = loadS();
@@ -41,7 +48,7 @@ export function reloadS() {
 }
 // 단음 단계일 때만 (2026-12-04 — 코드 단계에서도 불려 "ear.chord1.v1" 등에 단음 설정이 섞여 들어갔음).
 // 틀린 문제 다시 풀기 중에도 저장하지 않음 — 조가 그 문제의 것으로 바뀌어 있음 (2026-12-06, ear/review.js)
-export const saveS = () => { if (isNoteMode() && !reviewing()) store.setJSON(`ear.${ctx.mode}.v1`, S); };
+export const saveS = () => { if (isNoteMode() && !reviewing()) store.setJSON(noteStoreKey(), S); };
 // 조성 없이 연습하기(단음 ③만): 조표 없는 자리(NO_KEY)를 씀 — 스케일·기준음은 들려주지 않음 (2026-12-03)
 export const atonal = () => ctx.mode === "note3" && !!S.atonal;
 export const key = () => (atonal() ? NO_KEY : { root: S.root, minor: S.minor });

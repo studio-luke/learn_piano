@@ -37,6 +37,7 @@ import { pick, renderNoteButtons, resetNote } from "../ear/note.js";
 import { Account } from "../account/account.js";
 import { reviewing, startReview, stopReview, renderReview, initReview } from "../ear/review.js";
 import { reloadKeyed } from "../ear/chord-settings.js";
+import { initEarShare } from "../ear/share.js";
 startPage({ title: "navEar" });
 
 // ---------- 갈래·단계 ----------
@@ -281,6 +282,7 @@ function afterReview() {
   resetNote();
 }
 initReview();
+initEarShare();   // 출제 설정 공유 링크 · [기본값으로] (2026-12-11, ear/share.js)
 let reviewFromUrl = new URLSearchParams(location.search).get("review") === "1";
 Account.on("profile", async () => {
   if (!reviewFromUrl) return;
