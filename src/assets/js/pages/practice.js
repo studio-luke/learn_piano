@@ -8,6 +8,7 @@ import { Account } from "../account/account.js";
 import { hooks as authHooks, isOpen as authOpen } from "../account/auth-dialog.js";
 import { t, onLangChange } from "../i18n/index.js";
 import { $, toast } from "../common/dom.js";
+import { tipTracker } from "../common/track.js";
 import { store } from "../common/storage.js";
 import { S, IS_PC, HAD_SAVED, initSettings, syncSettingsUI, replaceSettings, save, DEFAULTS } from "../practice/settings.js";
 import { initKeyboard, setKeyLabels, selected, renderKeys, CODE_TO_MIDI, LOW, HIGH, setFull, selectable, select } from "../practice/keyboard.js";
@@ -169,7 +170,9 @@ function renderMidi() {
 
 // ---------- 폰 세로 안내 (한 번 닫으면 다시 안 나옴, 보이는 곳은 CSS가 정함) ----------
 $("rotateTip").hidden = store.get("rotateTip") === "closed";
-$("rotateTipClose").onclick = () => { $("rotateTip").hidden = true; store.set("rotateTip", "closed"); };
+const rotateUx = tipTracker("rotate", $("rotateTip"));   // 안내 반응 기록 (common/track.js)
+$("rotateTipClose").onclick = () => { rotateUx.done("close"); $("rotateTip").hidden = true; store.set("rotateTip", "closed"); };
+matchMedia("(orientation: landscape)").addEventListener("change", e => { if (e.matches) rotateUx.done("rotate"); else rotateUx.check(); });
 
 // ---------- 폰 세로 첫 방문: 출제 설정이 아래에 있다고 알려주는 알약 (2026-11-07) ----------
 // 지인들이 폰에서 스크롤을 내려야 코드 종류를 고를 수 있다는 걸 몰랐음.
@@ -179,14 +182,17 @@ $("rotateTipClose").onclick = () => { $("rotateTip").hidden = true; store.set("r
 {
   const tip = $("scrollTip");
   const head = document.querySelector(".sheet h2");
-  const done = () => { tip.hidden = true; store.set("scrollTip", "seen"); seen.disconnect(); };
+  let seenUx = null;
+  const done = () => { seenUx?.done("scroll"); tip.hidden = true; store.set("scrollTip", "seen"); seen.disconnect(); };
   // 제목이 화면 위쪽 65% 안에 들어와야 "봤다"고 침 — 맨 아래에 제목만 걸쳐 있으면(채점 버튼 줄 뒤, 코드 칩은 안 보임) 아직 모르는 상태라서
   const seen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) done(); }, { rootMargin: "0px 0px -35% 0px" });
   if (store.get("scrollTip") !== "seen" && head && "IntersectionObserver" in window) {
     tip.hidden = false;
+    const ux = tipTracker("scroll", tip);   // 안내 반응 기록 (common/track.js) — 알약·×를 먼저 보내 뒤따르는 "scroll"은 무시됨
     seen.observe(head);
-    $("scrollTipGo").onclick = () => { done(); head.closest(".sheet").scrollIntoView({ behavior: "smooth", block: "start" }); };
-    $("scrollTipX").onclick = done;   // ×: 스크롤하지 않고 닫기 (다시 안 나옴 — 2026-11-08)
+    $("scrollTipGo").onclick = () => { ux.done("go"); done(); head.closest(".sheet").scrollIntoView({ behavior: "smooth", block: "start" }); };
+    $("scrollTipX").onclick = () => { ux.done("close"); done(); };   // ×: 스크롤하지 않고 닫기 (다시 안 나옴 — 2026-11-08)
+    seenUx = ux;
   }
 }
 

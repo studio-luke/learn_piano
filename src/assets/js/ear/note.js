@@ -9,6 +9,7 @@ import { store } from "../common/storage.js";
 import * as Ins from "./instruments.js";
 import { Account } from "../account/account.js";
 import { guestGate } from "../account/guest-limit.js";   // 비회원 하루 문제 수 제한 (2026-12-06)
+import { uxQuestion } from "../common/track.js";   // 이용 통계 (2026-12-11)
 import { initKeys, markKeys } from "./keys.js";
 import { initStaff, showNotes, setSlots, setAnswerSlot, setGhostEnabled } from "./staff.js";
 import { makeDictation, BAR } from "./rhythm.js";
@@ -67,6 +68,7 @@ export const playPicked = m => Ins.pick(ctx.inst, m);
 const recSym = notes => `${atonal() ? "-" : S.root + (S.minor ? "m" : "")}:${notes.join(" ")}`;
 const recRange = () => (atonal() ? "atonal" : S.chromatic ? "chro" : "dia");
 function recBegin() {
+  uxQuestion("ear_" + ctx.mode, reviewing() ? null : S);   // 화면 사용 기록 (common/track.js, 2026-12-11) — 다시 풀기는 조를 문제마다 바꿔서 설정은 안 셈
   // 틀린 문제 다시 풀기용 문제 전체 (2026-12-06, ear/review.js) — 조 + ③ 받아쓰기 · ② 멜로디 · ① 음 (newQuestion이 그대로 되살림)
   const k = { root: S.root, minor: S.minor, atonal: atonal() };
   if (dictation()) {

@@ -10,6 +10,7 @@ import { Account } from "../account/account.js";
 import { hooks as authHooks, isOpen as authOpen } from "../account/auth-dialog.js";
 import { t, onLangChange } from "../i18n/index.js";
 import { $, toast } from "../common/dom.js";
+import { tipTracker } from "../common/track.js";
 import { store } from "../common/storage.js";
 import { S, save, HAD_SAVED, initSettings, syncSettingsUI, replaceSettings, remoteSettings, DEFAULTS } from "../naming/settings.js";
 import { TAB, BOTH, MODE } from "../naming/tab.js";
@@ -108,13 +109,16 @@ document.addEventListener("keyup", e => {
 {
   const tip = $("scrollTip");
   const head = document.querySelector(".sheet h2");
-  const done = () => { tip.hidden = true; store.set("nameScrollTip", "seen"); seen.disconnect(); };
+  let seenUx = null;
+  const done = () => { seenUx?.done("scroll"); tip.hidden = true; store.set("nameScrollTip", "seen"); seen.disconnect(); };
   const seen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) done(); }, { rootMargin: "0px 0px -35% 0px" });
   if (store.get("nameScrollTip") !== "seen" && head && "IntersectionObserver" in window) {
     tip.hidden = false;
+    const ux = tipTracker("scroll", tip);   // 안내 반응 기록 (common/track.js) — 알약·×를 먼저 보내 뒤따르는 "scroll"은 무시됨
     seen.observe(head);
-    $("scrollTipGo").onclick = () => { done(); head.closest(".sheet").scrollIntoView({ behavior: "smooth", block: "start" }); };
-    $("scrollTipX").onclick = done;   // ×: 스크롤하지 않고 닫기 (다시 안 나옴 — 2026-11-08)
+    $("scrollTipGo").onclick = () => { ux.done("go"); done(); head.closest(".sheet").scrollIntoView({ behavior: "smooth", block: "start" }); };
+    $("scrollTipX").onclick = () => { ux.done("close"); done(); };   // ×: 스크롤하지 않고 닫기 (다시 안 나옴 — 2026-11-08)
+    seenUx = ux;
   }
 }
 

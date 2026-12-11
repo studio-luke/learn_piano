@@ -34,6 +34,7 @@ import { initChord3, resetChord3, newQuestion3, playAll, follow, advance3, revea
 import * as Rec from "./record.js";
 import { reviewing, nextSpec, useKey } from "./review.js";
 import { guestGate } from "../account/guest-limit.js";   // 비회원 하루 문제 수 제한 (2026-12-06)
+import { uxQuestion } from "../common/track.js";   // 이용 통계 (2026-12-11)
 import { initChordSound, DUR, VEL, PART_GAP, isReplaying, seqNow, after, stopSound, play, playQ, chordAt, notesOf, playChord,
   arpNotes, scalePart, ascPart, cadPart, tonicPart, resolveNotes, bassNear, movedTo } from "./chord-sound.js";   // 소리 (2026-12-06 나눔)
 import { initChordSettings, useKeyedSettings, S, S2, saveS2, key2, keyLabel2, renderSettings2, warn2, setPad2 } from "./chord-settings.js";   // 출제 설정 (2026-12-04 나눔)
@@ -202,6 +203,7 @@ function render() {
  * ③④ symbol = 조 + 빈칸 코드들("C:Dm7 G7", 조성 없이는 "-:…"), quality = 화성 범위 r0~r5 · 조성 없이 atonal
  */
 function recBegin() {
+  uxQuestion("ear_" + level, reviewing() ? null : level === "chord1" ? S : S2);   // 화면 사용 기록 (common/track.js, 2026-12-11) — 다시 풀기는 조를 문제마다 바꿔서 설정은 안 셈
   // 마지막 인자 = 틀린 문제 다시 풀기용 문제 전체 (2026-12-06, ear/review.js) — 조(②③④) + 배치까지 (newQuestion이 그대로 되살림)
   const k = keyed() ? { root: S2.root, minor: S2.minor, atonal: !tonal() } : undefined;
   if (prog()) {

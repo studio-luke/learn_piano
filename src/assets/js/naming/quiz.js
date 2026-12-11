@@ -24,8 +24,8 @@ import { Both } from "./both.js";
 import { BOTH, MODE } from "./tab.js";
 import { drawGrand } from "../ear/grand.js";
 import { Account } from "../account/account.js";
-import { guestGate } from "../account/guest-limit.js";
-import { trackFeature } from "../common/track.js";   // 비회원 하루 문제 수 제한 (2026-12-06)
+import { guestGate } from "../account/guest-limit.js";   // 비회원 하루 문제 수 제한 (2026-12-06)
+import { trackFeature, uxQuestion } from "../common/track.js";   // 이용 통계 (2026-12-11)
 import { t } from "../i18n/index.js";
 import { $, toast, chordHTML, esc } from "../common/dom.js";
 import { S, setLocked } from "./settings.js";
@@ -259,6 +259,7 @@ export function newQuestion(free = false) {
   $("padHint").hidden = !(review ? state.q && state.q.inv : S.optInv); $("padHint").disabled = !ok;
   renderAll();
   startTiming(ok, { ...stats });
+  if (ok) uxQuestion(MODE, S);   // 화면 사용 기록: 설정 변경·버튼까지 걸린 시간 (common/track.js)
   if (skipped) toast(t("timerSkipped"), 2000);
   // 문제가 나오면 모든 음을 동시에 들려줌. 단 사용자가 화면을 한 번이라도 누르기 전에는 시도하지 않음 (iPhone 소리 문제)
   if (ok && touched) Sound.chord(state.q.notes.map(n => n.midi), false);

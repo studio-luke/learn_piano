@@ -16,10 +16,10 @@ import { $, toast } from "../common/dom.js";
 import { store } from "../common/storage.js";
 import { Sound } from "../practice/audio.js";
 import { Midi } from "../input/midi.js";
-import { trackStart } from "../common/track.js";
+import { trackStart, trackSettings, tipTracker } from "../common/track.js";
 import { createMetronome, clampBpm, BPM_MIN, BPM_MAX } from "../improv/metronome.js";
 import { initKeys, press } from "../improv/keys.js";
-import { initSettings, syncSettingsUI, presetSource, applyPreset, HAD_SAVED, setGen, DEFAULTS } from "../improv/settings.js";
+import { initSettings, syncSettingsUI, presetSource, applyPreset, HAD_SAVED, setGen, DEFAULTS, S as RandomS } from "../improv/settings.js";
 import { initPresetLink } from "../common/share-settings.js";
 import { Engine } from "../core/engine.js";
 import { ROUTES } from "../common/sitemap.js";
@@ -173,10 +173,22 @@ function togglePlay() {
   // 무작위 코드 모드: 첫 코드를 뽑을 수 없는 설정이면(코드 종류·베이스 0개) 시작하지 않고 이유를 알림
   if (chordMode(mode)) { const err = Random.start(); if (err) { toast(t(err)); return; } }
   trackStart();   // 코드 초견은 비회원 제한(guestGate)을 거치지 않으므로 첫 재생을 연습 시작으로 셈
+  settingsNow();
   metro.start({ bpm, beats: mode === "prog" ? prog.meter.pulses : 4, countIn: true });   // 소리를 낼 수 없어도 소리 없이 진행 (onSilent)
   renderPlay();
 }
 $("btnPlay").onclick = togglePlay;
+
+// ---------- 출제 설정 변경 기록 (2026-12-11, common/track.js) ----------
+// 문제가 없는 페이지라 재생을 시작할 때 지난 재생과 비교하고, 재생 중에 바꾸면 마지막으로 만진 뒤 5초 지나 한 번에 보냄
+// (옵션을 연달아 여러 개 바꾸는 동안 이벤트가 여러 개 나가지 않게). 바뀐 게 없으면 trackSettings가 보내지 않음
+const settingsNow = () => trackSettings(mode === "prog" ? "improv_prog" : "improv_random", mode === "prog" ? ProgS : RandomS);
+let settingsWait = 0;
+for (const id of ["sheetRandom", "sheetProg"]) for (const ev of ["click", "input"]) $(id).addEventListener(ev, () => {
+  if (!metro.running) return;
+  clearTimeout(settingsWait);
+  settingsWait = setTimeout(settingsNow, 5000);
+});
 
 // ---------- Space: 시작/중지 (2026-11-10) ----------
 // 옵션 체크·코드 칩·라디오·버튼에 초점이 있어도 그것을 누르지 않고 시작/중지 (랜덤 코드 연습·코드 추론하기의 Space와 같은 방식).
@@ -368,19 +380,21 @@ const scrollTip = (() => {
     x.seen.observe(document.querySelector("#" + x.sheet + " h2"));
   }
   TIPS.harmony = TIPS.random;   // 화성 진행 연습은 무작위 코드와 같은 출제 설정 카드라 알약도 같이 (위 반복 뒤에 붙여 두 번 관찰하지 않게)
-  function done(m) {
+  function done(m, action = "scroll") {
     const x = TIPS[m];
+    x.ux?.done(action);   // 안내 반응 기록 (common/track.js)
     x.active = false; store.set(x.key, "seen");
     if (x.seen) x.seen.disconnect();
     if (m === current) tip.hidden = true;
   }
-  $("scrollTipGo").onclick = () => { const m = current; done(m); $(TIPS[m].sheet).scrollIntoView({ behavior: "smooth", block: "start" }); };
-  $("scrollTipX").onclick = () => done(current);   // ×: 스크롤하지 않고 닫기 (다시 안 나옴)
+  $("scrollTipGo").onclick = () => { const m = current; done(m, "go"); $(TIPS[m].sheet).scrollIntoView({ behavior: "smooth", block: "start" }); };
+  $("scrollTipX").onclick = () => done(current, "close");   // ×: 스크롤하지 않고 닫기 (다시 안 나옴)
   /** 모드를 바꿀 때: 그 모드의 알약이 아직 남았으면 그 문구로 보임 */
   function show(m) {
     current = m;
     $("scrollTipText").textContent = t(TIPS[m].text);
     tip.hidden = !TIPS[m].active;
+    if (TIPS[m].active) (TIPS[m].ux ??= tipTracker("scroll_" + (m === "prog" ? "prog" : "random"), tip)).check();
   }
   return { show };
 })();

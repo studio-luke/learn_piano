@@ -22,6 +22,7 @@ import { startPage } from "../common/layout.js";
 import { isOpen as authOpen } from "../account/auth-dialog.js";
 import { t, onLangChange } from "../i18n/index.js";
 import { $, toast } from "../common/dom.js";
+import { tipTracker } from "../common/track.js";
 import { store } from "../common/storage.js";
 import * as Ins from "../ear/instruments.js";
 import { Midi } from "../input/midi.js";
@@ -298,17 +299,21 @@ Account.on("profile", async () => {
 // - "▼ 아래로 내리면 출제 설정을 바꿀 수 있어요" 알약: 누르면 출제 설정으로 스크롤. 출제 설정 제목이 화면 위쪽 65% 안에
 //   한 번 들어오거나 알약·×를 누르면 다시 안 나옴 (넓은 화면은 처음부터 보여서 곧바로 끝남)
 $("earRotateTip").hidden = store.get("earRotateTip") === "closed";
-$("earRotateTipX").onclick = () => { $("earRotateTip").hidden = true; store.set("earRotateTip", "closed"); };
+const rotateUx = tipTracker("rotate", $("earRotateTip"));   // 안내 반응 기록 (common/track.js)
+$("earRotateTipX").onclick = () => { rotateUx.done("close"); $("earRotateTip").hidden = true; store.set("earRotateTip", "closed"); };
+matchMedia("(orientation: landscape)").addEventListener("change", e => { if (e.matches) rotateUx.done("rotate"); else rotateUx.check(); });
 {
   const tip = $("earScrollTip");
   const heads = [...document.querySelectorAll("#sheetNote h2, #sheetChord h2, #sheetChord2 h2")];   // 단음·코드 출제 설정 — 보이는 쪽에 닿으면 끝
   const head = heads[0];
-  const done = () => { tip.hidden = true; store.set("earScrollTip", "seen"); seen.disconnect(); };
+  let ux = null;   // 안내 반응 기록 (common/track.js) — 알약·×를 먼저 보내 뒤따르는 "scroll"은 무시됨
+  const done = () => { ux?.done("scroll"); tip.hidden = true; store.set("earScrollTip", "seen"); seen.disconnect(); };
   const seen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) done(); }, { rootMargin: "0px 0px -35% 0px" });
   if (store.get("earScrollTip") !== "seen" && head && "IntersectionObserver" in window) {
     tip.hidden = false;
+    ux = tipTracker("scroll", tip);
     heads.forEach(h => seen.observe(h));   // 숨겨진 쪽은 화면에 들어오지 않아서 셈에 안 들어감
-    $("earScrollTipGo").onclick = () => { done(); document.querySelector(".sheet:not([hidden])")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
-    $("earScrollTipX").onclick = done;
+    $("earScrollTipGo").onclick = () => { ux.done("go"); done(); document.querySelector(".sheet:not([hidden])")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+    $("earScrollTipX").onclick = () => { ux.done("close"); done(); };
   }
 }
