@@ -55,8 +55,11 @@ test("build: every page sends the old workers.dev address to the same page on th
     const html = read(f);
     assert.strictEqual(html.split(MOVE_SCRIPT).length - 1, 1, f);                      // 딱 한 번
     assert.strictEqual(html.indexOf("<script"), html.indexOf(MOVE_SCRIPT), f);         // 다른 스크립트보다 먼저
-    assert.strictEqual(html.split(ANALYTICS).length - 1, 1, f);                        // 이용 통계 스크립트도 딱 한 번,
-    assert.ok(html.indexOf(ANALYTICS + "\n</head>") > 0, f);                           // </head> 바로 앞에
+    if (f.startsWith("teacher")) assert.ok(!html.includes(ANALYTICS), f);            // 선생님 화면은 통계 없음(주소에 학생 id),
+    else {
+      assert.strictEqual(html.split(ANALYTICS).length - 1, 1, f);                      // 나머지는 이용 통계 스크립트도 딱 한 번,
+      assert.ok(html.indexOf(ANALYTICS + "\n</head>") > 0, f);                         // </head> 바로 앞에
+    }
     assert.ok(html.indexOf("charset") < 1024, f);                                     // <meta charset>는 첫 1024바이트 안
   }
   // 실제로 돌려보기: 옛 주소면 경로·?·# 그대로 새 주소로, 미리보기·로컬 주소면 그대로
