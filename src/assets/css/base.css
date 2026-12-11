@@ -28,7 +28,7 @@
   --key-lbl: #806A59;
   --key-black-lbl: #FFFDF8;
   --card-shadow: 0 1px 0 rgba(90,55,30,.06), 0 6px 18px -10px rgba(90,55,30,.25);
-  --font-display: "DM Serif Display", "Noto Music", "Noto Serif KR", Georgia, serif;   /* 제목·코드 기호 */
+  --font-display: "DM Serif Display", "Noto Music", "IBM Plex Sans KR", Georgia, serif;   /* 로고·코드 기호(영문·숫자·음악 기호)만. 한글이 섞이면 명조 대신 고딕으로 (2026-12-11) */
   --font-body: "IBM Plex Sans KR", "Noto Music", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --radius: 14px;
   color-scheme: light;
