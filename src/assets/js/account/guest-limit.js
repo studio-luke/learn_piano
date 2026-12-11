@@ -19,6 +19,18 @@ const readN = () => countToday(store.getJSON(KEY), today());
 const writeN = n => store.setJSON(KEY, { day: today(), n });
 const isGuest = () => Account.configured && !Account.user;
 
+// 머리글: 비회원이면 [정답/시도] 대신 [비회원 n/20] (2026-12-11). 로그인 확인 전에는 지금 모양 그대로(회원 모양)
+// — 머리글은 layout.js startPage가 그리고, 이 파일은 연습 조각이 불러오므로 로그인 상태가 바뀔 때·문제를 셀 때 다시 그림
+function renderStat() {
+  const box = $("stGuestBox"); if (!box) return;
+  const g = Account.ready && isGuest();
+  box.hidden = !g;
+  if ($("stScore")) $("stScore").hidden = g;
+  else box.parentElement.hidden = !g;   // 청음: 정답/시도가 없으니 회원에게는 묶음째 숨김(폰에서 빈 줄이 생기지 않게)
+  $("stGuest").textContent = readN();
+}
+Account.on("change", renderStat);
+
 /**
  * 새 문제를 내기 직전에 부름. 회원이면 그냥 true.
  * 비회원은 하나 세고 true, 오늘 몫을 다 썼으면 가입 안내 창을 띄우고 false (문제를 내지 말 것).
@@ -30,7 +42,7 @@ export function guestGate() {
   if (!isGuest()) return true;
   const s = guestStep(readN());
   if (!s.allow) { showBlock(); return false; }
-  writeN(s.n);
+  writeN(s.n); renderStat();
   if (s.notice) showNotice();
   return true;
 }

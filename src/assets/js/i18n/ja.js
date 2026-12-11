@@ -189,6 +189,7 @@ export default {
   errNickname: "ニックネームを入力してください（最大20文字）。",
   errAgree: "必須項目にすべて同意してください。",
   errSource: "登録のきっかけを選択してください。",
+  guestStat: "ゲスト",   // 머리글 "비회원 n/20"
   guestNoticeTitle: "会員登録なしでは1日{n}問まで練習できます",
   guestNoticeText: "今日はあと{left}問です。無料会員登録で制限なく練習できます。",
   guestBlockTitle: "今日の無料練習{n}問をすべて解きました",

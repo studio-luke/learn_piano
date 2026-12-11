@@ -39,7 +39,7 @@ import { Account } from "../account/account.js";
 import { reviewing, startReview, stopReview, renderReview, initReview } from "../ear/review.js";
 import { reloadKeyed } from "../ear/chord-settings.js";
 import { initEarShare } from "../ear/share.js";
-startPage({ title: "navEar" });
+startPage({ title: "navEar", guest: true });   // 청음은 정답/시도가 없어 비회원 n/20만
 
 // ---------- 갈래·단계 ----------
 // mode = 주소 ?mode 값(한 번 정하면 바꾸지 않음 — 화면 번호(num)와 따로라 0단계·2.5단계를 끼워 넣어도 됨).

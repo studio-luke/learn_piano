@@ -189,6 +189,7 @@ export default {
   errNickname: "请输入昵称（最多 20 个字符）。",
   errAgree: "请勾选所有必填项。",
   errSource: "请选择注册途径。",
+  guestStat: "游客",   // 머리글 "비회원 n/20"
   guestNoticeTitle: "未注册用户每天最多可练习 {n} 题",
   guestNoticeText: "今天还剩 {left} 题。免费注册即可无限练习。",
   guestBlockTitle: "今天的 {n} 道免费练习已全部完成",
