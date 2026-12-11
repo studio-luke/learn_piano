@@ -132,3 +132,30 @@ test("preset: chord sight-reading harmony / 8-bar tabs — own formats, round tr
   assert.ok(P.sameProg(P.decodeProg("1-2-5-0-1-M"), { ...p, ten: false }), "텐션이 꺼져 있으면 개수는 비교 안 함");
   for (const bad of ["1-4-5-0-2-T", "1-2-7-0-2-T", "1-2-5-4-2-T", "1-2-5-0-x-T"]) assert.strictEqual(P.decodeProg(bad), null, bad);
 });
+
+// ---------- 청음 연습 (?mode=<단계>&epreset=…, 2026-12-11) ----------
+import { encodeEar, decodeEar, sameEar } from "../src/assets/js/common/preset.js";
+const EAR = { defaults: () => ({ root: "C", minor: false, bpm: 60, write: "pitch", types: ["M", "m"], degs: [1, 2, 3] }) };
+
+test("ear preset: round trip, only changed values travel, defaults fill the rest", () => {
+  const S = { ...EAR.defaults(), root: "B♭", minor: true, types: ["dom7"] };
+  const v = encodeEar(S, EAR);
+  assert.match(v, /^1\.[A-Za-z0-9_-]*$/);
+  assert.deepStrictEqual(decodeEar(v, EAR), S);
+  assert.ok(sameEar(decodeEar(v, EAR), S, EAR));
+  assert.ok(!sameEar(decodeEar(v, EAR), EAR.defaults(), EAR));
+  assert.deepStrictEqual(decodeEar(encodeEar(EAR.defaults(), EAR), EAR), EAR.defaults());   // 처음 설정 = 빈 차이
+});
+
+test("ear preset: rejects bad values, ignores unknown keys", () => {
+  const enc = o => "1." + Buffer.from(JSON.stringify(o)).toString("base64url");
+  assert.strictEqual(decodeEar(enc({ bpm: "60" }), EAR), null);              // 자료형이 다름
+  assert.strictEqual(decodeEar(enc({ types: [{ x: 1 }] }), EAR), null);       // 배열 안 객체
+  assert.strictEqual(decodeEar(enc({ degs: ["1"] }), EAR), null);             // 배열 원소 자료형
+  assert.strictEqual(decodeEar(enc({ root: "x".repeat(41) }), EAR), null);    // 긴 글자
+  assert.strictEqual(decodeEar(enc([1]), EAR), null);
+  assert.strictEqual(decodeEar("2." + "e30", EAR), null);                     // 모르는 버전
+  assert.strictEqual(decodeEar("1.!!", EAR), null);
+  assert.strictEqual(decodeEar("1.notjson", EAR), null);
+  assert.deepStrictEqual(decodeEar(enc({ later: 1, bpm: 90 }), EAR), { ...EAR.defaults(), bpm: 90 });   // 모르는 키는 건너뜀
+});

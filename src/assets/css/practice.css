@@ -143,6 +143,8 @@
 /* 제목 줄: 제목 + 오른쪽 끝 공유 링크 버튼. 버튼은 잠금 막(.sheet-lock, z-index 3) 위에 올려 잠겨 있어도 누를 수 있게 */
 .sheet-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .preset-btn { position: relative; z-index: 4; }
+/* 오른쪽 끝 버튼 묶음: [↺ 기본값으로] [🔗 링크] (2026-12-11). 기본값 버튼은 잠금 막 아래라 잠겨 있으면 막이 이유를 알려줌 */
+.sheet-tools { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-left: auto; }
 .sheet h3 { margin: 0; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .group { display: flex; flex-direction: column; gap: 8px; }
 .group-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }

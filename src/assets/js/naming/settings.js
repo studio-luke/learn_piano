@@ -75,7 +75,7 @@ let onChange = () => {};
 
 /**
  * 출제 설정 카드 만들기.
- * @param changed  출제 범위가 바뀌면 부를 함수 (새 문제를 냄)
+ * @param changed  출제 범위가 바뀌면 부를 함수 (다음 문제부터 적용 — practice/apply-next.js)
  */
 export function initSettings(changed) {
   onChange = changed;
@@ -118,7 +118,7 @@ export function initSettings(changed) {
   $("sheetLock").onclick = () => { if (lockReason) toast(t(lockReason)); };
 }
 
-// 출제 범위가 바뀜: 화면 맞추고 저장, 0.25초 뒤 새 문제 (칩을 연달아 누를 때 문제가 계속 바뀌지 않게)
+// 출제 범위가 바뀜: 화면 맞추고 저장, 0.25초 뒤 페이지에 알림 (칩을 연달아 누를 때 한 번만)
 let timer;
 function settingsChanged() { syncSettingsUI(); save(); clearTimeout(timer); timer = setTimeout(onChange, 250); }
 

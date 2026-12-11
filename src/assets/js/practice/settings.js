@@ -77,7 +77,7 @@ let onChange = () => {};
 
 /**
  * 출제 설정 카드 만들기.
- * @param changed  출제 범위가 바뀌면 부를 함수 (새 문제를 냄)
+ * @param changed  출제 범위가 바뀌면 부를 함수 (다음 문제부터 적용 — practice/apply-next.js)
  */
 export function initSettings(changed) {
   onChange = changed;
@@ -88,8 +88,8 @@ export function initSettings(changed) {
     const box = document.createElement("div");
     box.className = "group";
     box.innerHTML = `<div class="group-head"><h3 data-i18n="g_${g.id}"></h3><button class="linkbtn" type="button" data-group="${g.id}" data-i18n="groupAll"></button></div>` +
-      (g.note ? `<p class="note" data-i18n="g_${g.id}Note"></p>` : "") +
-      `<div class="chips">${types.map(x => `<label class="chip"><input type="checkbox" id="type-${x.id}" data-type="${x.id}"><span>${chipHTML(x.name)}</span></label>`).join("")}</div>`;
+      `<div class="chips">${types.map(x => `<label class="chip"><input type="checkbox" id="type-${x.id}" data-type="${x.id}"><span>${chipHTML(x.name)}</span></label>`).join("")}</div>` +
+      (g.note ? `<p class="note" data-i18n="g_${g.id}Note"></p>` : "");   // 묶음 안내는 칩 아래 (2026-12-11)
     tg.appendChild(box);
   }
   applyI18n(tg);   // 방금 만든 묶음 제목·[전체] 버튼에 문구 넣기
@@ -123,7 +123,7 @@ export function initSettings(changed) {
   $("sheetLock").onclick = () => { if (lockReason) toast(t(lockReason)); };
 }
 
-// 출제 범위가 바뀜: 화면 맞추고 저장, 잠깐(0.25초) 기다렸다가 새 문제 (칩을 연달아 누를 때 문제가 계속 바뀌지 않게)
+// 출제 범위가 바뀜: 화면 맞추고 저장, 잠깐(0.25초) 기다렸다가 페이지에 알림 (칩을 연달아 누를 때 한 번만)
 let timer;
 function settingsChanged() { syncSettingsUI(); save(); clearTimeout(timer); timer = setTimeout(onChange, 250); }
 

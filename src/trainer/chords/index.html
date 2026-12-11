@@ -69,7 +69,7 @@
              출제 설정이 한 번 화면에 들어오면 이 기기에서는 다시 안 나옴 (pages/practice.js) -->
         <div class="scroll-tip" id="scrollTip" hidden><button class="scroll-tip-go" id="scrollTipGo" type="button"><span class="scroll-tip-arrow" aria-hidden="true">▼</span><span data-i18n="scrollTip">아래로 내리면 출제할 코드를 고를 수 있어요</span></button><button class="scroll-tip-x" id="scrollTipX" type="button" aria-label="닫기" data-i18n-aria="close">×</button></div>
         <button class="btn primary" id="btnCheck"><span data-i18n="check">제출</span><kbd>Enter</kbd></button>
-        <button class="btn" id="btnReveal"><span data-i18n="reveal">정답 확인</span><kbd>G</kbd></button>
+        <button class="btn" id="btnReveal"><span data-i18n="reveal">기권🥲</span><kbd>G</kbd></button>
         <button class="btn next" id="btnNext"><span data-i18n="next">다음 문제 →</span><kbd>N</kbd></button>
       </div>
 
@@ -85,7 +85,7 @@
     <!-- 출제 설정 (코드 종류 칩은 assets/js/practice/settings.js가 그림) -->
     <aside class="sheet" aria-label="출제 설정" data-i18n-aria="settings">
       <!-- 제목 줄: 오른쪽에 출제 설정 공유 링크 버튼(관리자에게만 보임, common/share-settings.js) — 잠겨 있어도 누를 수 있음 -->
-      <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2><button class="linkbtn preset-btn" id="presetBtn" type="button" hidden data-i18n="presetMake">🔗 이 설정으로 링크 만들기</button></div>
+      <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2><span class="sheet-tools"><button class="linkbtn reset-btn" id="presetBtnReset" type="button" data-i18n="resetDefaults">↺ 기본값으로</button><button class="linkbtn preset-btn" id="presetBtn" type="button" data-i18n="presetMake">🔗 출제 설정 링크 복사</button></span></div>
       <p class="lock-note" id="lockNote" hidden></p>
       <button class="sheet-lock" id="sheetLock" type="button" hidden tabindex="-1" aria-hidden="true"></button>
 
@@ -100,12 +100,14 @@
           <div class="bases" id="bases"></div>
           <div><button class="white-btn" id="basesWhite" type="button" aria-pressed="false" data-i18n="whiteKeys">흰 건반</button><button class="linkbtn" id="basesAll" type="button" data-i18n="selectAll">모두 선택</button><button class="linkbtn" id="basesNone" type="button" data-i18n="selectNone">모두 해제</button></div>
         </div>
-        <label class="check"><input type="checkbox" id="optC"><span><span data-i18n="optC">세븐코드에 텐션 추가 허용</span><small data-i18n="optCsub"></small></span></label>
+        <label class="check"><input type="checkbox" id="optC"><span><span data-i18n="optC">세븐코드에 텐션 추가 허용</span></span></label>
         <div class="sub" id="cBox" hidden>
           <div class="chips radios" role="radiogroup" aria-label="텐션 개수" data-i18n-aria="tensionCount">
             <label class="chip"><input type="radio" name="cMax" id="cMax1" value="1" checked><span data-i18n="max1">최대 1개</span></label>
             <label class="chip"><input type="radio" name="cMax" id="cMax2" value="2"><span data-i18n="max2">최대 2개</span></label>
           </div>
+          <!-- 7alt 안내는 텐션 개수 칩 아래로 (2026-12-11) — 옵션을 켰을 때만 보임 -->
+          <p class="note" data-i18n="optCsub"></p>
           <p class="note" data-i18n="cNote"></p>
         </div>
       </div>

@@ -106,7 +106,7 @@
       <aside class="sheet" id="sheetRandom" aria-label="출제 설정" data-i18n-aria="settings">
         <!-- 제목 줄: 오른쪽에 출제 설정 공유 링크 버튼(관리자에게만 보임, common/share-settings.js — 랜덤 코드 연습과 같음) -->
         <!-- 무작위 코드 탭은 #presetBtn, 화성 진행 연습 탭은 #presetBtnH (같은 카드라 탭에 따라 하나만 보임 — improv.css) -->
-        <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2><button class="linkbtn preset-btn" id="presetBtn" type="button" hidden data-i18n="presetMake">🔗 이 설정으로 링크 만들기</button><button class="linkbtn preset-btn" id="presetBtnH" type="button" hidden data-i18n="presetMake">🔗 이 설정으로 링크 만들기</button></div>
+        <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2><span class="sheet-tools"><button class="linkbtn reset-btn" id="presetBtnReset" type="button" data-i18n="resetDefaults">↺ 기본값으로</button><button class="linkbtn preset-btn" id="presetBtn" type="button" data-i18n="presetMake">🔗 출제 설정 링크 복사</button><button class="linkbtn reset-btn" id="presetBtnHReset" type="button" data-i18n="resetDefaults">↺ 기본값으로</button><button class="linkbtn preset-btn" id="presetBtnH" type="button" data-i18n="presetMake">🔗 출제 설정 링크 복사</button></span></div>
         <p class="note" data-i18n="improvApplyNext">연주 중에 바꾼 설정은 그다음 코드부터 적용돼요.</p>
 
         <div class="opt">
@@ -201,7 +201,7 @@
 
       <!-- 8마디 코드진행 모드의 출제 설정 (improv/prog-settings.js). 코드 종류·베이스는 고를 수 없음(전부) — 옵션 알파벳은 화면에 안 보임 -->
       <aside class="sheet" id="sheetProg" aria-label="출제 설정" data-i18n-aria="settings" hidden>
-        <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2><button class="linkbtn preset-btn" id="presetBtnP" type="button" hidden data-i18n="presetMake">🔗 이 설정으로 링크 만들기</button></div>
+        <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2><span class="sheet-tools"><button class="linkbtn reset-btn" id="presetBtnPReset" type="button" data-i18n="resetDefaults">↺ 기본값으로</button><button class="linkbtn preset-btn" id="presetBtnP" type="button" data-i18n="presetMake">🔗 출제 설정 링크 복사</button></span></div>
         <p class="note" data-i18n="progApplyNew">바꾼 설정은 [새 코드진행]을 누르면 적용돼요.</p>
 
         <div class="opt">

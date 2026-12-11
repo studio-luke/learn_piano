@@ -1,5 +1,5 @@
 // ===== 출제 설정 공유 링크 (2026-11-10) =====
-// 선생님(지금은 관리자)이 문제 페이지의 [🔗 이 설정으로 링크 만들기]를 누르면 지금 출제 설정이 담긴 주소를 복사해요.
+// 문제 페이지의 [🔗 출제 설정 링크 복사]를 누르면 지금 출제 설정이 담긴 주소를 복사해요 (2026-12-11부터 모든 사람에게 보임 — 전에는 관리자만).
 // 그 주소를 연 사람에게는 "이 설정으로 바꿀까요?" 창을 띄우고, [바꾸기]면 이 기기와 계정(로그인했으면) 설정을 모두 바꿔요.
 // 학생에게 "이렇게 옵션 설정하고 연습해"라고 말해도 잘 따라 하지 않아서 만든 기능이에요.
 //
@@ -18,8 +18,11 @@
 //
 // 공유하는 것: 코드 종류, 옵션 B와 베이스, 옵션 C와 텐션 개수, D·E(랜덤 코드 연습), E·자리바꿈(코드 추론하기).
 // 공유하지 않는 것: 키보드로 건반 입력·MIDI(기기별), 소리·건반 음이름 표시·[심화] 펼침(보는 사람 취향), 타이머(설정이 아니라 켜고 끄는 상태).
-// 버튼을 숨기는 건 화면에서만이라 형식을 아는 사람은 링크를 직접 만들 수 있지만, 링크는 연 사람 자신의 설정만
-// 그 사람이 [바꾸기]를 눌렀을 때 바꾸므로 괜찮아요. 대신 읽을 때 허용 목록으로 값을 꼼꼼히 걸러요(preset.js decodePreset).
+// 누구나 링크를 만들 수 있지만, 링크는 연 사람 자신의 설정만 그 사람이 [바꾸기]를 눌렀을 때 바꾸므로 괜찮아요.
+// 대신 읽을 때 허용 목록으로 값을 꼼꼼히 걸러요(preset.js decodePreset).
+//
+// [↺ 기본값으로] (2026-12-11): 같은 카드 제목 줄의 <링크 버튼 id>Reset 버튼. 확인 창 → 링크에 담는 항목만 처음 설정(defaults)으로
+// (?preset=default 링크와 같은 길 — apply가 화면·저장·다음 문제 처리). 소리·음이름 표시 같은 보기 설정은 그대로.
 import { Account } from "../account/account.js";
 import { ROOT } from "./sitemap.js";
 import { t } from "../i18n/index.js";
@@ -65,6 +68,14 @@ function miniDialog(html) {
   return dlg;
 }
 
+/** [기본값으로] 확인 창 — [되돌리기]를 누르면 yes() (2026-12-11). 로그인한 사람은 계정 설정까지 바뀌어 되돌릴 수 없어서 한 번 물음 */
+function askReset(yes) {
+  const dlg = miniDialog(`<p>${esc(t("resetAsk"))}</p>
+    <div class="mini-dlg-btns"><button type="button" class="btn" data-no>${esc(t("cancel"))}</button><button type="button" class="btn primary" data-yes>${esc(t("resetDo"))}</button></div>`);
+  dlg.querySelector("[data-no]").onclick = () => dlg.close();
+  dlg.querySelector("[data-yes]").onclick = () => { dlg.close(); yes(); };
+}
+
 /** 링크를 클립보드에 복사. 안 되면(http LAN 주소 등 보안 컨텍스트가 아닌 곳) 링크를 고른 상태로 보여 줌 */
 async function copyLink(url) {
   trackFeature("share");
@@ -82,10 +93,11 @@ async function copyLink(url) {
 }
 
 /**
- * 공유 링크 연결: 버튼(관리자만 보임)과, 이 페이지를 ?preset 주소로 열었을 때의 확인 창.
+ * 공유 링크 연결: 링크 버튼·[기본값으로] 버튼과, 이 페이지를 ?preset 주소로 열었을 때의 확인 창.
  * @param spec    PresetSpec (+ query: 주소에 같이 담을 값, 예 "mode=harmony")
  * @param codec   { param, encode, decode, same } — 링크 형식 (없으면 코드 종류 형식 ?preset)
- * @param btnId   링크 만들기 버튼 id (없으면 "presetBtn")
+ * @param btnId   링크 만들기 버튼 id (없으면 "presetBtn"). 같은 id + "Reset"인 버튼이 있으면 [기본값으로]로 연결
+ * @param extraBtns 같은 일을 하는 버튼이 더 있을 때 그 id들 (청음 연습 — 단계마다 출제 설정 카드가 달라서, 각 카드에 같은 두 버튼)
  * @param S       그 페이지의 출제 설정 객체(읽기만 — 링크 만들 때), 또는 그런 객체를 돌려주는 함수
  *                (코드 초견처럼 링크에 담기 전에 값을 바꿔야 할 때 — 마디수 "0.5" → barsHalf)
  * @param apply   (설정 일부) => void  [바꾸기]를 눌렀을 때 페이지가 S에 넣고 화면·저장(기기+계정)·새 문제까지 처리
@@ -98,12 +110,12 @@ async function copyLink(url) {
  *             로그인한 학생은 페이지를 열 때마다 계정 설정이 기기 설정을 덮어써서(Account "profile"),
  *             true면 페이지가 계정 설정을 받는 대신 지금 설정을 계정에 올려야 링크 설정이 되돌아가지 않음
  */
-export function initPresetLink({ spec, S, apply, defaults, hasPrior = () => true, codec = DEFAULT_CODEC, btnId = "presetBtn" }) {
-  // 버튼: 관리자에게만 (선생님 역할이 생기면 여기 조건에 추가)
-  const btn = $(btnId);
-  const showBtn = () => { btn.hidden = !Account.isAdmin(); };
-  Account.on("change", showBtn); showBtn();
-  btn.onclick = () => copyLink(presetUrl(typeof S === "function" ? S() : S, spec, codec));
+export function initPresetLink({ spec, S, apply, defaults, hasPrior = () => true, codec = DEFAULT_CODEC, btnId = "presetBtn", extraBtns = [] }) {
+  for (const id of [btnId, ...extraBtns]) {
+    $(id).onclick = () => copyLink(presetUrl(typeof S === "function" ? S() : S, spec, codec));
+    const reset = $(id + "Reset");
+    if (reset && defaults) reset.onclick = () => askReset(() => { apply(codec.decode(codec.encode(defaults(), spec), spec)); toast(t("resetDone")); });
+  }
 
   // 주소에 ?preset이 있으면: 주소창에서 먼저 지우고(새로고침해도 다시 묻지 않게), 로그인 확인이 끝난 뒤 정함 (2026-11-10):
   //   - 지금 설정과 같음 → 아무것도 안 함
