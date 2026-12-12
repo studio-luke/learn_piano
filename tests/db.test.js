@@ -63,7 +63,7 @@ test("db: practice records, permissions, stats, timer (play)", async () => {
   r = await as(S2, "select public.practice_summary($1, '7d', current_date) s", [S2]);
   ok(JSON.stringify(r.rows[0].s.byRoot.map(x => x.r).sort()) === JSON.stringify(["B♭", "C", "C𝄪", "F♯"]), "byRoot " + JSON.stringify(r.rows[0].s.byRoot));
   r = await as(A, "select public.student_overview($1, current_date) s", [S2]); const o = r.rows[0].s;
-  ok(o.recent.length === 50 && o.recent[0].symbol === "B♭" && o.days === 1 && o.week.length === 1 && o.byRoot.length === 4 && o.joined, "overview " + JSON.stringify({ ...o, recent: o.recent.slice(0, 2) }));
+  ok(o.recent.length === 50 && o.recent[0].symbol === "B♭" && o.days === 1 && o.week.length === 1 && o.byRoot.length === 4 && o.joined && o.email.endsWith("@x"), "overview " + JSON.stringify({ ...o, recent: o.recent.slice(0, 2) }));
   e = null; try { await as(S2, "select public.student_overview($1, current_date)", [S2]); } catch (x) { e = x; } ok(e, "overview is admin only");
   // custom range
   await db.query("insert into public.practice_log (user_id, day, quality, symbol, first_try) values ($1, current_date - 100, 'maj', 'C', true), ($1, current_date - 40, 'maj', 'D', false)", [S2]);

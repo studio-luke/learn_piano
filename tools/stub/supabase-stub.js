@@ -98,7 +98,7 @@
       const g = key => { const m = new Map(); for (const r of rows) { const k = key(r); const x = m.get(k) || { n: 0, ok: 0 }; x.n++; x.ok += r.first_try ? 1 : 0; m.set(k, x); } return m; };
       const wk = new Map(); for (const r of rows) if (r.day > day(7)) wk.set(r.day, (wk.get(r.day) || 0) + 1);
       const pr = db.profiles.find(p => p.id === p_user);
-      return { nickname: pr.nickname, full_name: pr.full_name, sessions: 4, abandoned: 2, joined: "2026-03-02T09:00:00Z", byQuality: [...g(r => r.quality)].map(([q, x]) => ({ q, ...x })),
+      return { nickname: pr.nickname, full_name: pr.full_name, email: `${pr.id}@example.test`, sessions: 4, abandoned: 2, joined: "2026-03-02T09:00:00Z", byQuality: [...g(r => r.quality)].map(([q, x]) => ({ q, ...x })),
         byRoot: [...g(r => r.symbol.match(/^[A-G][♯♭]?/)[0])].map(([r, x]) => ({ r, ...x })),
         days: new Set(rows.map(r => r.day)).size, lastDay: rows.length ? rows[rows.length - 1].day : null,
         week: [...wk].map(([d, n]) => ({ d, n })), recent: rows.slice(-50).reverse().map(r => ({ d: r.day, symbol: r.symbol, q: r.quality, first: r.first_try, review: !!r.review, ms: r.duration_ms ?? null, hint: !!r.hinted, mode: r.mode || "play", answer: r.answer ?? null })), byTension: [] };

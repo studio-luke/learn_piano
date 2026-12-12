@@ -907,6 +907,7 @@ begin
     'nickname', (select nickname from public.profiles where id = p_user),
     'full_name', (select full_name from public.profiles where id = p_user),
     'name_confirmed', (select name_confirmed from public.profiles where id = p_user),
+    'email', (select email from auth.users where id = p_user),   -- 2026-12-12: teacher view shows the student's email
     'joined', (select created_at from public.profiles where id = p_user),
     'sessions', (select count(*) from public.timer_sessions where user_id = p_user and public.mode_in(p_mode, mode)),
     'abandoned', (select coalesce(sum(abandoned), 0) from public.timer_sessions where user_id = p_user and public.mode_in(p_mode, mode)),

@@ -66,7 +66,7 @@ function render() {
     ? `<div class="st-who"><b>${esc(ov.nickname)}</b><span class="st-name-edit"><input type="text" id="nameInput" maxlength="50" value="${esc(nameEdit.value)}" autocomplete="off">
         <button type="button" class="mini-btn" data-name="save">${esc(t("doSave"))}</button><button type="button" class="linkbtn" data-name="cancel">${esc(t("nameCancel"))}</button></span>
         ${nameEdit.err ? `<span class="st-name-err">${esc(t(nameEdit.err))}</span>` : ""}</div>`
-    : `<p class="st-who"><b>${esc(ov.nickname)}</b><span>${esc(ov.full_name)}</span>${nameTag}<button type="button" class="linkbtn" data-name="edit">${esc(t("nameEdit"))}</button></p>`;
+    : `<p class="st-who"><b>${esc(ov.nickname)}</b><span>${esc(ov.full_name)}</span>${nameTag}<button type="button" class="linkbtn" data-name="edit">${esc(t("nameEdit"))}</button>${ov.email ? `<span>${esc(ov.email)}</span>` : ""}</p>`;
   const weak = `<section class="st-card"><h3>${esc(t("weakH"))}</h3>
     <div class="st-pair">
       <div><h4>${esc(t(mode === "ear_note1" ? "weakDegrees" : "weakTypes"))}</h4>${weakList(ov.byQuality || [], r => qualityName(r.q, mode))}</div>
