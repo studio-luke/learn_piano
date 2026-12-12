@@ -78,6 +78,8 @@
 .im-play { flex: 1; min-width: 140px; font-size: 16px; }
 /* 재생 중에는 [중지]: 강조색 대신 글자색 버튼으로 바꿔 지금 상태가 한눈에 보이게 */
 .im-play[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+/* 공통 .btn:hover가 배경만 바꿔 글자와 같은 색이 되므로(2026-12-12) 배경은 그대로 두고 살짝 밝게만 */
+.btn.im-play[aria-pressed="true"]:hover:not(:disabled) { background: var(--ink); filter: brightness(1.06); }
 
 /* ---------- 88건반 (컴퓨터만) ---------- */
 .im-keys { gap: 12px; }
