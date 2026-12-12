@@ -173,7 +173,7 @@ function buildTones(type, root, tens, alt, s, loose = false) {
   if (alt) {
     // 7alt: R 3 ♭7 필수, 완전5도는 선택, ♭9 ♯9 ♯11 ♭13 중 하나 이상
     for (const [semi, deg] of [[0, 1], [4, 3], [10, 7]]) {
-      const t = spellTone(root, semi, deg); tones.push({ ...t, role: "chord", semi }); required.add(t.pc);
+      const t = spellTone(root, semi, deg); tones.push({ ...t, role: "chord", semi, deg }); required.add(t.pc);
     }
     const p5 = spellTone(root, 7, 5); optional.add(p5.pc);
     for (const id of ALT_SET) {
@@ -290,16 +290,15 @@ function generate(s, rnd = Math.random, prev = null) {
 /**
  * 채점. 피치클래스(pc) 집합으로 비교하므로 자리바꿈·옥타브·중복음은 상관없어요.
  * @param selected  누른 건반의 MIDI 번호들
- * @returns { correct, extra(필요 없는 음 수), missing(빠진 음 수), anyOk(7alt 조건 충족) }
+ * @returns { correct, extra(필요 없는 음의 pc 목록, 낮은 pc부터), missing(빠진 필수 구성음 — q.tones 항목, 근음부터), anyOk(7alt 조건 충족) }
+ *   틀렸을 때 힌트에 어떤 음이 빠졌고 남는지 보여 주려고 개수 대신 목록을 돌려줌 (2026-12-12)
  */
 function grade(selected, q) {
   const sel = new Set([...selected].map(m => ((m % 12) + 12) % 12));
-  let extra = 0, missing = 0;
-  for (const pc of sel) if (!q.required.has(pc) && !q.optional.has(pc) && !q.anyOf.has(pc)) extra++;
-  for (const pc of q.required) if (!sel.has(pc)) missing++;
+  const extra = [...sel].filter(pc => !q.required.has(pc) && !q.optional.has(pc) && !q.anyOf.has(pc)).sort((a, b) => a - b);
+  const missing = q.tones.filter(t => q.required.has(t.pc) && !sel.has(t.pc));
   const anyOk = q.anyOf.size === 0 || [...q.anyOf].some(pc => sel.has(pc));
-  if (!anyOk) missing++;
-  return { correct: sel.size > 0 && extra === 0 && missing === 0, extra, missing, anyOk };
+  return { correct: sel.size > 0 && !extra.length && !missing.length && anyOk, extra, missing, anyOk };
 }
 
 /** 정답 확인 때 들려주고 초록 점으로 보여줄 보이싱 (MIDI 48~72 안) */

@@ -1,5 +1,6 @@
 // 폰 화면 레이아웃 검사 — 랜덤 코드 연습 (/trainer/chords/):  npm run audit -- chords
-// 가장 무거운 두 상태(괄호가 세로로 쌓인 긴 코드, 7alt 정답 확인)에서 버튼·건반이 잘리는지 확인해요.
+// 가장 무거운 상태들(괄호가 세로로 쌓인 긴 코드, 그 코드를 틀려 가장 긴 오답 힌트가 뜬 화면, 7alt 정답 확인)에서
+// 버튼·건반이 잘리는지 확인해요.
 // 그 문제를 만들지 못하면 실패로 셈. 기기 목록·실행 틀은 tests/audit/common.js
 import { runAudit, BASE } from "./common.js";
 
@@ -20,14 +21,14 @@ async function setup(page, state) {
   });
   // 출제 설정은 칩을 '누르지' 않고 원하는 상태로 '맞춤' — 누르기만 하면 처음 설정(practice/settings.js DEFAULTS)이 바뀔 때
   // 켜려던 것이 꺼짐(2026-11-07 기본값 변경 뒤 7이 꺼져 7alt가 안 나왔음, 2026-11-10 고침)
-  if (state === "long") {
+  if (state === "long" || state === "wrong") {
     await setChecks(page, Object.fromEntries((await typeIds(page)).map(id => ["type-" + id, true])));   // 코드 종류 전부
     await setChecks(page, { optC: true, cMax2: true, optD: true });
     if (await page.getAttribute("#advToggle", "aria-expanded") !== "true") await page.click("#advToggle");   // [심화] 펼친 화면으로
     await page.waitForTimeout(400);
     for (let i = 0; i < 3000; i++) {
       const l = await page.getAttribute("#symbol", "aria-label");
-      if (l && l.length >= 13 && (await page.$(".stack"))) return true;
+      if (l && l.length >= 13 && (await page.$(".stack"))) return state === "wrong" ? makeWrong(page) : true;
       await page.evaluate(nextQuestion);
     }
   } else {
@@ -47,6 +48,33 @@ async function setup(page, state) {
 // [다음 문제] — 문제를 수백 번 넘기므로 비회원 하루 문제 수(account/guest-limit.js)를 매번 비워 제한·안내 창에 걸리지 않게
 const nextQuestion = () => { localStorage.removeItem("chordoven.guestCount"); document.getElementById("btnNext").click(); };
 
+// C3~B3 건반 누르기 (마우스 pointerdown = 누르는 순간 입력, keyboard.js) 뒤 [제출]
+async function pressPcs(page, pcs) {
+  await page.evaluate(pcs => {
+    for (const pc of pcs) document.querySelector(`.key[data-midi="${48 + pc}"]`)
+      .dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerType: "mouse" }));
+    document.getElementById("btnCheck").click();
+  }, pcs);
+  await page.waitForTimeout(100);
+  return page.textContent("#feedback");
+}
+
+/**
+ * 가장 긴 오답 힌트 만들기 (2026-12-12): 구성음은 하나도 안 누르고(빠진 음 = 필수 구성음 전부) 필요 없는 음만 여러 개.
+ * 문제의 구성음은 페이지 밖에서 알 수 없어서, 먼저 C~A(10개)를 눌러 채점한 힌트의 "필요 없는 음"으로 코드 밖 음을 알아냄
+ */
+async function makeWrong(page) {
+  const LET = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const pcOf = n => (LET[n[0]] + [...n.slice(1)].reduce((a, c) => a + (c === "♯" ? 1 : c === "♭" ? -1 : c === "𝄪" ? 2 : c === "𝄫" ? -2 : 0), 0) + 12) % 12;
+  const first = await pressPcs(page, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  const m = first.match(/필요 없는 음: (.+)$/);
+  if (!m) return false;
+  const outside = m[1].split(", ").map(pcOf).slice(0, 5);
+  await page.click("#btnClear");
+  const text = await pressPcs(page, outside);
+  return /빠진 음: 근음, .+ · 필요 없는 음: /.test(text);
+}
+
 /** 출제 설정 카드의 코드 종류 id 목록 (칩의 data-type) */
 const typeIds = page => page.$$eval("[data-type]", els => els.map(e => e.dataset.type));
 
@@ -63,7 +91,7 @@ async function setChecks(page, want) {
 
 runAudit({
   page: "chords",
-  states: ["long", "alt"],
+  states: ["long", "wrong", "alt"],
   setup,
   async check(page, { orient }) {
     await page.evaluate(() => window.scrollTo(0, 0));
