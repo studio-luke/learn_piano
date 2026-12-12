@@ -11,7 +11,7 @@
 //          improv/prog-edit.js·prog-ui.js(고치기), improv/prog-listen.js·prog-voice.js(들어보기). 규칙은 spec "코드 초견".
 import { startPage } from "../common/layout.js";
 import { t, onLangChange } from "../i18n/index.js";
-import { $, toast } from "../common/dom.js";
+import { $, toast, firstVisitScroll } from "../common/dom.js";
 import { trackSettings } from "../common/track.js";
 import { guestGate } from "../account/guest-limit.js";
 import { initPlayer } from "../improv/player.js";
@@ -48,7 +48,8 @@ const P = initPlayer({
   space: () => (P.metro.running ? P.metro.stop() : listen.running ? listen.stop() : listen.start()),   // [들어보기] 중에도 바로 따라감
   playText: () => "improvMetronome",   // 이 페이지의 주인공은 [새 코드진행]이라 시작 버튼은 보통 버튼 "▶ 메트로놈" (2026-12-12 컴퓨터도)
   dots: () => (prog ? prog.meter.pulses : 4),
-  tip: { key: "improvProgScrollTip", sheet: "sheetProg", text: "progScrollTip", name: "scroll_prog" },
+  // 처음 연 모바일은 출제 설정으로 직접 내려 주고 알약은 띄우지 않음 (2026-12-12, common/dom.js)
+  tip: { key: "improvProgScrollTip", sheet: "sheetProg", text: "progScrollTip", name: "scroll_prog", off: firstVisitScroll("prog", "#sheetProg h2") },
 });
 
 /**

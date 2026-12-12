@@ -154,8 +154,9 @@
 토닉</span><span data-i18n="hStage1">세컨
 더리</span><span>SubV7</span><span>SDM</span><span>Dim</span><span data-i18n="hStage5">모달</span></div>
           </div>
-          <div class="opt">
-            <label class="check"><input type="checkbox" id="rKeyFix"><span><span data-i18n="hKeyFix">키 고정</span></span></label>
+          <!-- 키 고정: 다른 옵션과 구분되게 상자 + 켜짐/꺼짐 스위치, 켜면 고른 키를 제목 옆에 (improv.css .key-fix, 2026-12-12) -->
+          <div class="opt key-fix" id="rKeyFixBox">
+            <label class="key-fix-row"><span class="key-fix-title" data-i18n="hKeyFix">키 고정</span><span class="key-fix-now" id="rKeyNow"></span><input type="checkbox" role="switch" id="rKeyFix"><span class="switch" aria-hidden="true"></span></label>
             <div class="sub key-pick" id="rKeyBox" hidden>
               <select id="rKeyRoot" aria-label="키" data-i18n-aria="hKey"></select>
               <button class="mode-btn" id="rKeyMode" type="button" aria-label="Major / minor">Major</button>

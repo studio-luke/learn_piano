@@ -8,7 +8,7 @@
 // 규칙은 chordoven-spec.md "코드 초견".
 import { startPage } from "../common/layout.js";
 import { t, onLangChange } from "../i18n/index.js";
-import { $, toast } from "../common/dom.js";
+import { $, toast, scrollToSettings } from "../common/dom.js";
 import { trackStart, trackSettings } from "../common/track.js";
 import { initPlayer, IS_PC } from "../improv/player.js";
 import { initSettings, syncSettingsUI, presetSource, applyPreset, HAD_SAVED, setGen, DEFAULTS, S } from "../improv/settings.js";
@@ -68,12 +68,8 @@ for (const ev of ["click", "input"]) $("sheetRandom").addEventListener(ev, () =>
 
 initSettings();
 // 처음 방문(코드 진행을 한 번도 안 고름)의 모바일: 출제 설정이 카드 아래에 있어서 "출제 설정" 제목이 화면 위쪽에 오게 내려 줌 (2026-12-12).
-// (그때는 "아래에 출제 설정이 있어요" 알약을 띄우지 않음 — 위 tip.off)
-if (!S.gen && !IS_PC) {
-  // 페이지가 다 열린 뒤에 — 그 전이면 글꼴·그림이 늦게 들어와 자리가 밀리거나 브라우저의 스크롤 위치 복원에 덮임
-  const go = () => setTimeout(() => document.querySelector("#sheetRandom h2").scrollIntoView({ behavior: "smooth", block: "start" }), 300);
-  if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true });
-}
+// (그때는 "아래에 출제 설정이 있어요" 알약을 띄우지 않음 — 위 tip.off, 내려 주기는 common/dom.js)
+if (!S.gen && !IS_PC) scrollToSettings("#sheetRandom h2");
 
 // 출제 설정 공유 링크(?preset=…, 2026-11-10): [🔗 출제 설정 링크 복사](2026-12-11부터 모든 사람에게), 링크로 들어오면 바꿀지 묻기 (common/share-settings.js).
 // 완전 랜덤의 출제 설정만 담음 — 코드 종류, 특정 베이스, 텐션, 기호 표기, 복잡한 음 표현, 분수코드, 한 코드당 마디수.

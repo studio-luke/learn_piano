@@ -1,4 +1,5 @@
 // ===== 화면(DOM) 작은 도구들 =====
+import { store } from "./storage.js";
 
 /** id로 요소 찾기: $("btnCheck") */
 export const $ = id => document.getElementById(id);
@@ -72,4 +73,31 @@ export function toast(text, ms = 3200) {
   el.classList.remove("out");   // 흐려지던 중에 다시 뜨면 바로 또렷하게
   clearTimeout(toastTimer); clearTimeout(toastFade);
   toastTimer = setTimeout(() => fadeToast(el), ms);
+}
+
+/**
+ * 출제 설정 제목(head — 선택자, 내려 줄 때 찾음)이 화면 위쪽에 오게 부드럽게 내림 (2026-12-12).
+ * 페이지가 다 열린 뒤에 — 그 전이면 글꼴·그림이 늦게 들어와 자리가 밀리거나 브라우저의 스크롤 위치 복원에 덮임.
+ * 위 여백은 practice.css .sheet h2의 scroll-margin-top
+ */
+export function scrollToSettings(head) {
+  history.scrollRestoration = "manual";   // 앞뒤 이동·새로고침의 스크롤 위치 복원이 내려 주기를 덮지 않게 (이번 방문만)
+  const go = () => setTimeout(() => {
+    const h = document.querySelector(head);
+    h?.closest(".sheet")?.classList.add("is-first-scroll");   // 출제 설정이 짧아 페이지 끝에 걸려도 제목이 위까지 오게 (practice.css)
+    h?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 300);
+  if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true });
+}
+
+/**
+ * 이 기기에서 이 페이지를 처음 연 모바일이면 출제 설정으로 내려 줌 (2026-12-12 — 폰에서는 출제 설정이 연습 카드 아래라 있는 줄 모름).
+ * key: 페이지마다 따로 기억(chordoven.firstScroll.<key>, 내려 준 뒤 "seen"). 컴퓨터(마우스)는 출제 설정이 옆에 보여서 안 함.
+ * 내려 줬으면 true — 그 페이지의 "아래에 출제 설정이 있어요" 알약은 이때 띄우지 않고 본 것으로 침
+ */
+export function firstVisitScroll(key, head) {
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches || store.get("firstScroll." + key) === "seen") return false;
+  store.set("firstScroll." + key, "seen");
+  scrollToSettings(head);
+  return true;
 }

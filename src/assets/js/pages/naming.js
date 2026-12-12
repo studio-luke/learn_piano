@@ -9,7 +9,7 @@ import { startPage } from "../common/layout.js";
 import { Account } from "../account/account.js";
 import { hooks as authHooks, isOpen as authOpen } from "../account/auth-dialog.js";
 import { t, onLangChange } from "../i18n/index.js";
-import { $, toast } from "../common/dom.js";
+import { $, toast, firstVisitScroll } from "../common/dom.js";
 import { tipTracker } from "../common/track.js";
 import { store } from "../common/storage.js";
 import { S, save, HAD_SAVED, initSettings, syncSettingsUI, replaceSettings, remoteSettings, DEFAULTS } from "../naming/settings.js";
@@ -106,6 +106,8 @@ document.addEventListener("keyup", e => {
 // ---------- 폰 세로 첫 방문: 출제 설정이 아래에 있다고 알려주는 알약 (2026-11-08) ----------
 // 랜덤 코드 연습(pages/practice.js)과 같은 방식이지만 따로 기억 (chordoven.nameScrollTip): 랜덤 코드 연습에서 봤어도 이 페이지에선 한 번 보여줌.
 // 출제 설정 제목이 화면 위쪽 65% 안에 한 번 들어오거나 알약을 누르면 다시 안 나옴. 넓은 화면은 처음부터 보여서 곧바로 끝남(알약은 CSS가 폰 세로에서만)
+// 처음 연 모바일은 출제 설정으로 직접 내려 주고 알약은 띄우지 않음 (2026-12-12, common/dom.js)
+if (firstVisitScroll("name", ".sheet h2")) store.set("nameScrollTip", "seen");
 {
   const tip = $("scrollTip");
   const head = document.querySelector(".sheet h2");

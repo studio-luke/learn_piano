@@ -243,3 +243,8 @@
   .btn kbd { display: none; }
   .small-toggles { grid-area: toggles; padding-top: 8px; }
 }
+
+/* 처음 연 모바일에서 출제 설정으로 내려 줄 때 제목 위 여백 (2026-12-12, common/dom.js scrollToSettings) */
+.sheet h2 { scroll-margin-top: 12px; }
+/* 그 방문에만: 출제 설정이 짧아 페이지 끝에 걸려도 제목이 위까지 올라가게 */
+.sheet.is-first-scroll { min-height: calc(100svh - 24px); }

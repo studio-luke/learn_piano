@@ -202,6 +202,8 @@ export function syncSettingsUI() {
   $("rStage").style.setProperty("--p", `calc(10px + (100% - 20px) * ${S.hStage / 5})`);   // 손잡이 가운데까지 채움 (--thumb 20px)
   [...$("rStageLabels").children].forEach((el, i) => { el.classList.toggle("on", i === S.hStage); el.classList.toggle("in", i <= S.hStage); });
   $("rKeyFix").checked = S.hKeyFix; $("rKeyBox").hidden = !S.hKeyFix;
+  $("rKeyFixBox").classList.toggle("on", S.hKeyFix);
+  $("rKeyNow").textContent = S.hKeyFix ? `${S.hRoot} ${S.hMinor ? "minor" : "Major"}` : "";   // 고정된 키를 제목 옆에
   $("rKeyRoot").innerHTML = rootsInOrder(S.hMinor).map(n => `<option value="${n}"${n === S.hRoot ? " selected" : ""}>${n}</option>`).join("");
   $("rKeyMode").textContent = S.hMinor ? "minor" : "Major";
   $("rKeyMode").setAttribute("aria-pressed", String(S.hMinor));
