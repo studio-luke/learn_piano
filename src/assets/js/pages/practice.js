@@ -7,7 +7,7 @@ import { startPage } from "../common/layout.js";
 import { Account } from "../account/account.js";
 import { hooks as authHooks, isOpen as authOpen } from "../account/auth-dialog.js";
 import { t, onLangChange } from "../i18n/index.js";
-import { $, toast } from "../common/dom.js";
+import { $, toast, firstVisitScroll } from "../common/dom.js";
 import { tipTracker } from "../common/track.js";
 import { store } from "../common/storage.js";
 import { S, IS_PC, HAD_SAVED, initSettings, syncSettingsUI, replaceSettings, save, DEFAULTS } from "../practice/settings.js";
@@ -179,6 +179,8 @@ matchMedia("(orientation: landscape)").addEventListener("change", e => { if (e.m
 // "첫 방문"은 쿠키가 아니라 localStorage로 판단: 서버에 보낼 필요가 없는 이 기기만의 표시라서 (rotateTip과 같은 방식).
 // 들어오기만 해서는 표시하지 않고, 출제 설정 제목이 실제로 화면에 한 번 들어와야(또는 알약을 눌러야) "seen" → 다시 안 나옴.
 // 그래서 넓은 화면처럼 출제 설정이 처음부터 보이는 기기는 곧바로 seen이 되고, 알약도 CSS가 폰 세로에서만 보여줌.
+// 처음 연 모바일은 출제 설정으로 직접 내려 주고 알약은 띄우지 않음 (2026-12-12, common/dom.js)
+if (firstVisitScroll("chords", ".sheet h2")) store.set("scrollTip", "seen");
 {
   const tip = $("scrollTip");
   const head = document.querySelector(".sheet h2");

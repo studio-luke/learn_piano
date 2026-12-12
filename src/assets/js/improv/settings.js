@@ -11,7 +11,8 @@
 //   slash   분수코드 허용 (기본 켜짐 — 전위형·하이브리드 코드를 약 25%, improv/slash.js)
 //   adv     [심화] 묶음 펼침
 //   gen     "random" | "harmony" — 맨 위 "코드 진행" [완전 랜덤 | 개연성 있게] (2026-12-12 화성 진행 연습 탭을 다시 옵션으로 합침).
-//           개연성 있게면 아래 h… 옵션만 보임(코드 종류·출제 범위·[심화]는 숨김)
+//           개연성 있게면 아래 h… 옵션만 보임(코드 종류·출제 범위·[심화]는 숨김).
+//           null = 아직 한 번도 고르지 않음(처음 방문, 2026-12-12) — 두 버튼 모두 꺼진 채 반짝이고, 아래 옵션은 숨기고, 시작할 수 없음
 //   hStage  화성 범위 0 다이아토닉 · 1 세컨더리 도미넌트 · 2 SubV7 · 3 SDM · 4 Diminished · 5 모달 인터체인지 (누적, 기본 3) — grammar.js harmonyPhrase
 //   hKeyFix 키 고정 (기본 꺼짐 — 2026-11-16)   hRoot 키 이름(grammar.js KEY_NAMES 철자, 기본 "C")   hMinor 단조 (기본 장조)
 //   hSlash  분수코드 출제 허용 (기본 켜짐)   hTen 텐션 허용 (기본 꺼짐)   hTenMax "1" | "2" | "hard"
@@ -34,7 +35,7 @@ export const DEFAULTS = {
   },
   optB: false, bases: Array(12).fill(false), optC: true, cMax: 1, optD: false, optE: false,   // 텐션 허용(최대 1개) 켜짐 (2026-11-17)
   bars: "1", slash: true, adv: false,
-  gen: "random", hStage: 3, hKeyFix: false, hRoot: "C", hMinor: false, hSlash: true, hTen: false, hTenMax: "1", hChance: 1, hMore: false, hTenUp: false, hSlashUp: false,
+  gen: null, hStage: 3, hKeyFix: false, hRoot: "C", hMinor: false, hSlash: true, hTen: false, hTenMax: "1", hChance: 1, hMore: false, hTenUp: false, hSlashUp: false,
 };
 
 /**
@@ -60,7 +61,7 @@ export const HAD_SAVED = !!(saved && typeof saved === "object");
 {
   if (HAD_SAVED) Object.assign(S, saved);
   if (!["0.5", "1", "2"].includes(S.bars)) S.bars = "1";
-  if (!["random", "harmony"].includes(S.gen)) S.gen = "random";
+  if (!["random", "harmony"].includes(S.gen)) S.gen = null;
   S.hStage = Math.min(5, Math.max(0, Math.round(+S.hStage) || 0));
   S.hChance = Math.min(2, Math.max(0, Math.round(+S.hChance) || 0));
   if (!["1", "2", "hard"].includes(S.hTenMax)) S.hTenMax = "1";
@@ -191,13 +192,18 @@ export function syncSettingsUI() {
   $("rAdvToggle").setAttribute("aria-expanded", String(S.adv)); $("rAdvBox").hidden = !S.adv;
   // 코드 진행: 아래 옵션 묶음과 공유 링크 버튼을 바꿈
   const harmony = S.gen === "harmony";
-  $("rGenRandom").checked = !harmony; $("rGenHarmony").checked = harmony;
-  $("rRandomBox").hidden = harmony; $("rHarmonyBox").hidden = !harmony;
+  $("rGenRandom").checked = S.gen === "random"; $("rGenHarmony").checked = harmony;
+  $("rRandomBox").hidden = S.gen !== "random"; $("rHarmonyBox").hidden = !harmony;
+  // 아직 안 고름 → 두 버튼이 반짝이고 그 아래 옵션은 숨김 (improv.css)
+  document.querySelector(".gen-pick").classList.toggle("is-unpicked", !S.gen);
+  $("sheetRandom").classList.toggle("is-unpicked", !S.gen);
   $("sheetRandom").classList.toggle("is-harmony", harmony);
   $("rStage").value = S.hStage;
   $("rStage").style.setProperty("--p", `calc(10px + (100% - 20px) * ${S.hStage / 5})`);   // 손잡이 가운데까지 채움 (--thumb 20px)
   [...$("rStageLabels").children].forEach((el, i) => { el.classList.toggle("on", i === S.hStage); el.classList.toggle("in", i <= S.hStage); });
   $("rKeyFix").checked = S.hKeyFix; $("rKeyBox").hidden = !S.hKeyFix;
+  $("rKeyFixBox").classList.toggle("on", S.hKeyFix);
+  $("rKeyNow").textContent = S.hKeyFix ? `${S.hRoot} ${S.hMinor ? "minor" : "Major"}` : "";   // 고정된 키를 제목 옆에
   $("rKeyRoot").innerHTML = rootsInOrder(S.hMinor).map(n => `<option value="${n}"${n === S.hRoot ? " selected" : ""}>${n}</option>`).join("");
   $("rKeyMode").textContent = S.hMinor ? "minor" : "Major";
   $("rKeyMode").setAttribute("aria-pressed", String(S.hMinor));

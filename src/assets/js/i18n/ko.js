@@ -398,6 +398,7 @@ export default {
   improvGen: "코드 진행",
   improvGenRandom: "완전 랜덤",
   improvGenHarmony: "개연성 있게",
+  improvGenFirst: "출제 설정을 먼저 골라 주세요.",
   improvTempo: "템포",
   improvBpmDown: "템포 내리기",
   improvBpmUp: "템포 올리기",

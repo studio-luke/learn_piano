@@ -15,6 +15,7 @@
 //   chordoven.earRotateTip      청음 연습의 "폰을 가로로 돌리면…" 안내를 닫았는지 (랜덤 코드 연습의 rotateTip과 따로)
 //   chordoven.improvProg.v1     코드 초견 8마디 코드진행 모드의 출제 설정 (improv/prog-settings.js)
 //   chordoven.lastPractice      마지막으로 연 연습 페이지 { route, mode } — 마이페이지 등의 [← 연습으로] (common/layout.js)
+//   chordoven.firstScroll.<chords|name|ear|prog>  처음 연 모바일에서 출제 설정으로 내려 줬는지 ("seen", common/dom.js firstVisitScroll)
 //   chordoven.improvProgScrollTip  코드 초견 8마디 모드의 "아래로 내리면 출제 옵션을…" 안내 ("seen"이면 다시 안 나옴)
 //   chordoven.guestCount        비회원이 오늘 낸 문제 수 { day, n } — 하루 20문제 제한 (account/guest-limit.js, 2026-12-06)
 // 사생활 보호 모드 등에서는 localStorage가 막힐 수 있어서 모든 읽기·쓰기를 try로 감싸요.

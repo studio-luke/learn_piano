@@ -238,6 +238,19 @@
 .im-card.is-prog .im-beats { display: none; }
 /* 무작위 코드 모드의 화성 옵션 (2026-11-16): 키 드롭다운 · Major/minor 버튼 · 화성 범위 6칸 */
 .sub.key-pick { flex-direction: row; align-items: center; gap: 8px; margin: 8px 0 0; }
+/* 키 고정 (2026-12-12): 다른 옵션과 구분되는 상자 + 오른쪽 스위치. 줄 전체가 누르는 곳, 켜지면 주황 테두리 */
+.key-fix { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.key-fix.on { border-color: var(--accent); }
+.key-fix-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.key-fix-title { font-size: 16px; font-weight: 700; color: var(--ink); }
+.key-fix-now { flex: 1; min-width: 0; font-size: 14px; color: var(--muted); font-family: var(--font-display); }
+.key-fix-row input { position: absolute; opacity: 0; pointer-events: none; }
+.key-fix .switch { flex: none; position: relative; width: 44px; height: 26px; border-radius: 13px; background: var(--line); transition: background .15s; }
+.key-fix .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.key-fix-row input:checked + .switch { background: var(--accent); }
+.key-fix-row input:checked + .switch::after { transform: translateX(18px); background: var(--accent-ink); }
+.key-fix-row input:focus-visible + .switch { outline: 2px solid var(--accent); outline-offset: 2px; }
+.key-fix .sub.key-pick { margin-top: 10px; }
 .key-pick select, .mode-btn { font-size: 15px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); cursor: pointer; }
 .mode-btn { min-width: 76px; font-weight: 600; }
 /* 화성 범위: 손잡이 크기를 정해 두고(--thumb) 글자를 멈추는 자리 가운데에 — 고른 칸까지 막대를 채움(--p, settings.js) */
@@ -264,6 +277,17 @@
 .gen-pick span { display: block; text-align: center; padding: 12px 8px; font-size: 15px; font-weight: 600; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--muted); }
 .gen-pick label:hover span { color: var(--ink); }
 .gen-pick input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: inset 0 -2px 0 rgba(0,0,0,.15); }
+/* 아직 안 고름(처음 방문, 2026-12-12): 두 버튼 테두리에 주황빛이 2초마다 은은하게 번짐 — 고를 수 있다는 표시. 동작 줄이기면 없음 */
+@media (prefers-reduced-motion: no-preference) {
+  .gen-pick.is-unpicked span { animation: gen-shine 2s ease-out infinite; }
+  .gen-pick.is-unpicked label:nth-child(2) span { animation-delay: 0.25s; }
+}
+.gen-pick.is-unpicked span { border-color: var(--accent); color: var(--ink); }
+#sheetRandom.is-unpicked > .gen-opt ~ * { display: none; }
+@keyframes gen-shine {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
 .gen-pick input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* 출제 설정 공유 링크 버튼: 완전 랜덤과 개연성 있게는 링크 형식이 달라 고른 쪽 것만 (2026-11-16) */
 #sheetRandom.is-harmony #presetBtn, #sheetRandom:not(.is-harmony) #presetBtnH,

@@ -397,6 +397,7 @@ export default {
   improvGen: "和弦进行",
   improvGenRandom: "完全随机",
   improvGenHarmony: "自然连接",
+  improvGenFirst: "请先选择出题设置。",
   improvTempo: "速度",
   improvBpmDown: "减慢速度",
   improvBpmUp: "加快速度",

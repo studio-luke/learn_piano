@@ -397,6 +397,7 @@ export default {
   improvGen: "コード進行",
   improvGenRandom: "完全ランダム",
   improvGenHarmony: "自然な流れ",
+  improvGenFirst: "先に出題設定を選んでください。",
   improvTempo: "テンポ",
   improvBpmDown: "テンポを下げる",
   improvBpmUp: "テンポを上げる",

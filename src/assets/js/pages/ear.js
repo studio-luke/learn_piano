@@ -21,7 +21,7 @@
 import { startPage } from "../common/layout.js";
 import { isOpen as authOpen } from "../account/auth-dialog.js";
 import { t, onLangChange } from "../i18n/index.js";
-import { $, toast } from "../common/dom.js";
+import { $, toast, firstVisitScroll } from "../common/dom.js";
 import { tipTracker } from "../common/track.js";
 import { store } from "../common/storage.js";
 import * as Ins from "../ear/instruments.js";
@@ -302,6 +302,8 @@ $("earRotateTip").hidden = store.get("earRotateTip") === "closed";
 const rotateUx = tipTracker("rotate", $("earRotateTip"));   // 안내 반응 기록 (common/track.js)
 $("earRotateTipX").onclick = () => { rotateUx.done("close"); $("earRotateTip").hidden = true; store.set("earRotateTip", "closed"); };
 matchMedia("(orientation: landscape)").addEventListener("change", e => { if (e.matches) rotateUx.done("rotate"); else rotateUx.check(); });
+// 처음 연 모바일은 지금 보이는 출제 설정으로 직접 내려 주고 알약은 띄우지 않음 (2026-12-12, common/dom.js — 단계마다가 아니라 페이지에 한 번)
+if (firstVisitScroll("ear", ".sheet:not([hidden]) h2")) store.set("earScrollTip", "seen");
 {
   const tip = $("earScrollTip");
   const heads = [...document.querySelectorAll("#sheetNote h2, #sheetChord h2, #sheetChord2 h2")];   // 단음·코드 출제 설정 — 보이는 쪽에 닿으면 끝
