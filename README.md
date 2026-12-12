@@ -26,7 +26,7 @@ npm run audit -- ear   # 그 페이지만 폰 화면 레이아웃 검사 (chords
 | `/ko/about` … | `about.html` | About Us — 서비스 소개와 문의 연락처 (언어별) |
 | `/ko/trainer/chords/` … | `trainer/chords/index.html` | 랜덤 코드 연습(코드 트레이너). 누구나 사용, 로그인하면 기록 저장 (언어별) |
 | `/ko/trainer/random-chord/` … | `trainer/random-chord/index.html` | 랜덤 코드 생성 — 메트로놈에 맞춰 나오는 코드를 보고 연주. 코드 진행: 완전 랜덤 \| 개연성 있게 (언어별) |
-| `/ko/trainer/chord-progression/` … | `trainer/chord-progression/index.html` | 8마디 코드 진행 만들기 — 입시형 8마디 코드진행 악보 만들기, 메트로놈, 이미지 복사·저장 (언어별) |
+| `/ko/trainer/chord-progression/` … | `trainer/chord-progression/index.html` | 8마디 코드 진행 만들기 — 입시형 8마디 코드진행 악보 만들기, 악보 위에서 고치기, 피아노로 들어보기, 메트로놈, 이미지 복사·저장 (언어별) |
 | `/ko/trainer/ear/` … | `trainer/ear/index.html` | 청음 연습 — 단음·코드 갈래 × 단계, 악기 음색 선택 (언어별, 만드는 중 — 단음 ①·②·③, 코드 ①·② 완료) |
 | `/`, `/about`, `/trainer/chords/` | (빌드가 만듦) | 언어 고르는 입구 — 저장된 언어 → 브라우저 언어 → 영어 순으로 위 언어별 주소로 넘겨줌 (예전에 공유한 링크도 계속 동작) |
 | `/mypage` | `mypage.html` | 마이페이지 — 내 연습 통계, 틀린 문제 다시 풀기 (로그인한 회원) |
@@ -78,6 +78,7 @@ src/                        ← 사이트 원본 (직접 고치는 곳. 페이�
     ear/chords.js diatonic.js chord1.js grand.js chord-keys.js   코드 ①·②의 출제·배치·채점(순수 함수), 조 안의 코드(도수 표·답 읽기·기준 소리), 두 단계의 화면, 큰보표(조표 포함), 건반(F3~A5)
     pages/improv.js chord-progression.js   랜덤 코드 생성·8마디 코드 진행 만들기 페이지 (모양은 둘 다 css/improv.css)
     improv/player.js sheet-image.js   두 페이지가 같이 쓰는 연주 틀(메트로놈·템포·88건반·MIDI)·악보 → PNG 이미지
+    improv/prog-edit.js prog-ui.js prog-listen.js prog-voice.js   8마디 악보 고치기(규칙·화면)·들어보기(연주·보이싱)
     improv/metronome.js keys.js   코드 초견의 메트로놈(박을 소리 장치 시계에 미리 예약, 카운트인)·88건반(누르는 동안만 선택, 컴퓨터만)
     improv/random.js settings.js timing.js slash.js   코드 초견의 무작위 코드 모드(이전·현재·다음 코드)·출제 설정·마디수 계산·분수코드 출제
     improv/progression.js grammar.js sheet.js prog-settings.js   코드 초견의 8마디 악보 모양·코드진행 문법(난이도·개연성)·악보 그리기(SVG)·출제 설정

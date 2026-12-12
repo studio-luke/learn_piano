@@ -736,3 +736,56 @@ test("improv harmony mode: 'more tensions' and 'more slash chords' raise their s
   assert.ok(t1 > 0.5 && t1 > t0 * 1.7, `텐션 ${t0} → ${t1}`);
   assert.ok(s1 > 0.35 && s1 > s0 * 1.7, `분수코드 ${s0} → ${s1}`);
 });
+
+// ---------- 8마디 고치기·들어보기 (2026-12-12, improv/prog-edit.js · prog-voice.js) ----------
+import { chordFromText, setChord, deleteChord, addChord, emptyBeats, meterChoices, changeMeter } from "../src/assets/js/improv/prog-edit.js";
+import { voiceProgression } from "../src/assets/js/improv/prog-voice.js";
+const seeded = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+import { generateProgression } from "../src/assets/js/improv/progression.js";
+
+test("improv prog edit: chord input like 코드 추론하기, add/delete keep bar length, meter rules", () => {
+  const st = { M: "△", m: "-", dim: "°", aug: "+" };
+  assert.equal(chordFromText("Gh7", st).q.symbol, "G-7(♭5)");
+  assert.equal(chordFromText("C9", { M: "M", m: "m", dim: "dim", aug: "aug" }).q.symbol, "C7(9)");
+  assert.equal(chordFromText("Dm7/C", st).q.slash, "inv");
+  assert.equal(chordFromText("F/G", st).q.slash, "hybrid");
+  assert.equal(chordFromText("c7", st).error, "lowerRoot");
+  assert.equal(chordFromText("C7b9", st).error, "noParen");
+  assert.equal(chordFromText("Xyz", st).error, "unknown");
+  assert.equal(chordFromText(" ", st).error, "empty");
+
+  const rnd = seeded(7);
+  const p = generateProgression({ count: "low", level: 2, chance: 2 }, rnd);   // 4/4, 마디마다 코드 하나
+  const G7 = chordFromText("G7", p.style).q;
+  assert.deepEqual(emptyBeats(p, 0), [1, 2, 3]);
+  const a = addChord(p, 0, 2, G7);
+  assert.deepEqual(a.bars[0].map(c => [c.start, c.len]), [[0, 2], [2, 2]]);
+  assert.equal(p.bars[0].length, 1, "원래 진행은 그대로");
+  assert.equal(addChord(a, 0, 2, G7), null, "코드가 있는 박에는 못 더함");
+  const full = [1, 3].reduce((x, k) => addChord(x, 0, k, G7), a);
+  assert.equal(full.bars[0].length, 4);
+  assert.deepEqual(emptyBeats(full, 0), [], "한 마디 4박이면 4개까지");
+  assert.equal(deleteChord(full, 0, 0), null, "마디 첫 코드는 못 지움");
+  assert.deepEqual(deleteChord(full, 0, 2).bars[0].map(c => [c.start, c.len]), [[0, 1], [1, 2], [3, 1]]);
+  assert.equal(setChord(a, 0, 1, chordFromText("G7/B", p.style).q).bars[0][1].q.symbol, "G7/B");
+  // 박자표: 2개까지면 모두, 3개 이상이면 박 수가 같은 것만
+  assert.equal(meterChoices(a).length, 5);
+  assert.deepEqual(meterChoices(full).map(m => m.id), ["12/8"]);
+  const w = changeMeter(a, "3/4");
+  assert.deepEqual(w.bars[0].map(c => [c.start, c.len]), [[0, 2], [2, 1]]);
+  assert.deepEqual(w.bars[1].map(c => [c.start, c.len]), [[0, 3]]);
+  assert.equal(changeMeter(full, "3/4"), null);
+});
+
+test("improv prog listen: voicing keeps the bass, moves little", () => {
+  const rnd = seeded(11);
+  for (let i = 0; i < 12; i++) {
+    const p = generateProgression({ tension: ["off", "1", "2", "hard"][i % 4], slash: true, count: "high", level: i % 7, chance: 1 + (i % 4), meters: true }, rnd);
+    const v = voiceProgression(p, rnd);
+    p.bars.forEach((bar, b) => bar.forEach((c, k) => {
+      const x = v[b][k];
+      assert.equal(((x.bass % 12) + 12) % 12, c.q.bassPc, c.q.symbol + " 베이스");
+      assert.ok(x.upper.length >= 3 && x.upper.every(m => m > x.bass), c.q.symbol + " 위 화음");
+    }));
+  }
+});

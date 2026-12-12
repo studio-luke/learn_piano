@@ -162,6 +162,47 @@
 .pg-tools { display: flex; justify-content: flex-end; gap: 12px; margin-top: 6px; }
 .pg-tools .linkbtn { font-size: 13px; }
 
+/* ---------- 악보 위에서 고치기 (2026-12-12, improv/prog-ui.js) ----------
+   악보는 늘 흰 종이라 색을 고정: 마우스를 올린·고른 코드는 파랑, 빈 칸은 주황 점선 + 옅은 주황.
+   마우스가 없는 기기(폰)는 올리기 표시 없이 누르면 바로 창. 이미지로 옮길 때(.is-capture)는 표시를 모두 끔 */
+.pg-sheet { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.pg-chords { pointer-events: none; z-index: 1; }
+.pg-chord { pointer-events: auto; cursor: pointer; border-radius: 4px; }
+.pg-chord:focus-visible { outline: 2px solid #1C64D0; outline-offset: 2px; }
+.pg-sheet .pg-chord.is-picked, .pg-sheet .pg-chord.is-picked * { color: #1C64D0; }
+.pg-sheet .pg-chord.is-playing, .pg-sheet .pg-chord.is-playing * { color: var(--accent); }
+.pg-staff-wrap { position: relative; }
+.pg-hit { position: absolute; top: 0; bottom: 0; cursor: pointer; }
+.pg-slot, .pg-meter-btn { position: absolute; padding: 0; border: 1.5px dashed transparent; border-radius: 4px; background: transparent; cursor: pointer; }
+.pg-slot { top: 0; bottom: 0; }
+.pg-meter-btn { top: 12%; height: 76%; }
+.pg-slot:focus-visible, .pg-meter-btn:focus-visible { outline: 2px solid #1C64D0; outline-offset: 1px; }
+.pg-slot.is-picked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.pg-meter-btn.is-picked { border-color: #1C64D0; }
+@media (hover: hover) {
+  .pg-sheet .pg-chord:hover, .pg-sheet .pg-chord:hover *, .pg-sheet .pg-chord.is-hover, .pg-sheet .pg-chord.is-hover * { color: #1C64D0; }
+  .pg-slot:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .pg-meter-btn:hover { border-color: #1C64D0; }
+}
+.pg-sheet.is-capture .pg-chord, .pg-sheet.is-capture .pg-chord * { color: #000 !important; }
+.pg-sheet.is-capture .pg-slot, .pg-sheet.is-capture .pg-meter-btn { display: none; }
+
+/* 악보 위 작은 창: 메뉴 · 코드 이름 입력 · 박자표 목록 · 이미지 메뉴 (코드 추론하기의 우클릭 메뉴와 같은 모양) */
+.pg-pop { position: fixed; z-index: 30; min-width: 190px; max-width: calc(100vw - 16px); padding: 6px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 30px -12px rgba(40,20,10,.45); }
+.pg-pop.is-menu > button { padding: 8px 12px; border: none; border-radius: 6px; background: none; color: var(--ink); font-size: 14px; text-align: left; }
+.pg-pop.is-menu > button:hover, .pg-pop.is-menu > button:focus-visible { background: var(--accent-soft); outline: none; }
+.pg-pop-title { margin: 4px 6px 6px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.pg-pop-note { margin: 4px 6px; font-size: 12px; color: var(--muted); max-width: 240px; }
+.pg-pop-form { display: flex; gap: 6px; padding: 0 4px; }
+.pg-pop-form input { width: 150px; min-width: 0; flex: 1; height: 38px; padding: 0 10px; font: 600 17px var(--font-display); border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+.pg-pop-form .btn { padding: 0 14px; }
+.pg-pop-err { margin: 6px 6px 2px; font-size: 12px; color: var(--warn); max-width: 240px; }
+.pg-pop-err:empty { display: none; }
+.pg-pop-meters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 0 4px 4px; }
+.pg-pop-meters button { padding: 8px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: 700 16px var(--font-display); }
+.pg-pop-meters button:hover { border-color: var(--accent); }
+.is-mobile .pg-pop.is-menu > button { padding: 11px 14px; font-size: 15px; }
+
 /* ---------- 8마디 출제 설정: 슬라이더와 칸 이름 ---------- */
 .pg-range { width: 100%; accent-color: var(--accent); margin: 2px 0 0; }
 .pg-ticks { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: -2px; }
@@ -177,6 +218,11 @@
    [↻ 새 코드진행]은 맨 아래 한 줄 전체로 크게·주황 강조, 시작 버튼은 보통 버튼 + 글자 "메트로놈" (컴퓨터도 같은 버튼 — 2026-12-12) */
 .is-mobile .im-card.is-prog .im-new { order: 3; flex: 1 0 100%; font-size: 16px; padding-block: 13px; }
 .is-mobile .im-card.is-prog .im-play { flex: 1 1 auto; min-width: 0; font-size: 15px; }
+/* 폰 세로: 템포 한 줄 · [메트로놈][들어보기] 반반 · [새 코드진행] (2026-12-12 들어보기 추가) */
+@media (max-width: 600px) and (orientation: portrait) {
+  .is-mobile .im-card.is-prog .im-tempo { flex: 1 0 100%; justify-content: center; }
+  .is-mobile .im-card.is-prog .im-play { flex: 1 1 0; }
+}
 /* 폰 가로는 세로 공간이 모자라서 [새 코드진행]을 맨 아래 줄 대신 같은 줄 오른쪽 끝에 (크게·주황은 그대로) — 악보와 버튼이 한 화면에 */
 @media (orientation: landscape) and (max-height: 520px) {
   .is-mobile .im-card.is-prog .im-new { flex: 1.6 1 0; padding-block: 11px; }

@@ -279,6 +279,9 @@ function release(m, fade) {
   if (ctx) for (const v of [...voices]) if (v.m === m && v.held) silence(v, fade);
 }
 
+/** 피아노 녹음(기본 범위)을 받아 풀 때까지 기다림 (최대 WAIT_MAX) — 박에 맞춰 예약하기 전에 (8마디 [들어보기], 2026-12-12) */
+const ready = () => (init() ? (preload(), whenReady()) : Promise.resolve());
+
 /** 소리 장치가 소리를 낼 수 있는 상태인지 — 화면을 한 번도 누르지 않았으면 false (MIDI 입력만으로는 브라우저가 소리를 허락하지 않음) */
 const running = () => !!ctx && ctx.state === "running";
 
@@ -292,4 +295,4 @@ function context() {
   return ctx;
 }
 
-export const Sound = { note, chord, stop, stopAll, noteOn, noteOff, pedal, releaseHeld, loadFull, preload, running, context };
+export const Sound = { note, chord, stop, stopAll, noteOn, noteOff, pedal, releaseHeld, loadFull, preload, ready, running, context };

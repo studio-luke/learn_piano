@@ -28,7 +28,9 @@ export const IS_PC = !!(window.matchMedia && matchMedia("(hover: hover) and (poi
  * @param opts.playText()       멈춰 있을 때 시작 버튼 글자 키 (예: "improvStart")
  * @param opts.dots()           멈춰 있을 때 박 점 개수
  * @param opts.tip              폰 세로 알약 { key: 저장 이름, sheet: 출제 설정 id, text: 문구 키, name: 기록 이름 }
- * @returns { metro, renderPlay, renderDots, togglePlay }
+ * @param opts.space()          Space를 눌렀을 때 할 일 (선택 — 없으면 시작/중지. 8마디는 [들어보기], 2026-12-12)
+ * @param opts.onBpm(bpm)       템포를 바꿨을 때 (선택 — 8마디 [들어보기]도 연주 중에 바로 따라가게)
+ * @returns { metro, renderPlay, renderDots, togglePlay, bpm() }
  */
 export function initPlayer(opts) {
   document.body.classList.toggle("is-mobile", !IS_PC);   // 모바일에서만 다른 모양 (improv.css .is-mobile)
@@ -87,7 +89,7 @@ export function initPlayer(opts) {
   document.addEventListener("keydown", e => {
     if (!spaceTarget(e)) return;
     e.preventDefault();             // 페이지 스크롤·체크 바꾸기 막기
-    if (!e.repeat && !$("btnPlay").hidden) togglePlay();    // 누르고 있어도 한 번만 (버튼이 숨겨진 첫 화면에서는 아무것도 안 함)
+    if (!e.repeat && !$("btnPlay").hidden) (opts.space || togglePlay)();    // 누르고 있어도 한 번만 (버튼이 숨겨진 첫 화면에서는 아무것도 안 함)
   }, true);
   // 체크박스·버튼은 Space를 뗄 때 눌림(클릭)으로 처리하는 브라우저가 있어서, 뗄 때도 막음
   document.addEventListener("keyup", e => { if (spaceTarget(e)) e.preventDefault(); }, true);
@@ -99,6 +101,7 @@ export function initPlayer(opts) {
     bpm = clampBpm(v);
     if (!fromTyping) bpmInput.value = bpm;
     metro.setBpm(bpm);
+    opts.onBpm?.(bpm);
     store.set("improvBpm", String(bpm));
   }
   bpmInput.value = bpm;
@@ -243,6 +246,6 @@ export function initPlayer(opts) {
   showTip();
 
   onLangChange(() => { renderPlay(); renderMidi(); showTip(); });
-  const P = { metro, renderPlay, renderDots, togglePlay };
+  const P = { metro, renderPlay, renderDots, togglePlay, bpm: () => bpm };
   return P;
 }

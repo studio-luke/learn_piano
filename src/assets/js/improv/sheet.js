@@ -4,7 +4,10 @@
 // 1마디 앞·8마디 뒤에 도돌이표. 코드 기호는 그 코드가 시작하는 박 위치에(마디 안에서 펄스 비율대로).
 // 코드 기호는 HTML로 그림 — 텐션을 작게 위로 올리거나 세로로 쌓는 모양(practice.css .symbol .sup / .stack)을 그대로 쓰려고.
 // 오선의 x 좌표(그림 단위 0~1000)를 %로 바꿔 코드 기호 위치를 맞추므로 화면 폭이 바뀌어도 같이 늘고 줄어요.
+// 고치기(2026-12-12, improv/prog-ui.js): 코드 기호는 버튼(data-bar·data-i), 코드가 시작하지 않는 박마다 빈 칸 버튼(.pg-slot — data-bar·data-beat),
+// 코드가 시작하는 박의 오선 자리(.pg-hit — data-bar·data-i, 2026-12-12), 첫 줄 박자표 위에 박자표 버튼(.pg-meter-btn). [들어보기] 중 울리는 코드는 markPlaying으로 표시
 import { $, esc, symbolHTML } from "../common/dom.js";
+import { t } from "../i18n/index.js";
 import { BARS } from "./progression.js";
 
 const H = 84;                            // 오선 한 줄 그림 높이 (viewBox)
@@ -99,24 +102,40 @@ export function drawSheet(p) {
   const k = p.sig ? SIG[p.sig] || 0 : 0;
   sig = { n: Math.abs(k), sharp: k > 0 };
   const box = $("progSheet");
+  const pct = x => (x / W * 100).toFixed(2) + "%";
   box.classList.toggle("two-per-line", perLine === 2);   // 한 줄 2마디면 코드 기호를 크게 (improv.css)
   let html = "";
   for (let row = 0; row < rowCount(); row++) {
     const xs = barXs(row);
-    let chords = "";
+    let chords = "", slots = "";
     for (let i = 0; i < perLine; i++) {
-      const bar = p.bars[row * perLine + i], [x1, x2] = xs[i];
-      for (const c of bar) {
-        const x = x1 + 6 + (x2 - x1) * (c.start / p.meter.pulses);   // 마디 안에서 그 코드가 시작하는 박 위치 (마디선에서 조금 띄움)
+      const b = row * perLine + i, bar = p.bars[b], [x1, x2] = xs[i], P = p.meter.pulses;
+      bar.forEach((c, ci) => {
+        const x = x1 + 6 + (x2 - x1) * (c.start / P);   // 마디 안에서 그 코드가 시작하는 박 위치 (마디선에서 조금 띄움)
         const inner = c.short ? `<span class="slash-bass">/${esc(c.q.bass)}</span>` : symbolHTML(c.q);
-        chords += `<span class="symbol pg-chord" style="left:${(x / W * 100).toFixed(2)}%" aria-label="${esc(c.q.symbol)}">${inner}</span>`;
+        chords += `<span class="symbol pg-chord" role="button" tabindex="0" data-bar="${b}" data-i="${ci}" style="left:${pct(x)}" aria-label="${esc(c.q.symbol)}">${inner}</span>`;
+        // 코드가 시작하는 박의 오선 자리도 그 코드를 고름 (빈 칸과 같은 크기 — 마우스로는 기호와 함께 파랑, 키보드는 기호 버튼으로)
+        slots += `<div class="pg-hit" data-bar="${b}" data-i="${ci}" style="left:${pct(x1 + (x2 - x1) * c.start / P)};width:${pct((x2 - x1) / P)}"></div>`;
+      });
+      // 빈 칸: 코드가 시작하지 않는 박 (한 마디 코드는 박 수까지라 남는 칸이 곧 더할 수 있는 칸)
+      const starts = new Set(bar.map(c => c.start));
+      for (let k = 1; k < P; k++) if (!starts.has(k)) {
+        const w = (x2 - x1) / P;
+        slots += `<button class="pg-slot" type="button" data-bar="${b}" data-beat="${k}" style="left:${pct(x1 + w * k)};width:${pct(w)}" aria-label="${esc(t("progAddAria", { bar: b + 1, beat: k + 1 }))}"></button>`;
       }
     }
-    html += `<div class="pg-row"><div class="pg-chords">${chords}</div>${staffSVG(row, p.meter)}</div>`;
+    const meterBtn = row === 0 ? `<button class="pg-meter-btn" type="button" style="left:${pct(CLEF_END + sigW())};width:${pct(METER_END - CLEF_END)}" aria-label="${esc(t("progMeterTitle"))}"></button>` : "";
+    html += `<div class="pg-row"><div class="pg-chords">${chords}</div><div class="pg-staff-wrap">${staffSVG(row, p.meter)}${meterBtn}</div>${slots}</div>`;
   }
   box.innerHTML = html;
   box.setAttribute("aria-label", p.meter.id + " — " + p.bars.map(b => b.map(c => c.q.symbol).join(" ")).join(" | "));
   fitLabels();
+}
+
+/** [들어보기] 중 울리는 코드 표시 (b·i가 null이면 모두 끔) */
+export function markPlaying(b, i) {
+  for (const el of document.querySelectorAll("#progSheet .pg-chord.is-playing")) el.classList.remove("is-playing");
+  if (b != null) document.querySelector(`#progSheet .pg-chord[data-bar="${b}"][data-i="${i}"]`)?.classList.add("is-playing");
 }
 
 /**
