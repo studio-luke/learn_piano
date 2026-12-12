@@ -39,7 +39,9 @@ export function serve(port = 8766, host = "127.0.0.1", opt = {}) {
       res.writeHead(200, { "Content-Type": TYPES[".js"], "Cache-Control": "no-store" });
       return res.end(fs.readFileSync(STUB_FILE));
     }
-    if (PRIVATE.test(p) || p.includes("..")) { res.writeHead(404); return res.end("not found"); }
+    // 없는 주소는 404.html을 404 상태로 (Cloudflare not_found_handling "404-page"와 같게, 2026-12-12)
+    const notFound = () => { res.writeHead(404, { "Content-Type": TYPES[".html"], "Cache-Control": "no-store" }); res.end(fs.readFileSync(path.join(ROOT, "404.html"))); };
+    if (PRIVATE.test(p) || p.includes("..")) return notFound();
     // 깔끔한 주소로 넘겨주기 (Cloudflare의 기본 동작과 같게):
     //   /ko/about.html → /ko/about,  /teacher/index.html → /teacher/,  /ko/trainer/chords → /ko/trainer/chords/
     const query = new URL(req.url, "http://x").search;
@@ -51,7 +53,7 @@ export function serve(port = 8766, host = "127.0.0.1", opt = {}) {
     let file = path.join(ROOT, p);
     if (!path.extname(file) && fs.existsSync(file + ".html")) file += ".html";   // /mypage → mypage.html
     fs.readFile(file, (err, data) => {
-      if (err) { res.writeHead(404); return res.end("not found"); }
+      if (err) return notFound();
       res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-store" });
       if (opt.stub && file.endsWith(".html")) data = String(data).replace('<script type="module"', STUB_TAGS + '<script type="module"');
       res.end(data);

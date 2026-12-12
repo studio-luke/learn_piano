@@ -318,6 +318,11 @@ export default {
   tensionHelpLabel: "텐션 통계 설명",
   menuOpen: "메뉴",
   navHome: "홈",
+  // 없는 주소 안내 (404.html, 2026-12-12)
+  nfTitle: "페이지를 찾을 수 없어요",
+  nfLead: "찾는 페이지가 오븐에 없어요. 주소가 바뀌었거나 없는 페이지예요.",
+  nfHome: "홈으로",
+  nfLearnH: "학습 바로 가기",
   navLearn: "학습",
   navMine: "내 학습",
   navSoon: "준비 중",

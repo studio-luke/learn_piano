@@ -317,6 +317,11 @@ export default {
   tensionHelpLabel: "延伸音统计说明",
   menuOpen: "菜单",
   navHome: "首页",
+  // 없는 주소 안내 (404.html, 2026-12-12)
+  nfTitle: "找不到页面",
+  nfLead: "烤箱里没有这个页面。地址可能已更改，或页面不存在。",
+  nfHome: "返回首页",
+  nfLearnH: "去练习",
   navLearn: "学习",
   navMine: "我的学习",
   navSoon: "即将推出",

@@ -13,6 +13,8 @@
   // 브랜치 미리보기(`wrangler preview`, Cloudflare가 미리보기 배포에 쓰는 명령)에 필요한 항목. 비어 있어도 됨.
   "previews": {},
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
+    // 없는 주소는 dist/404.html을 404 상태로 (2026-12-12, 원본 src/404.html)
+    "not_found_handling": "404-page"
   }
 }

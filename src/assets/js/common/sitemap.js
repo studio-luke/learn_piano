@@ -64,5 +64,17 @@ export const SITEMAP = [
   },
 ];
 
+/**
+ * 옛 주소 → 새 주소 (404 페이지가 넘겨줌, 2026-12-12). 해당 없으면 null.
+ * trainer/chord-improv/ → 8마디 탭(?mode=prog)·8마디 공유 링크(?ppreset)는 8마디 코드 진행 만들기, 나머지는 랜덤 코드 생성.
+ * 언어 표시(/ko/)와 ?뒷부분은 그대로 — 받은 페이지가 ?mode=harmony·?preset 등을 읽음.
+ */
+export function movedTo(pathname, search = "") {
+  const m = pathname.match(/^(\/(?:ko|en|ja|zh))?\/trainer\/chord-improv(?:\/|\.html$|$)/);
+  if (!m) return null;
+  const q = new URLSearchParams(search);
+  return (m[1] || "") + "/" + (q.get("mode") === "prog" || q.has("ppreset") ? ROUTES.progression : ROUTES.improv) + search;
+}
+
 /** 연습 페이지 주소 목록 — 메뉴의 학습 묶음(navLearn)에서 준비 중이 아닌 것 (위 머리 주석) */
 export const PRACTICE_ROUTES = SITEMAP.filter(g => g.group === "navLearn").flatMap(g => g.items.filter(it => it.path && !it.soon).map(it => it.path));

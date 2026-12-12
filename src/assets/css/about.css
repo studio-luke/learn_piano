@@ -19,3 +19,10 @@
 /* 소리 출처 (맨 아래 작은 글씨) */
 .about-credits { margin: 8px 0 0; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.6; }
 .about-credits a { color: inherit; }
+
+/* 없는 주소 안내 (404.html) — About Us와 같은 틀(.about-hero·.about-card)을 씀 */
+.nf-code { margin: 0; font-family: var(--font-display); font-size: clamp(48px, 10vw, 72px); line-height: 1; color: var(--accent); }
+.nf-title { margin: 0; font-size: 22px; font-weight: 700; }
+.about-hero .btn { margin-top: 6px; text-decoration: none; }
+.nf-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.nf-links .btn { color: inherit; text-decoration: none; }

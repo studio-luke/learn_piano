@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { build, localize, PAGES, LANGS, SITE, SRC, OLD_HOST, MOVE_SCRIPT, ANALYTICS } from "../tools/build.js";
-import { LOCALIZED } from "../src/assets/js/common/sitemap.js";
+import { LOCALIZED, movedTo } from "../src/assets/js/common/sitemap.js";
 import ko from "../src/assets/js/i18n/ko.js";
 import en from "../src/assets/js/i18n/en.js";
 
@@ -92,4 +92,20 @@ test("build: every data-i18n element in the source pages gets filled (no nested 
       assert.match(html, filled, `${page.src}: ${key}`);
     }
   }
+});
+
+test("404: 404.html is built (not per language, with the old-address and analytics scripts)", () => {
+  const html = read("404.html");
+  assert.match(html, /noindex/);
+  assert.match(html, /pages\/not-found\.js/);
+  assert.ok(html.includes(MOVE_SCRIPT) && html.includes(ANALYTICS));
+  for (const l of LANGS) assert.ok(!fs.existsSync(path.join(out, l, "404.html")), l);
+});
+
+test("404: old chord-improv addresses move to the new pages (language and query kept)", () => {
+  assert.strictEqual(movedTo("/ko/trainer/chord-improv/", "?mode=harmony"), "/ko/trainer/random-chord/?mode=harmony");
+  assert.strictEqual(movedTo("/en/trainer/chord-improv/", "?mode=prog"), "/en/trainer/chord-progression/?mode=prog");
+  assert.strictEqual(movedTo("/trainer/chord-improv", "?ppreset=x"), "/trainer/chord-progression/?ppreset=x");
+  assert.strictEqual(movedTo("/ko/trainer/chord-improvise/", ""), null);
+  assert.strictEqual(movedTo("/ko/nothing", ""), null);
 });

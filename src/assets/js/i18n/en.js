@@ -317,6 +317,11 @@ export default {
   tensionHelpLabel: "About tension stats",
   menuOpen: "Menu",
   navHome: "Home",
+  // 없는 주소 안내 (404.html, 2026-12-12)
+  nfTitle: "Page not found",
+  nfLead: "This page isn't in our oven. The address may have changed, or the page doesn't exist.",
+  nfHome: "Go to home",
+  nfLearnH: "Practice",
   navLearn: "Learn",
   navMine: "My learning",
   navSoon: "Soon",

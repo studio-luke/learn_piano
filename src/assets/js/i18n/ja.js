@@ -317,6 +317,11 @@ export default {
   tensionHelpLabel: "テンション統計の説明",
   menuOpen: "メニュー",
   navHome: "ホーム",
+  // 없는 주소 안내 (404.html, 2026-12-12)
+  nfTitle: "ページが見つかりません",
+  nfLead: "お探しのページはオーブンにありません。アドレスが変わったか、存在しないページです。",
+  nfHome: "ホームへ",
+  nfLearnH: "練習へ",
   navLearn: "学習",
   navMine: "自分の学習",
   navSoon: "準備中",

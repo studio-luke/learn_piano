@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- ===== 없는 주소 안내 (404) =====
+     Cloudflare(wrangler.jsonc assets.not_found_handling "404-page")와 로컬 서버(tools/serve.js)가 없는 주소에 이 파일을 404 상태로 보내요.
+     어느 깊이의 주소에서든 같은 파일이 뜨므로 파일 경로는 모두 사이트 맨 위 기준(/assets/…).
+     언어별로 만들지 않고 JS가 문구를 바꿈. 화면·옛 주소 넘겨주기는 assets/js/pages/not-found.js, 모양은 about.css의 .nf-…. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>ChordOven</title>
+<!-- /en/… 처럼 언어 표시가 붙은 주소면 그 언어로 보이게 — i18n이 읽기 전에 저장 (언어별 페이지를 볼 때 기억하는 것과 같음) -->
+<script>(function () { var m = location.pathname.match(/^\/(ko|en|ja|zh)\//); if (m) try { localStorage.setItem("chordoven.lang", m[1]); } catch (e) {} })();</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#F5ECDD" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1E1612" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Music&display=swap">
+<link rel="stylesheet" href="/assets/css/base.css">
+<link rel="stylesheet" href="/assets/css/account.css">
+<link rel="stylesheet" href="/assets/css/about.css">
+<script type="module" src="/assets/js/pages/not-found.js"></script>
+</head>
+<body>
+<div class="app">
+  <header class="top" id="siteHeader"></header>
+
+  <main class="about">
+    <section class="about-hero">
+      <img class="about-logo" src="/favicon.svg" alt="">
+      <p class="nf-code" aria-hidden="true">404</p>
+      <h2 class="nf-title" data-i18n="nfTitle"></h2>
+      <p class="about-lead" data-i18n="nfLead"></p>
+      <a class="btn primary" id="nfHome" data-i18n="nfHome"></a>
+    </section>
+
+    <section class="about-card">
+      <h3 data-i18n="nfLearnH"></h3>
+      <nav class="nf-links" id="nfLinks"></nav>
+    </section>
+  </main>
+
+  <footer class="contact" id="siteFooter"></footer>
+</div>
+</body>
+</html>
