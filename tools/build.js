@@ -108,6 +108,11 @@ export function localize(html, page, l, S) {
     `<meta name="description" content="${esc(t(page.desc))}">`,
     `<link rel="canonical" href="${SITE}/${l}/${page.route}">`,
     alternates(page.route),
+    // 홈에만: 검색 결과의 사이트 이름 — 각 나라 글자로 검색해도("코드오븐" 등) 같은 사이트로 알아보게 (2026-12-12)
+    ...(page.route === "" ? [`<script type="application/ld+json">${JSON.stringify({
+      "@context": "https://schema.org", "@type": "WebSite",
+      name: "ChordOven", alternateName: ["코드오븐", "コードオーブン", "和弦烤箱"], url: `${SITE}/`,
+    })}</script>`] : []),
   ].join("\n");
   html = html.replace(/<meta name="description"[^>]*>\n?/, "");
   return html.replace(/<\/title>\n?/, m => m + head + "\n");
