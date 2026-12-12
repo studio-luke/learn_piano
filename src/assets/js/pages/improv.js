@@ -1,7 +1,7 @@
 // ===== 코드 초견 (trainer/chord-improv/index.html) — 시작점 =====
-// 메트로놈에 맞춰 나오는 코드를 보고 바로 연주하는 연습. 한 페이지에 모드 탭 세 개:
-//   "random"  무작위 코드 — 이전·현재·다음 코드, 한 코드당 ½·1·2마디 (주소에 mode 없음)
-//   "harmony" 화성 진행 연습 — 무작위 코드와 같은 화면, 키·기능 문법으로 이어지는 코드 (주소 ?mode=harmony, 2026-11-16 출제 옵션에서 탭으로)
+// 메트로놈에 맞춰 나오는 코드를 보고 바로 연주하는 연습. 한 페이지에 모드 탭 두 개:
+//   "random"  랜덤 코드 — 이전·현재·다음 코드, 한 코드당 ½·1·2마디 (주소 ?mode=random).
+//             출제 설정 "코드 진행" [완전 랜덤 | 개연성 있게(키·기능 문법)] — 2026-12-12 화성 진행 연습 탭(?mode=harmony)을 합침
 //   "prog"    8마디 초견 — 입시형 코드진행 악보 (주소 ?mode=prog, 5단계부터)
 // 각 부분을 만들고 서로 연결해요:
 //   improv/metronome.js  메트로놈(클릭 예약·카운트인)     improv/keys.js      88건반(컴퓨터만, 누르는 동안만 선택)
@@ -44,17 +44,25 @@ let bpm = clampBpm(store.get("improvBpm") ?? undefined);
 let midiSound = store.get("improvMidiSound") !== "off";
 
 // ---------- 모드 탭 ----------
-const MODES = ["random", "harmony", "prog"];
-const TABS = { random: $("tabRandom"), harmony: $("tabHarmony"), prog: $("tabProg") };
-// 화성 진행 연습은 무작위 코드의 화면·출제 설정 카드를 같이 씀 (설정 카드 안의 옵션 묶음만 다름 — settings.js setGen)
-const PANELS = { random: $("panelRandom"), harmony: $("panelRandom"), prog: $("panelProg") };
-const SHEETS = { random: $("sheetRandom"), harmony: $("sheetRandom"), prog: $("sheetProg") };   // 모드별 출제 설정
+const MODES = ["random", "prog"];
+const TABS = { random: $("tabRandom"), prog: $("tabProg") };
+const PANELS = { random: $("panelRandom"), prog: $("panelProg") };
+const SHEETS = { random: $("sheetRandom"), prog: $("sheetProg") };   // 모드별 출제 설정
 let mode = "random";
 /** 이전·현재·다음 코드 화면(improv/random.js)을 쓰는 모드인지 */
 const chordMode = m => m !== "prog";
 
-/** 주소의 ?mode → 지금 모드. 모르는 값이나 없으면 랜덤 코드 (주소는 showMode가 ?mode=random으로 맞춤 — 2026-11-17) */
-const modeFromUrl = () => { const m = new URLSearchParams(location.search).get("mode"); return MODES.includes(m) ? m : "random"; };
+/**
+ * 주소의 ?mode → 지금 모드. 모르는 값이나 없으면 랜덤 코드 (주소는 setModeInUrl이 ?mode=random으로 맞춤 — 2026-11-17).
+ * 옛 화성 진행 연습 주소(?mode=harmony — 북마크·공유 링크 ?hpreset)는 랜덤 코드 + 개연성 있게로, 무작위 코드 공유 링크(?preset)는
+ * 완전 랜덤으로 (2026-12-12 — 코드 진행은 저장된 설정이라, 링크 설정이 지금과 같아 링크가 아무것도 안 할 때도 맞는 쪽이 보이게)
+ */
+function modeFromUrl() {
+  const q = new URLSearchParams(location.search), m = q.get("mode");
+  if (m === "harmony" || q.has("hpreset")) setGen("harmony");
+  else if (q.has("preset")) setGen("random");
+  return MODES.includes(m) ? m : "random";
+}
 
 /**
  * 고른 모드를 주소에 남김. 방문 기록을 새로 쌓지 않고 지금 주소만 바꿔요(replaceState) —
@@ -70,7 +78,6 @@ function setModeInUrl(m) {
 /** 모드 화면 바꾸기: 고른 탭만 선택 표시, 그 모드의 내용·출제 설정만 보임 (출제 설정이 없으면 연습 카드가 전체 폭) */
 function showMode(m) {
   mode = m;
-  if (chordMode(m)) setGen(m);   // 무작위 코드 / 화성 진행 연습: 출제 방식과 설정 묶음
   for (const x of MODES) {
     TABS[x].setAttribute("aria-selected", String(x === m));
     TABS[x].tabIndex = x === m ? 0 : -1;   // 탭 줄 안에서는 ← → 로 옮겨 다님 (아래 keydown)
@@ -182,7 +189,8 @@ $("btnPlay").onclick = togglePlay;
 // ---------- 출제 설정 변경 기록 (2026-12-11, common/track.js) ----------
 // 문제가 없는 페이지라 재생을 시작할 때 지난 재생과 비교하고, 재생 중에 바꾸면 마지막으로 만진 뒤 5초 지나 한 번에 보냄
 // (옵션을 연달아 여러 개 바꾸는 동안 이벤트가 여러 개 나가지 않게). 바뀐 게 없으면 trackSettings가 보내지 않음
-// 기록 이름은 탭마다(improv_random · improv_harmony · improv_prog) — 무작위 코드·화성 진행은 같은 설정 객체라 이름이 같으면 탭 이동이 설정 변경(gen)으로 세짐
+// 기록 이름은 탭마다(improv_random · improv_prog). 코드 진행 [완전 랜덤 | 개연성 있게]은 improv_random의 gen 변경으로 남음
+// (2026-12-11~12-12에는 화성 진행 연습 탭이 improv_harmony였음)
 const settingsNow = () => trackSettings("improv_" + mode, mode === "prog" ? ProgS : RandomS);
 let settingsWait = 0;
 for (const id of ["sheetRandom", "sheetProg"]) for (const ev of ["click", "input"]) $(id).addEventListener(ev, () => {
@@ -380,7 +388,6 @@ const scrollTip = (() => {
     x.seen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) done(m); }, { rootMargin: "0px 0px -60% 0px" });
     x.seen.observe(document.querySelector("#" + x.sheet + " h2"));
   }
-  TIPS.harmony = TIPS.random;   // 화성 진행 연습은 무작위 코드와 같은 출제 설정 카드라 알약도 같이 (위 반복 뒤에 붙여 두 번 관찰하지 않게)
   function done(m, action = "scroll") {
     const x = TIPS[m];
     x.ux?.done(action);   // 안내 반응 기록 (common/track.js)
@@ -402,18 +409,19 @@ const scrollTip = (() => {
 
 // 출제 설정 공유 링크(?preset=…, 2026-11-10): [🔗 출제 설정 링크 복사](2026-12-11부터 모든 사람에게), 링크로 들어오면 바꿀지 묻기 (common/share-settings.js).
 // 무작위 코드 모드의 출제 설정만 담음 — 코드 종류, 특정 베이스, 텐션, 기호 표기, 복잡한 음 표현, 분수코드, 한 코드당 마디수.
-// 링크는 무작위 코드 모드(주소에 mode 없음)로 열림. 템포는 담지 않음(출제 설정이 아니라서). 이 페이지 설정은 계정에 올리지 않아서 consume()은 쓰지 않음
+// 링크는 랜덤 코드 탭의 완전 랜덤으로 열림(modeFromUrl). 템포는 담지 않음(출제 설정이 아니라서). 이 페이지 설정은 계정에 올리지 않아서 consume()은 쓰지 않음
 initPresetLink({
   spec: { route: ROUTES.improv, types: Engine.TYPES.map(x => x.id), flags: ["B", "C", "D", "E", "S", "H", "L"] },
   S: presetSource,
   defaults: () => presetSource(DEFAULTS),
   apply(p) {
-    if (mode !== "random") TABS.random.click();   // 화성 진행·8마디 모드를 보고 있었으면 무작위 코드 모드로
-    applyPreset(p);
+    if (mode !== "random") TABS.random.click();   // 8마디 모드를 보고 있었으면 랜덤 코드 탭으로
+    applyPreset(p); setGen("random");
   },
   hasPrior: () => HAD_SAVED,   // 이 페이지 설정은 이 기기에만 저장(계정에 안 올림)
 });
-// 화성 진행 연습·8마디 초견 링크 (2026-11-16): 탭마다 형식이 달라 따로(common/preset.js) — 주소에 ?mode도 담아 그 탭으로 열림
+// 개연성 있게·8마디 초견 링크 (2026-11-16): 형식이 달라 따로(common/preset.js) — 주소에 ?mode도 담아 그 화면으로 열림.
+// 개연성 있게는 옛 링크와 같게 ?mode=harmony를 그대로 씀(modeFromUrl이 랜덤 코드 탭 + 개연성 있게로)
 const IMPROV_SPEC = { route: ROUTES.improv, types: [], flags: [] };
 initPresetLink({
   spec: { ...IMPROV_SPEC, query: "mode=harmony" },
@@ -421,7 +429,7 @@ initPresetLink({
   btnId: "presetBtnH",
   S: presetSource,
   defaults: () => presetSource(DEFAULTS),
-  apply(p) { if (mode !== "harmony") TABS.harmony.click(); applyPreset(p); },
+  apply(p) { if (mode !== "random") TABS.random.click(); applyPreset(p); setGen("harmony"); },
   hasPrior: () => HAD_SAVED,
 });
 initPresetLink({

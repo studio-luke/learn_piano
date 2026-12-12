@@ -10,8 +10,8 @@
 //   bars    한 코드당 마디수 "0.5" | "1" | "2" (기본 "1")
 //   slash   분수코드 허용 (기본 켜짐 — 전위형·하이브리드 코드를 약 25%, improv/slash.js)
 //   adv     [심화] 묶음 펼침
-//   gen     "random" | "harmony" — 지금 탭(무작위 코드 / 화성 진행 연습, pages/improv.js setGen이 정함 — 2026-11-16 옵션에서 탭으로).
-//           화성이면 아래 h… 옵션만 보임(코드 종류·출제 범위·[심화]는 숨김)
+//   gen     "random" | "harmony" — 맨 위 "코드 진행" [완전 랜덤 | 개연성 있게] (2026-12-12 화성 진행 연습 탭을 다시 옵션으로 합침).
+//           개연성 있게면 아래 h… 옵션만 보임(코드 종류·출제 범위·[심화]는 숨김)
 //   hStage  화성 범위 0 다이아토닉 · 1 세컨더리 도미넌트 · 2 SubV7 · 3 SDM · 4 Diminished · 5 모달 인터체인지 (누적, 기본 3) — grammar.js harmonyPhrase
 //   hKeyFix 키 고정 (기본 꺼짐 — 2026-11-16)   hRoot 키 이름(grammar.js KEY_NAMES 철자, 기본 "C")   hMinor 단조 (기본 장조)
 //   hSlash  분수코드 출제 허용 (기본 켜짐)   hTen 텐션 허용 (기본 꺼짐)   hTenMax "1" | "2" | "hard"
@@ -134,7 +134,9 @@ export function initSettings() {
   $("rOptSlash").onchange = e => { S.slash = e.target.checked; changed(); };
   $("rAdvToggle").onclick = () => { S.adv = !S.adv; changed(); };
 
-  // 코드 생성 방식 · 화성 모드 옵션
+  // 코드 진행 [완전 랜덤 | 개연성 있게] · 화성 모드 옵션
+  $("rGenRandom").onchange = () => setGen("random");
+  $("rGenHarmony").onchange = () => setGen("harmony");
   $("rStage").oninput = e => { S.hStage = +e.target.value; changed(); };
   [...$("rStageLabels").children].forEach((el, i) => { el.onclick = () => { S.hStage = i; changed(); }; });
   $("rKeyFix").onchange = e => { S.hKeyFix = e.target.checked; changed(); };
@@ -152,7 +154,7 @@ export function initSettings() {
 
 function changed() { ver++; syncSettingsUI(); save(); }
 
-/** 탭을 바꿀 때 (pages/improv.js): 무작위 코드 "random" / 화성 진행 연습 "harmony" */
+/** 코드 진행 고르기: 완전 랜덤 "random" / 개연성 있게 "harmony" (버튼, 옛 ?mode=harmony 주소·공유 링크 — pages/improv.js) */
 export function setGen(g) { if (S.gen !== g) { S.gen = g; changed(); } }
 
 /**
@@ -170,7 +172,7 @@ export function applyPreset(p) {
   Object.assign(S, rest);
   S.bars = barsHalf ? "0.5" : barsTwo ? "2" : "1";
   if (S.optD || S.optE) S.adv = true;   // [심화] 옵션이 켜져 있으면 펼쳐서 보여 줌 (랜덤 코드 연습과 같음)
-  // 화성 진행 연습 링크: 키 이름이 그 조에 없는 철자면(장조 D♭ → 단조) 같은 근음의 그 조 철자로
+  // 개연성 있게 링크: 키 이름이 그 조에 없는 철자면(장조 D♭ → 단조) 같은 근음의 그 조 철자로
   if (!KEY_NAMES[S.hMinor ? "minor" : "major"].includes(S.hRoot)) S.hRoot = sameRoot(S.hRoot, !!S.hMinor);
   changed();
 }
@@ -187,8 +189,9 @@ export function syncSettingsUI() {
   $("rOptD").checked = S.optD; $("rOptE").checked = S.optE;
   $("rOptSlash").checked = S.slash;
   $("rAdvToggle").setAttribute("aria-expanded", String(S.adv)); $("rAdvBox").hidden = !S.adv;
-  // 무작위 코드 / 화성 진행 연습 탭: 아래 옵션 묶음을 바꿈 (공유 링크 버튼은 무작위 코드에서만 — 화성 진행 링크는 나중에)
+  // 코드 진행: 아래 옵션 묶음과 공유 링크 버튼을 바꿈
   const harmony = S.gen === "harmony";
+  $("rGenRandom").checked = !harmony; $("rGenHarmony").checked = harmony;
   $("rRandomBox").hidden = harmony; $("rHarmonyBox").hidden = !harmony;
   $("sheetRandom").classList.toggle("is-harmony", harmony);
   $("rStage").value = S.hStage;

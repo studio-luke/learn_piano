@@ -1,5 +1,5 @@
 /* ===== 코드 초견 (trainer/chord-improv/) =====
-   한 페이지에 모드 탭 세 개(무작위 코드 / 화성 진행 연습 / 8마디 초견). 색은 base.css 토큰만 씀.
+   한 페이지에 모드 탭 두 개(랜덤 코드 / 8마디 초견). 색은 base.css 토큰만 씀.
    건반(.keyboard/.key)은 practice.css를 그대로 씀. practice.css의 폰 레이아웃 규칙(.desk .prompt .actions …)이
    끼어들지 않게 이 페이지는 그 클래스 이름을 쓰지 않음(카드는 .im-card).
    폰 레이아웃을 바꾸면 폰 크기별로 다시 확인할 것. */
@@ -206,6 +206,14 @@
 /* 비활성 체크박스 (화성 모드 [더보기]의 비중 높이기 — 허용 옵션이 꺼져 있을 때) */
 .check:has(input:disabled) { opacity: 0.45; cursor: default; }
 .check:has(input:disabled) input { cursor: default; }
-/* 출제 설정 공유 링크 버튼: 무작위 코드와 화성 진행 연습이 같은 카드라 탭에 맞는 것만 (2026-11-16) */
+/* 코드 진행 [완전 랜덤 | 개연성 있게] (2026-12-12): 폭을 반씩 나눈 큰 버튼 두 개, 고른 쪽은 주황(포인트 색) */
+.gen-pick { display: flex; gap: 8px; }
+.gen-pick label { flex: 1 1 0; min-width: 0; cursor: pointer; }
+.gen-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.gen-pick span { display: block; text-align: center; padding: 12px 8px; font-size: 15px; font-weight: 600; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--muted); }
+.gen-pick label:hover span { color: var(--ink); }
+.gen-pick input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: inset 0 -2px 0 rgba(0,0,0,.15); }
+.gen-pick input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 출제 설정 공유 링크 버튼: 완전 랜덤과 개연성 있게는 링크 형식이 달라 고른 쪽 것만 (2026-11-16) */
 #sheetRandom.is-harmony #presetBtn, #sheetRandom:not(.is-harmony) #presetBtnH,
 #sheetRandom.is-harmony #presetBtnReset, #sheetRandom:not(.is-harmony) #presetBtnHReset { display: none; }
