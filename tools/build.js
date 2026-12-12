@@ -87,6 +87,26 @@ function alternates(route) {
 }
 
 /**
+ * 링크 미리보기 카드(Open Graph — 카카오톡·페이스북·슬랙 등)와 X(트위터) 카드 태그.
+ * 이미지는 모든 페이지·언어가 같은 src/og.png(1200×630, 원본은 운영자 문서 design-drafts/og-image.html) (2026-12-12)
+ */
+const OG_LOCALE = { ko: "ko_KR", en: "en_US", ja: "ja_JP", zh: "zh_CN" };
+function ogTags(title, desc, url, locale) {
+  return [
+    `<meta property="og:type" content="website">`,
+    `<meta property="og:site_name" content="ChordOven">`,
+    `<meta property="og:title" content="${esc(title)}">`,
+    ...(desc ? [`<meta property="og:description" content="${esc(desc)}">`] : []),
+    `<meta property="og:url" content="${url}">`,
+    `<meta property="og:image" content="${SITE}/og.png">`,
+    `<meta property="og:image:width" content="1200">`,
+    `<meta property="og:image:height" content="630">`,
+    ...(locale ? [`<meta property="og:locale" content="${locale}">`] : []),
+    `<meta name="twitter:card" content="summary_large_image">`,
+  ].join("\n");
+}
+
+/**
  * 원본 HTML 하나를 한 언어로 채우기.
  * data-i18n="키" 요소의 내용, data-i18n-aria / data-i18n-title 속성, <html lang>, <title>, 검색 설명, 주소 정보를 바꿔요.
  * (화면에 뜬 뒤에도 JS의 applyI18n이 같은 문구를 다시 넣으므로, 여기서 못 채운 곳이 있어도 화면은 맞게 나와요)
@@ -108,6 +128,7 @@ export function localize(html, page, l, S) {
     `<meta name="description" content="${esc(t(page.desc))}">`,
     `<link rel="canonical" href="${SITE}/${l}/${page.route}">`,
     alternates(page.route),
+    ogTags(t(page.title), t(page.desc), `${SITE}/${l}/${page.route}`, OG_LOCALE[l]),
     // 홈에만: 검색 결과의 사이트 이름 — 각 나라 글자로 검색해도("코드오븐" 등) 같은 사이트로 알아보게 (2026-12-12)
     ...(page.route === "" ? [`<script type="application/ld+json">${JSON.stringify({
       "@context": "https://schema.org", "@type": "WebSite",
@@ -137,6 +158,7 @@ function entryPage(route, S) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ChordOven</title>${route === "" ? `
 <meta name="naver-site-verification" content="${NAVER_VERIFY}">` : ""}
+${ogTags("ChordOven", "", `${SITE}/${route}`)}
 ${alternates(route)}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script>
