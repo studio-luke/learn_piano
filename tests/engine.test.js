@@ -69,6 +69,15 @@ test("7alt: R 3 ♭7 + at least one altered tension; about 10% of dominant 7ths"
   assert.ok(!E.grade([r, r + 4, r + 10, r + 2], q).correct);  // natural 9 is wrong
 });
 
+test("grade lists missing chord tones (root first) and extra pitch classes for the hint", () => {
+  const q = gen({ types: { dom7: true }, optC: true, cMax: 1 }).find(x => !x.alt && x.tens.join() === "#9");
+  const r = 48 + q.rootPc;
+  const g = E.grade([r + 10, r + 13, r + 14], q);   // ♭7 + ♭9(남음) + 9(남음): 근음·3음·♯9 빠짐 (5음은 생략 가능)
+  assert.deepStrictEqual(g.missing.map(t => t.ten || t.deg), [1, 3, "#9"]);
+  assert.deepStrictEqual(g.extra, [(q.rootPc + 1) % 12, (q.rootPc + 2) % 12].sort((a, b) => a - b));
+  assert.ok(!g.correct);
+});
+
 test("translations: every language has exactly the keys of ko.js", () => {
   const keys = Object.keys(ko);
   for (const [l, strings] of Object.entries({ en, ja, zh })) {

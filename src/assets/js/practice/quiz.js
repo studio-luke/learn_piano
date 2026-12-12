@@ -19,7 +19,7 @@ import { trackFeature, uxQuestion } from "../common/track.js";   // 이용 통�
 import { t } from "../i18n/index.js";
 import { $, esc, chordHTML, toast, symbolHTML } from "../common/dom.js";
 import { S, setLocked } from "./settings.js";
-import { selected, setView, renderKeys, keyHooks } from "./keyboard.js";
+import { selected, setView, renderKeys, keyHooks, pcLabel } from "./keyboard.js";
 import { Sound } from "./audio.js";
 import { timer, elapsed, startTiming, setTimer, TIME_MAX } from "./timer.js";
 
@@ -282,16 +282,23 @@ export function check() {
     Sound.chord(selected, false);
     lock();
   } else {
-    // 틀림: 몇 개가 빠졌는지·남는지만 알려주고 다시 해 볼 수 있게
+    // 틀림: 빠진 음은 도수(근음, 3, ♯9음), 필요 없는 음은 음이름(옥타브 없이)으로 알려주고 다시 해 볼 수 있게 (2026-12-12)
     setFeedback("no", () => {
       const parts = [];
-      if (g.missing) parts.push(t("missing", { n: g.missing }));
-      if (g.extra) parts.push(t("extra", { n: g.extra }));
+      if (g.missing.length) parts.push(t("missing", { list: missingText(g.missing) }));
+      if (g.extra.length) parts.push(t("extra", { list: g.extra.map(pcLabel).join(", ") }));
       if (q.alt && !g.anyOk) parts.push(t("noAlt"));
       return `<strong>${t("notYet")}</strong><span>${parts.join(" · ")}</span>`;
     });
   }
   renderReview();
+}
+
+// 빠진 구성음 → "근음, 3, 7음": 근음은 이름으로, 나머지 도수는 숫자를 이어 쓰고 끝에만 "음"
+function missingText(tones) {
+  const root = tones.some(x => x.deg === 1) ? [t("rootTone")] : [];
+  const degs = tones.filter(x => x.deg !== 1).map(x => x.ten ? Engine.tenText(x.ten) : x.deg);
+  return root.concat(degs.length ? [t("degTones", { list: degs.join(", ") })] : []).join(", ");
 }
 
 export function reveal() {
