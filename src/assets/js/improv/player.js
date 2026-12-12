@@ -27,7 +27,7 @@ export const IS_PC = !!(window.matchMedia && matchMedia("(hover: hover) and (poi
  * @param opts.onStop()         멈췄을 때 화면 정리
  * @param opts.playText()       멈춰 있을 때 시작 버튼 글자 키 (예: "improvStart")
  * @param opts.dots()           멈춰 있을 때 박 점 개수
- * @param opts.tip              폰 세로 알약 { key: 저장 이름, sheet: 출제 설정 id, text: 문구 키, name: 기록 이름 }
+ * @param opts.tip              폰 세로 알약 { key: 저장 이름, sheet: 출제 설정 id, text: 문구 키, name: 기록 이름, off: 이번에는 띄우지 않음 }
  * @param opts.space()          Space를 눌렀을 때 할 일 (선택 — 없으면 시작/중지. 8마디는 [들어보기], 2026-12-12)
  * @param opts.onBpm(bpm)       템포를 바꿨을 때 (선택 — 8마디 [들어보기]도 연주 중에 바로 따라가게)
  * @returns { metro, renderPlay, renderDots, togglePlay, bpm() }
@@ -226,7 +226,7 @@ export function initPlayer(opts) {
   // 다른 두 페이지는 "위쪽 65%"인데, 이 페이지는 연습 카드가 짧아서 출제 설정 제목이 처음부터 화면 아래쪽에 보임 → 65%면 알약이 뜨자마자 사라졌음.
   // 알약은 CSS가 폰 세로에서만 보여 줌
   const tipEl = $("scrollTip"), tip = opts.tip;
-  let tipOn = "IntersectionObserver" in window && store.get(tip.key) !== "seen", seen = null, ux = null;
+  let tipOn = !tip.off && "IntersectionObserver" in window && store.get(tip.key) !== "seen", seen = null, ux = null;
   const tipDone = (action = "scroll") => {
     ux?.done(action);   // 안내 반응 기록 (common/track.js)
     tipOn = false; store.set(tip.key, "seen"); tipEl.hidden = true;

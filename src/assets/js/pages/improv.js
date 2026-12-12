@@ -10,7 +10,7 @@ import { startPage } from "../common/layout.js";
 import { t, onLangChange } from "../i18n/index.js";
 import { $, toast } from "../common/dom.js";
 import { trackStart, trackSettings } from "../common/track.js";
-import { initPlayer } from "../improv/player.js";
+import { initPlayer, IS_PC } from "../improv/player.js";
 import { initSettings, syncSettingsUI, presetSource, applyPreset, HAD_SAVED, setGen, DEFAULTS, S } from "../improv/settings.js";
 import { initPresetLink } from "../common/share-settings.js";
 import { Engine } from "../core/engine.js";
@@ -44,6 +44,8 @@ const P = initPlayer({
   onBeat: info => P.renderDots(Random.beat(info)),
   beats: () => 4,
   beforeStart() {
+    // 코드 진행을 아직 안 골랐으면(처음 방문) 고르라고 알리고 출제 설정 제목이 화면 위쪽에 오게 (2026-12-12)
+    if (!S.gen) { toast(t("improvGenFirst")); document.querySelector("#sheetRandom h2").scrollIntoView({ behavior: "smooth", block: "start" }); return false; }
     // 첫 코드를 뽑을 수 없는 설정이면(코드 종류·베이스 0개) 시작하지 않고 이유를 알림
     const err = Random.start(); if (err) { toast(t(err)); return false; }
     trackStart();   // 이 페이지는 비회원 제한(guestGate)을 거치지 않으므로 첫 재생을 연습 시작으로 셈
@@ -53,7 +55,8 @@ const P = initPlayer({
   playText: () => "improvStart",
   dots: () => 4,
   // "아래로 내리면 등장할 코드를 고를 수 있어요" (기록 이름 scroll_random은 나누기 전과 같게)
-  tip: { key: "improvScrollTip", sheet: "sheetRandom", text: "improvScrollTip", name: "scroll_random" },
+  // 처음 방문의 모바일은 출제 설정으로 직접 내려 주므로(아래) 알약은 띄우지 않음 — 다음 방문부터는 그대로
+  tip: { key: "improvScrollTip", sheet: "sheetRandom", text: "improvScrollTip", name: "scroll_random", off: !S.gen && !IS_PC },
 });
 
 let settingsWait = 0;
@@ -64,6 +67,13 @@ for (const ev of ["click", "input"]) $("sheetRandom").addEventListener(ev, () =>
 });
 
 initSettings();
+// 처음 방문(코드 진행을 한 번도 안 고름)의 모바일: 출제 설정이 카드 아래에 있어서 "출제 설정" 제목이 화면 위쪽에 오게 내려 줌 (2026-12-12).
+// (그때는 "아래에 출제 설정이 있어요" 알약을 띄우지 않음 — 위 tip.off)
+if (!S.gen && !IS_PC) {
+  // 페이지가 다 열린 뒤에 — 그 전이면 글꼴·그림이 늦게 들어와 자리가 밀리거나 브라우저의 스크롤 위치 복원에 덮임
+  const go = () => setTimeout(() => document.querySelector("#sheetRandom h2").scrollIntoView({ behavior: "smooth", block: "start" }), 300);
+  if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true });
+}
 
 // 출제 설정 공유 링크(?preset=…, 2026-11-10): [🔗 출제 설정 링크 복사](2026-12-11부터 모든 사람에게), 링크로 들어오면 바꿀지 묻기 (common/share-settings.js).
 // 완전 랜덤의 출제 설정만 담음 — 코드 종류, 특정 베이스, 텐션, 기호 표기, 복잡한 음 표현, 분수코드, 한 코드당 마디수.
