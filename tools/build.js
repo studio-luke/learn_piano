@@ -124,6 +124,9 @@ export function localize(html, page, l, S) {
  * JS가 꺼진 경우(검색봇 일부)를 위해 언어별 링크도 보여줘요.
  * 언어 고르는 규칙은 assets/js/i18n/index.js의 detect()와 같게 유지할 것.
  */
+// 네이버 서치어드바이저 소유 확인 — 등록 주소(https://chordoven.com/)인 맨 위 입구에만 있으면 됨. 지우면 네이버 소유 확인이 풀림 (2026-12-12)
+const NAVER_VERIFY = "8541d6588aa89490e3d4f27a3524e505a78c6747";
+
 function entryPage(route, S) {
   const links = LANGS.map(l => `<a href="/${l}/${route}" hreflang="${HTML_LANG[l]}" lang="${HTML_LANG[l]}">${esc(S[l].langName)}</a>`).join("\n    ");
   return `<!doctype html>
@@ -132,7 +135,8 @@ function entryPage(route, S) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ChordOven</title>
+<title>ChordOven</title>${route === "" ? `
+<meta name="naver-site-verification" content="${NAVER_VERIFY}">` : ""}
 ${alternates(route)}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script>
