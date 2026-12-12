@@ -78,6 +78,7 @@ function click(ctx, t, accent, live) {
  * @param onBeat      박이 울리는 순간 화면에서 할 일 (beatInfo의 결과를 받음)
  * @param onStop      멈췄을 때 (stop을 불렀을 때)
  * @param onSilent    소리를 낼 수 없어 "소리 없이 진행"으로 바뀐 순간 (페이지가 안내 문구를 띄움)
+ * @param onSchedule  박을 예약하는 순간 (info, 그 박의 소리 장치 시각) — 박에 맞춰 다른 소리를 미리 예약할 때 (8마디 [들어보기], 2026-12-12)
  *
  * 소리를 낼 수 없을 때 (2026-11-10): iPhone에서 FaceTime 등 영상통화 중이면 통화가 소리 장치를 차지해서
  * 웹페이지의 소리 장치가 멈춘 채로 남아요 — 시계(currentTime)가 멈춰 박을 셀 수 없었음(카운트인도 안 나오고 "다음 코드"만 보였음).
@@ -89,9 +90,9 @@ function click(ctx, t, accent, live) {
 const STALL = 0.35;   // 소리 장치 시계가 이만큼(초) 멈춰 있으면 소리를 낼 수 없다고 봄 (평소에는 25ms마다 움직임)
 const perfSec = () => performance.now() / 1000;
 
-export function createMetronome({ getContext, onBeat = () => {}, onStop = () => {}, onSilent = () => {} }) {
+export function createMetronome({ getContext, onBeat = () => {}, onStop = () => {}, onSilent = () => {}, onSchedule = () => {} }) {
   let ctx = null, stopTicker = null, raf = 0;
-  let bpm = BPM_DEFAULT, beats = 4, count = 4;
+  let bpm = BPM_DEFAULT, beats = 4, count = 4, clicks = true;
   let nextIndex = 0, nextTime = 0;   // 다음에 예약할 박의 번호와 시각
   const queue = [];                  // 예약했지만 화면에 아직 알리지 않은 박 [{ time, info }]
   const live = new Set();            // 예약했거나 울리는 중인 클릭의 볼륨 노드
@@ -122,7 +123,8 @@ export function createMetronome({ getContext, onBeat = () => {}, onStop = () => 
     watch();
     while (nextTime < clock() + LOOKAHEAD) {
       const info = beatInfo(nextIndex, beats, count);
-      if (!silent) click(ctx, nextTime, info.beat === 0, live);
+      if (!silent && clicks) click(ctx, nextTime, info.beat === 0, live);
+      if (!silent) onSchedule(info, nextTime);
       queue.push({ time: nextTime, info });
       nextTime += 60 / bpm;
       nextIndex++;
@@ -132,7 +134,7 @@ export function createMetronome({ getContext, onBeat = () => {}, onStop = () => 
   /** 화면 알림: 시각이 지난 박을 차례로 onBeat (여러 개가 밀렸으면 마지막 것까지 모두) */
   function draw() {
     while (queue.length && queue[0].time <= clock()) onBeat(queue.shift().info);
-    raf = requestAnimationFrame(draw);
+    if (stopTicker) raf = requestAnimationFrame(draw);   // onBeat 안에서 멈췄으면 다시 돌지 않음 (8마디 [들어보기]는 끝에서 스스로 멈춤)
   }
 
   return {
@@ -147,11 +149,12 @@ export function createMetronome({ getContext, onBeat = () => {}, onStop = () => 
      * @param opts.bpm      템포
      * @param opts.beats    한 마디 박 수 (기본 4)
      * @param opts.countIn  카운트인을 할지 (기본 true — 한 마디)
+     * @param opts.clicks   클릭 소리를 낼지 (기본 true — 8마디 [들어보기]는 박만 세고 소리는 피아노만)
      */
-    start({ bpm: b = bpm, beats: n = 4, countIn = true } = {}) {
+    start({ bpm: b = bpm, beats: n = 4, countIn = true, clicks: c = true } = {}) {
       this.stop(true);
       ctx = getContext();
-      bpm = clampBpm(b); beats = n; count = countIn ? n : 0;
+      bpm = clampBpm(b); beats = n; count = countIn ? n : 0; clicks = c;
       silent = false;
       lastCtx = ctx ? ctx.currentTime : 0; lastAdv = perfSec();
       if (!ctx) goSilent();

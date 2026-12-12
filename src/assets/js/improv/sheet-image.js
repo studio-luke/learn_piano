@@ -14,6 +14,11 @@ const MIN_WIDTH = 1200;
 export async function sheetBlob() {
   await document.fonts.ready;
   const box = document.getElementById("progSheet");
+  box.classList.add("is-capture");   // 마우스를 올린·고른·울리는 코드 색과 빈 칸 표시를 빼고 (improv.css, 2026-12-12)
+  try { return await draw(box); } finally { box.classList.remove("is-capture"); }
+}
+
+async function draw(box) {
   const r = box.getBoundingClientRect();
   const k = Math.max(2, MIN_WIDTH / r.width);
   const canvas = document.createElement("canvas");
@@ -55,7 +60,7 @@ export async function sheetBlob() {
     ctx.fillText(n.data, b.left - r.left, b.top - r.top + (b.height - asc - desc) / 2 + asc);
   }
 
-  return new Promise((ok, fail) => canvas.toBlob(blob => (blob ? ok(blob) : fail(new Error("toBlob"))), "image/png"));
+  return await new Promise((ok, fail) => canvas.toBlob(blob => (blob ? ok(blob) : fail(new Error("toBlob"))), "image/png"));
 }
 
 /** 오선 SVG의 글자 뺀 복사본 → 이미지 (선·채우기의 굵기·색은 화면 CSS 값을 속성으로 박아 넣음) */

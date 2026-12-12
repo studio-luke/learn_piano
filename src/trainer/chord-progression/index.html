@@ -51,7 +51,8 @@
         <div class="im-panel" id="panelProg">
           <div class="pg-start"><button class="btn primary pg-make" id="btnMakeProg" type="button" data-i18n="progMake">코드 진행 만들기</button></div>
           <div class="pg-wrap">
-            <div class="pg-sheet" id="progSheet" role="img"></div>
+            <!-- 코드 기호·빈 칸·박자표를 눌러 고침(improv/prog-ui.js), 우클릭·길게 누르면 이미지 메뉴 -->
+            <div class="pg-sheet" id="progSheet" role="group"></div>
             <!-- 카운트인(3, 2, 1, GO) — 악보 가운데에 겹쳐 -->
             <div class="im-count" id="countIn" hidden></div>
           </div>
@@ -66,7 +67,7 @@
           <div class="scroll-tip" id="scrollTip" hidden><button class="scroll-tip-go" id="scrollTipGo" type="button"><span class="scroll-tip-arrow" aria-hidden="true">▼</span><span id="scrollTipText"></span></button><button class="scroll-tip-x" id="scrollTipX" type="button" aria-label="닫기" data-i18n-aria="close">×</button></div>
         </div>
 
-        <!-- 템포 · [새 코드진행](주인공, 주황) · [▶ 메트로놈] — 한 줄 (폰 가로에서 악보와 버튼이 한 화면에 들어오게). 템포는 랜덤 코드 생성과 같이 기억 -->
+        <!-- 템포 · [▶ 메트로놈] · [▶ 들어보기] · [새 코드진행](주인공, 주황 — 2026-12-12 맨 오른쪽으로) — 한 줄 (폰 가로에서 악보와 버튼이 한 화면에 들어오게). 템포는 랜덤 코드 생성과 같이 기억 -->
         <div class="im-transport">
           <div class="im-tempo">
             <!-- ♩= : 음표는 글꼴마다 크기·높이가 달라서(♩ 글자는 작고 낮게 보였음) 도형(SVG)으로 그림. 색은 글자색을 따름 (2026-11-10) -->
@@ -76,8 +77,9 @@
             <input type="number" id="bpm" min="30" max="240" step="1" inputmode="numeric">
             <button class="im-step" id="bpmUp" type="button" aria-label="템포 올리기" data-i18n-aria="improvBpmUp">+</button>
           </div>
-          <button class="btn primary im-new" id="btnNewProg" type="button" data-i18n="progNew">↻ 새 코드진행</button>
           <button class="btn im-play" id="btnPlay" type="button" aria-pressed="false"><span id="btnPlayText">▶ 메트로놈</span></button>
+          <button class="btn im-play pg-listen" id="btnListen" type="button" aria-pressed="false"><span id="btnListenText">▶ 들어보기</span></button>
+          <button class="btn primary im-new" id="btnNewProg" type="button" data-i18n="progNew">↻ 새 코드진행</button>
         </div>
       </section>
 
