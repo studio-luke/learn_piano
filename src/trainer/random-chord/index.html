@@ -1,17 +1,16 @@
 <!doctype html>
-<!-- ===== 코드 초견 — 주소 /trainer/chord-improv/ =====
-     메트로놈에 맞춰 나오는 코드를 보고 바로 연주하는 연습. 한 페이지에 모드 탭 두 개:
-       랜덤 코드(?mode=random — 없으면 붙임)   한 마디(또는 ½·2마디)마다 무작위 코드, 이전·현재·다음 코드를 보여줌
-       8마디 코드진행(?mode=prog) 실용음악 입시처럼 8마디 코드진행 악보
-     화면 구성: 머리글(공통) · 모드 탭 · 연습 카드(모드별 내용 + 카운트인·박 표시 + 템포·시작) · 88건반(컴퓨터만) · 바닥글(공통).
+<!-- ===== 랜덤 코드 생성 — 주소 /trainer/random-chord/ (2026-12-12 /trainer/chord-improv/에서 바꿈) =====
+     메트로놈에 맞춰 나오는 코드를 보고 바로 연주하는 연습. 한 마디(또는 ½·2마디)마다 코드, 이전·현재·다음 코드를 보여줌.
+     8마디 코드진행은 2026-12-12 다른 페이지(/trainer/chord-progression/)로 나눔.
+     화면 구성: 머리글(공통) · 88건반(컴퓨터만) · 연습 카드(코드 + 박 표시 + 템포·시작) · 출제 설정 · 바닥글(공통).
      건반 모양은 랜덤 코드 연습의 practice.css(.keyboard/.key)를 그대로 쓰고, 이 페이지만의 모양은 improv.css,
      동작은 assets/js/pages/improv.js에서 시작해요. 규칙은 chordoven-spec.md "코드 초견". -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="메트로놈에 맞춰 나오는 코드를 보고 바로 연주하는 랜덤 코드 초견 연습. 랜덤 코드와 실용음악 입시형 8마디 코드진행.">
-<title>랜덤 코드 초견 · ChordOven</title>
+<meta name="description" content="메트로놈에 맞춰 나오는 랜덤 코드를 보고 바로 연주해요.">
+<title>랜덤 코드 생성 · ChordOven</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -31,14 +30,8 @@
   <header class="top" id="siteHeader"></header>
 
   <main class="improv">
-    <!-- 모드 탭: 고른 모드는 주소 ?mode=random · ?mode=prog로 남김 (새로고침·링크 공유 때 그대로, pages/improv.js) -->
-    <div class="im-modes" role="tablist" aria-label="모드 고르기" data-i18n-aria="improvModesAria">
-      <button type="button" role="tab" class="im-mode" id="tabRandom" data-mode="random" aria-controls="panelRandom" aria-selected="true" data-i18n="improvModeRandom">랜덤 코드</button>
-      <button type="button" role="tab" class="im-mode" id="tabProg" data-mode="prog" aria-controls="panelProg" aria-selected="false" data-i18n="improvModeProg">8마디 초견</button>
-    </div>
-
     <!-- 88건반 (컴퓨터에서만 — 폰은 악보대에 세워 두고 다른 피아노로 연주하니 건반이 필요 없음, 2026-11-10).
-         모드 탭 바로 아래 맨 위에 둠 (아래에 두면 화면 밖이라 거의 안 보였음, 2026-11-10).
+         맨 위에 둠 (아래에 두면 화면 밖이라 거의 안 보였음, 2026-11-10).
          누르고 있는 동안만 선택, 아직 채점은 없고 표시·소리만 (improv/keys.js) -->
     <section class="im-card im-keys" id="keysCard" hidden aria-label="피아노 건반" data-i18n-aria="improvKeysAria">
       <div class="im-keys-head">
@@ -55,27 +48,18 @@
 
     <div class="im-layout">
       <section class="im-card" aria-label="연습" data-i18n-aria="deskAria">
-        <!-- 무작위 코드 모드: 이전 · 현재 · 다음 코드 + 박 점 (pages/improv.js). 카운트인 동안에는 현재 자리에 3·2·1·GO, 다음 자리에 첫 코드 -->
-        <div class="im-panel" id="panelRandom" role="tabpanel" aria-labelledby="tabRandom">
+        <!-- 이전 · 현재 · 다음 코드 + 박 점 (pages/improv.js). 카운트인 동안에는 현재 자리에 3·2·1·GO, 다음 자리에 첫 코드 -->
+        <div class="im-panel" id="panelRandom">
           <div class="im-row" aria-live="off">
             <div class="im-slot prev"><span class="im-tag" data-i18n="improvPrev">이전</span><div class="symbol im-chord" id="chPrev"></div></div>
             <div class="im-slot cur"><div class="symbol im-chord" id="chCur"></div></div>
             <div class="im-slot next"><span class="im-tag" data-i18n="improvNext">다음</span><div class="symbol im-chord" id="chNext"></div></div>
           </div>
         </div>
-        <!-- 8마디 코드진행 모드: 악보(improv/sheet.js가 그림) + [새 코드진행]. 메트로놈은 박자표의 펄스마다(6/8은 한 마디 2번) -->
-        <div class="im-panel" id="panelProg" role="tabpanel" aria-labelledby="tabProg" hidden>
-          <div class="pg-wrap">
-            <div class="pg-sheet" id="progSheet" role="img"></div>
-            <!-- 카운트인(3, 2, 1, GO) — 악보 가운데에 겹쳐 (무작위 코드 모드는 현재 코드 자리에 보임) -->
-            <div class="im-count" id="countIn" hidden></div>
-          </div>
-        </div>
-
-        <!-- 박 점: 무작위 코드 모드는 한 코드가 이어지는 박 수만큼(½마디 2개 · 1마디 4개 · 2마디 8개), 그 밖에는 한 마디 4개 -->
+        <!-- 박 점: 한 코드가 이어지는 박 수만큼(½마디 2개 · 1마디 4개 · 2마디 8개), 멈춰 있으면 4개 -->
         <div class="im-beats" id="beatDots" aria-hidden="true"></div>
 
-        <!-- 템포와 시작/중지 (두 모드 공통, 템포는 기기에 저장) -->
+        <!-- 템포와 시작/중지 (템포는 기기에 저장 — 8마디 페이지와 같이 씀, improv/player.js) -->
         <div class="im-transport">
           <div class="im-tempo">
             <!-- ♩= : 음표는 글꼴마다 크기·높이가 달라서(♩ 글자는 작고 낮게 보였음) 도형(SVG)으로 그림. 색은 글자색을 따름 (2026-11-10) -->
@@ -85,22 +69,19 @@
             <input type="number" id="bpm" min="30" max="240" step="1" inputmode="numeric">
             <button class="im-step" id="bpmUp" type="button" aria-label="템포 올리기" data-i18n-aria="improvBpmUp">+</button>
           </div>
-          <!-- 8마디 모드에서만 보임: 새 코드진행 만들기 (템포·시작과 한 줄 — 폰 가로에서 악보와 버튼이 한 화면에 들어오게) -->
-          <button class="btn im-new" id="btnNewProg" type="button" hidden data-i18n="progNew">↻ 새 코드진행</button>
           <button class="btn primary im-play" id="btnPlay" type="button" aria-pressed="false"><span id="btnPlayText">▶ 시작</span></button>
         </div>
       </section>
 
       <!-- 연습 카드와 출제 설정 사이 (폰 세로에서만 보임 — practice.css .rotate-tip·.scroll-tip 미디어 쿼리, 2026-11-10):
            "폰을 가로로 돌리면…" 안내(닫기 없이 늘 보임)와, 그 위에 겹쳐 떠 있는 "▼ 아래로 내리면…" 알약(출제 설정을 한 번 보면 다시 안 나옴).
-           랜덤 코드 연습에서 두 안내가 같은 자리에 겹치는 것과 같은 모양 -->
+           랜덤 코드 연습에서 두 안내가 같은 자리에 겹치는 것과 같은 모양 (8마디 페이지는 카드 안의 박 점 자리) -->
       <div class="im-between">
         <p class="rotate-tip" id="rotateRandom" data-i18n="improvRotateTip">폰을 가로로 돌리면 코드를 더 크게 볼 수 있어요.</p>
-        <p class="rotate-tip" id="rotateProg" hidden data-i18n="progRotateTip">폰을 가로로 돌리면 악보를 더 크게 볼 수 있어요.</p>
         <div class="scroll-tip" id="scrollTip" hidden><button class="scroll-tip-go" id="scrollTipGo" type="button"><span class="scroll-tip-arrow" aria-hidden="true">▼</span><span id="scrollTipText">아래로 내리면 등장할 코드를 고를 수 있어요</span></button><button class="scroll-tip-x" id="scrollTipX" type="button" aria-label="닫기" data-i18n-aria="close">×</button></div>
       </div>
 
-      <!-- 랜덤 코드 탭의 출제 설정 (코드 종류 칩은 improv/settings.js가 그림). 모양은 랜덤 코드 연습과 같음.
+      <!-- 출제 설정 (코드 종류 칩은 improv/settings.js가 그림). 모양은 랜덤 코드 연습과 같음.
            맨 위 "코드 진행" [완전 랜덤 | 개연성 있게]에 따라 마디수 아래가 #rRandomBox / #rHarmonyBox
            (2026-12-12 화성 진행 연습 탭을 이 옵션으로 합침) -->
       <aside class="sheet" id="sheetRandom" aria-label="출제 설정" data-i18n-aria="settings">
@@ -208,55 +189,6 @@
         </div>
       </aside>
 
-      <!-- 8마디 코드진행 모드의 출제 설정 (improv/prog-settings.js). 코드 종류·베이스는 고를 수 없음(전부) — 옵션 알파벳은 화면에 안 보임 -->
-      <aside class="sheet" id="sheetProg" aria-label="출제 설정" data-i18n-aria="settings" hidden>
-        <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2><span class="sheet-tools"><button class="linkbtn reset-btn" id="presetBtnPReset" type="button" data-i18n="resetDefaults">↺ 기본값으로</button><button class="linkbtn preset-btn" id="presetBtnP" type="button" data-i18n="presetMake">🔗 출제 설정 링크 복사</button></span></div>
-        <p class="note" data-i18n="progApplyNew">바꾼 설정은 [새 코드진행]을 누르면 적용돼요.</p>
-
-        <div class="opt">
-          <label class="check"><input type="checkbox" id="pTen"><span><span data-i18n="progTen">텐션 허용</span></span></label>
-          <div class="sub" id="pTenBox" hidden>
-            <div class="chips radios" role="radiogroup" aria-label="텐션 개수" data-i18n-aria="tensionCount">
-              <label class="chip"><input type="radio" name="pTenMax" id="pTen1" value="1"><span data-i18n="max1">최대 1개</span></label>
-              <label class="chip"><input type="radio" name="pTenMax" id="pTen2" value="2"><span data-i18n="max2">최대 2개</span></label>
-              <label class="chip"><input type="radio" name="pTenMax" id="pTenhard" value="hard"><span>HARD</span></label>
-            </div>
-            <!-- HARD를 골랐을 때만 (2026-11-16 — prog-settings.js syncProgUI) -->
-            <small class="note" id="pTenHardSub" data-i18n="progTenHardSub" hidden>M9, m11, alt 등</small>
-          </div>
-          <label class="check"><input type="checkbox" id="pSlash"><span><span data-i18n="progSlash">분수코드 출제 허용</span><small data-i18n="progSlashSub"></small></span></label>
-        </div>
-
-        <hr class="divider">
-
-        <!-- (한 마디 당) 코드 개수: 4칸 슬라이더 1개 · 1~2개 · 2개 · 1~4개 (2026-11-15 "2개" 추가, 설명 줄은 없앰) -->
-        <div class="opt">
-          <h3 id="pCountH" data-i18n="progCountH">(한 마디 당) 코드 개수</h3>
-          <input class="pg-range" type="range" id="pCount" min="0" max="3" step="1" aria-labelledby="pCountH">
-          <div class="pg-ticks" aria-hidden="true"><span data-i18n="progCountT0">1개</span><span data-i18n="progCountT1">1~2개</span><span data-i18n="progCountT2">2개</span><span data-i18n="progCountT3">1~4개</span></div>
-        </div>
-
-        <!-- 코드 진행 난이도: 7칸 슬라이더 0~6 (2026-11-11 6칸, 2026-11-12 난이도 0 추가) -->
-        <div class="opt">
-          <h3 id="pLevelH" data-i18n="progLevelH">코드 진행 난이도</h3>
-          <input class="pg-range" type="range" id="pLevel" min="0" max="6" step="1" aria-labelledby="pLevelH">
-          <div class="pg-ticks" aria-hidden="true"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
-          <p class="note" id="pLevelText"></p>
-        </div>
-
-        <!-- 코드 개연성: 4칸 슬라이더 (2026-11-11), 칸 이름 높음·중간·낮음·랜덤 (2026-11-12) -->
-        <div class="opt">
-          <h3 id="pChanceH" data-i18n="progChanceH">코드 개연성</h3>
-          <input class="pg-range" type="range" id="pChance" min="0" max="3" step="1" aria-labelledby="pChanceH">
-          <div class="pg-ticks" aria-hidden="true"><span data-i18n="progChanceT0">높음</span><span data-i18n="progChanceT1">중간</span><span data-i18n="progChanceT2">낮음</span><span data-i18n="progChanceT3">랜덤</span></div>
-        </div>
-
-        <hr class="divider">
-
-        <div class="opt">
-          <label class="check"><input type="checkbox" id="pMeters"><span><span data-i18n="progMeters">다양한 박자표 허용</span><small data-i18n="progMetersSub"></small></span></label>
-        </div>
-      </aside>
     </div>
 
   </main>

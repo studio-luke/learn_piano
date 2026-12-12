@@ -1,0 +1,142 @@
+<!doctype html>
+<!-- ===== 8마디 코드 진행 만들기 — 주소 /trainer/chord-progression/ (2026-12-12 랜덤 코드 생성 페이지의 8마디 탭을 나눔) =====
+     실용음악 입시처럼 8마디 코드진행 악보를 만들고, 원하면 메트로놈에 맞춰 연주. 만든 악보는 이미지로 복사·저장.
+     화면 구성: 머리글(공통) · 88건반(컴퓨터만) · 연습 카드(처음엔 [코드 진행 만들기]만 → 악보 + 템포·버튼) · 출제 설정 · 바닥글(공통).
+     첫 화면 모양은 main의 .is-empty (improv.css, pages/chord-progression.js가 첫 악보를 그리면 지움).
+     건반 모양은 practice.css, 이 페이지 모양은 랜덤 코드 생성과 같은 improv.css, 동작은 assets/js/pages/chord-progression.js. 규칙은 chordoven-spec.md "코드 초견". -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="실용음악 입시형 8마디 코드진행 악보를 만들어요.">
+<title>8마디 코드 진행 만들기 · ChordOven</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#F5ECDD" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1E1612" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Music&display=swap">
+<link rel="stylesheet" href="/assets/css/base.css">
+<link rel="stylesheet" href="/assets/css/account.css">
+<link rel="stylesheet" href="/assets/css/practice.css">
+<link rel="stylesheet" href="/assets/css/improv.css">
+<script type="module" src="/assets/js/pages/chord-progression.js"></script>
+</head>
+<body>
+<div class="app">
+  <header class="top" id="siteHeader"></header>
+
+  <main class="improv is-empty">
+    <!-- 88건반 (컴퓨터에서만 — 폰은 악보대에 세워 두고 다른 피아노로 연주하니 건반이 필요 없음, 2026-11-10).
+         맨 위에 둠 (아래에 두면 화면 밖이라 거의 안 보였음, 2026-11-10).
+         누르고 있는 동안만 선택, 아직 채점은 없고 표시·소리만 (improv/keys.js) -->
+    <section class="im-card im-keys" id="keysCard" hidden aria-label="피아노 건반" data-i18n-aria="improvKeysAria">
+      <div class="im-keys-head">
+        <!-- MIDI 건반이 연결되지 않았으면(권한 없음·건반 없음·미지원 브라우저) 회색 + 이유, 누르면 권한 요청 또는 안내 (pages/improv.js renderMidi, 2026-11-17) -->
+        <label class="check" id="midiSoundLabel"><input type="checkbox" id="optMidiSound"> <span><span data-i18n="improvMidiSound">MIDI 건반 입력 시 소리 재생</span><span id="midiSoundNeed"></span></span></label>
+        <span class="im-midi">
+          <!-- 아직 MIDI 권한을 받지 않은 브라우저에서만 보임: 누르면 권한 창 -->
+          <button class="linkbtn" id="midiConnect" type="button" hidden data-i18n="improvMidiConnect">MIDI 건반 연결</button>
+          <small class="midi-status" id="midiStatus"></small>
+        </span>
+      </div>
+      <div class="keyboard full" id="keyboard" role="img" aria-label="피아노 건반 (A0–C8)" data-i18n-aria="kbAriaFull"></div>
+    </section>
+
+    <div class="im-layout is-prog">
+      <section class="im-card is-prog" aria-label="연습" data-i18n-aria="deskAria">
+        <!-- 악보(improv/sheet.js가 그림). 첫 화면에는 악보 대신 [코드 진행 만들기] -->
+        <div class="im-panel" id="panelProg">
+          <div class="pg-start"><button class="btn primary pg-make" id="btnMakeProg" type="button" data-i18n="progMake">코드 진행 만들기</button></div>
+          <div class="pg-wrap">
+            <div class="pg-sheet" id="progSheet" role="img"></div>
+            <!-- 카운트인(3, 2, 1, GO) — 악보 가운데에 겹쳐 -->
+            <div class="im-count" id="countIn" hidden></div>
+          </div>
+          <!-- 악보 이미지 (improv/sheet-image.js): 복사는 클립보드에 이미지로, 저장은 PNG 파일 -->
+          <div class="pg-tools"><button class="linkbtn" id="btnCopyImg" type="button" data-i18n="progCopyImg">📋 이미지 복사</button><button class="linkbtn" id="btnSaveImg" type="button" data-i18n="progSaveImg">💾 이미지 저장</button></div>
+        </div>
+
+        <!-- 박 점은 이 페이지에서 숨김(improv.css .is-prog) — 폰 세로 안내가 이 자리에 옴 -->
+        <div class="im-beats" id="beatDots" aria-hidden="true"></div>
+        <div class="im-between">
+          <p class="rotate-tip" data-i18n="progRotateTip">폰을 가로로 돌리면 악보를 더 크게 볼 수 있어요.</p>
+          <div class="scroll-tip" id="scrollTip" hidden><button class="scroll-tip-go" id="scrollTipGo" type="button"><span class="scroll-tip-arrow" aria-hidden="true">▼</span><span id="scrollTipText"></span></button><button class="scroll-tip-x" id="scrollTipX" type="button" aria-label="닫기" data-i18n-aria="close">×</button></div>
+        </div>
+
+        <!-- 템포 · [새 코드진행](주인공, 주황) · [▶ 메트로놈] — 한 줄 (폰 가로에서 악보와 버튼이 한 화면에 들어오게). 템포는 랜덤 코드 생성과 같이 기억 -->
+        <div class="im-transport">
+          <div class="im-tempo">
+            <!-- ♩= : 음표는 글꼴마다 크기·높이가 달라서(♩ 글자는 작고 낮게 보였음) 도형(SVG)으로 그림. 색은 글자색을 따름 (2026-11-10) -->
+            <label for="bpm"><span data-i18n="improvTempo">템포</span>
+              <span class="im-note" aria-hidden="true"><svg viewBox="0 0 10 24" width="10" height="24"><ellipse cx="4.2" cy="19.6" rx="4" ry="2.9" transform="rotate(-22 4.2 19.6)"/><rect x="7.1" y="1" width="1.4" height="18.4"/></svg><span class="im-eq">=</span></span></label>
+            <button class="im-step" id="bpmDown" type="button" aria-label="템포 내리기" data-i18n-aria="improvBpmDown">−</button>
+            <input type="number" id="bpm" min="30" max="240" step="1" inputmode="numeric">
+            <button class="im-step" id="bpmUp" type="button" aria-label="템포 올리기" data-i18n-aria="improvBpmUp">+</button>
+          </div>
+          <button class="btn primary im-new" id="btnNewProg" type="button" data-i18n="progNew">↻ 새 코드진행</button>
+          <button class="btn im-play" id="btnPlay" type="button" aria-pressed="false"><span id="btnPlayText">▶ 메트로놈</span></button>
+        </div>
+      </section>
+
+      <!-- 출제 설정 (improv/prog-settings.js). 코드 종류·베이스는 고를 수 없음(전부) — 옵션 알파벳은 화면에 안 보임 -->
+      <aside class="sheet" id="sheetProg" aria-label="출제 설정" data-i18n-aria="settings">
+        <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2><span class="sheet-tools"><button class="linkbtn reset-btn" id="presetBtnPReset" type="button" data-i18n="resetDefaults">↺ 기본값으로</button><button class="linkbtn preset-btn" id="presetBtnP" type="button" data-i18n="presetMake">🔗 출제 설정 링크 복사</button></span></div>
+        <p class="note" data-i18n="progApplyNew">바꾼 설정은 [새 코드진행]을 누르면 적용돼요.</p>
+
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="pTen"><span><span data-i18n="progTen">텐션 허용</span></span></label>
+          <div class="sub" id="pTenBox" hidden>
+            <div class="chips radios" role="radiogroup" aria-label="텐션 개수" data-i18n-aria="tensionCount">
+              <label class="chip"><input type="radio" name="pTenMax" id="pTen1" value="1"><span data-i18n="max1">최대 1개</span></label>
+              <label class="chip"><input type="radio" name="pTenMax" id="pTen2" value="2"><span data-i18n="max2">최대 2개</span></label>
+              <label class="chip"><input type="radio" name="pTenMax" id="pTenhard" value="hard"><span>HARD</span></label>
+            </div>
+            <!-- HARD를 골랐을 때만 (2026-11-16 — prog-settings.js syncProgUI) -->
+            <small class="note" id="pTenHardSub" data-i18n="progTenHardSub" hidden>M9, m11, alt 등</small>
+          </div>
+          <label class="check"><input type="checkbox" id="pSlash"><span><span data-i18n="progSlash">분수코드 출제 허용</span><small data-i18n="progSlashSub"></small></span></label>
+        </div>
+
+        <hr class="divider">
+
+        <!-- (한 마디 당) 코드 개수: 4칸 슬라이더 1개 · 1~2개 · 2개 · 1~4개 (2026-11-15 "2개" 추가, 설명 줄은 없앰) -->
+        <div class="opt">
+          <h3 id="pCountH" data-i18n="progCountH">(한 마디 당) 코드 개수</h3>
+          <input class="pg-range" type="range" id="pCount" min="0" max="3" step="1" aria-labelledby="pCountH">
+          <div class="pg-ticks" aria-hidden="true"><span data-i18n="progCountT0">1개</span><span data-i18n="progCountT1">1~2개</span><span data-i18n="progCountT2">2개</span><span data-i18n="progCountT3">1~4개</span></div>
+        </div>
+
+        <!-- 코드 진행 난이도: 7칸 슬라이더 0~6 (2026-11-11 6칸, 2026-11-12 난이도 0 추가) -->
+        <div class="opt">
+          <h3 id="pLevelH" data-i18n="progLevelH">코드 진행 난이도</h3>
+          <input class="pg-range" type="range" id="pLevel" min="0" max="6" step="1" aria-labelledby="pLevelH">
+          <div class="pg-ticks" aria-hidden="true"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
+          <p class="note" id="pLevelText"></p>
+        </div>
+
+        <!-- 코드 개연성: 4칸 슬라이더 (2026-11-11), 칸 이름 높음·중간·낮음·랜덤 (2026-11-12) -->
+        <div class="opt">
+          <h3 id="pChanceH" data-i18n="progChanceH">코드 개연성</h3>
+          <input class="pg-range" type="range" id="pChance" min="0" max="3" step="1" aria-labelledby="pChanceH">
+          <div class="pg-ticks" aria-hidden="true"><span data-i18n="progChanceT0">높음</span><span data-i18n="progChanceT1">중간</span><span data-i18n="progChanceT2">낮음</span><span data-i18n="progChanceT3">랜덤</span></div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="opt">
+          <!-- 기호 표기: 끄면 늘 글자(M7·m7·aug·dim) — 랜덤 코드 생성의 같은 옵션과 같은 문구 (2026-12-12, 처음 켜짐) -->
+          <label class="check"><input type="checkbox" id="pSym"><span><span data-i18n="optD">기호(△, -, +, °, ø) 코드 표기 허용</span><small data-i18n="optDsub"></small></span></label>
+          <label class="check"><input type="checkbox" id="pMeters"><span><span data-i18n="progMeters">다양한 박자표 허용</span><small data-i18n="progMetersSub"></small></span></label>
+        </div>
+      </aside>
+    </div>
+
+  </main>
+
+  <footer class="contact" id="siteFooter"></footer>
+</div>
+</body>
+</html>

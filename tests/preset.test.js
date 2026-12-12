@@ -82,7 +82,7 @@ test("preset: chord sight-reading — slash chords and bars per chord travel in 
   const { encodePreset: enc, decodePreset: dec } = await import("../src/assets/js/common/preset.js");
   const { Engine } = await import("../src/assets/js/core/engine.js");
   const { DEFAULTS } = await import("../src/assets/js/improv/settings.js");
-  const spec = { route: "trainer/chord-improv/", types: Engine.TYPES.map(x => x.id), flags: ["B", "C", "D", "E", "S", "H", "L"] };
+  const spec = { route: "trainer/random-chord/", types: Engine.TYPES.map(x => x.id), flags: ["B", "C", "D", "E", "S", "H", "L"] };
   const src = (bars, slash) => ({ ...structuredClone(DEFAULTS), bars, slash, barsHalf: bars === "0.5", barsTwo: bars === "2" });
   // 처음 설정은 텐션 허용(C) 켜짐 (2026-11-17)
   for (const [bars, slash, flags] of [["0.5", true, "CSH"], ["1", true, "CS"], ["2", false, "CL"], ["1", false, "C"]]) {
@@ -131,6 +131,10 @@ test("preset: chord sight-reading harmony / 8-bar tabs — own formats, round tr
   assert.ok(P.sameProg(P.decodeProg(pv), p));
   assert.ok(P.sameProg(P.decodeProg("1-2-5-0-1-M"), { ...p, ten: false }), "텐션이 꺼져 있으면 개수는 비교 안 함");
   for (const bad of ["1-4-5-0-2-T", "1-2-7-0-2-T", "1-2-5-4-2-T", "1-2-5-0-x-T"]) assert.strictEqual(P.decodeProg(bad), null, bad);
+  // 기호 표기 안 씀(2026-12-12): 글자 N, 없던 옛 링크는 기호 허용으로
+  assert.strictEqual(P.encodeProg({ ...p, plain: true }), "1-2-5-0-2-TMN");
+  assert.strictEqual(P.decodeProg(pv).plain, false);
+  assert.ok(!P.sameProg(P.decodeProg("1-2-5-0-2-TMN"), p));
 });
 
 // ---------- 청음 연습 (?mode=<단계>&epreset=…, 2026-12-11) ----------

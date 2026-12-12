@@ -1,4 +1,4 @@
-// ===== 코드 초견 — 8마디 코드진행 모드의 출제 설정 =====
+// ===== 8마디 코드 진행 만들기 — 출제 설정 (2026-12-12 랜덤 코드 생성 페이지의 탭에서 다른 페이지로) =====
 // 코드 종류·베이스는 고를 수 없고(전부), 아래 옵션만 (2026-11-10 — 옵션 알파벳 A~E는 화면에 안 보임).
 // 이 기기에만 저장(chordoven.improvProg.v1). 옵션을 바꿔도 지금 악보는 그대로, [새 코드진행]을 누를 때 적용.
 //
@@ -10,12 +10,14 @@
 //   v        저장 형식 3 = count 4칸 (2는 예전 "최대"라 3으로 옮김) · 2부터 level이 난이도 그대로 (예전 형식은 level 0~5 = 난이도 1~6이라 +1해서 옮김)
 //   chance   코드 개연성 0 ~ 3 = 개연성 1~4 (처음 0 = 개연성 1 "높음" — 2026-11-17, 예전 1) — 1 대중적·클리셰 … 4 완전 무작위(비추천)
 //   meters   E 다양한 박자표 허용 (처음 꺼짐)
+//   plain    기호(△ - + °) 표기 안 씀 — 화면은 반대로 "기호 코드 표기 허용"(처음 켜짐 = plain false, 2026-12-12).
+//            반대 이름으로 저장하는 이유: 공유 링크 옵션 글자는 켜짐만 담아서, 이 옵션이 없던 옛 링크가 "허용"으로 읽히게
 import { $ } from "../common/dom.js";
 import { t } from "../i18n/index.js";
 import { store } from "../common/storage.js";
 
 const KEY = "improvProg.v1";
-export const DEFAULTS = { ten: false, tenMax: "1", slash: true, count: 1, level: 5, chance: 0, meters: false, v: 3 };
+export const DEFAULTS = { ten: false, tenMax: "1", slash: true, count: 1, level: 5, chance: 0, meters: false, plain: false, v: 3 };
 export const S = { ...DEFAULTS };
 const saved = store.getJSON(KEY);
 /** 이 기기에 저장된 8마디 설정이 있었는지 (공유 링크를 열었을 때 묻지 않고 바로 적용할지 — common/share-settings.js) */
@@ -38,7 +40,7 @@ const COUNTS = ["low", "mid", "two", "high"];
 
 /** 출제 설정 → 코드진행 만들기(improv/progression.js)에 넘길 옵션 */
 export const progOptions = () => ({
-  tension: S.ten ? S.tenMax : "off", slash: S.slash, count: COUNTS[S.count], level: S.level, chance: S.chance + 1, meters: S.meters,
+  tension: S.ten ? S.tenMax : "off", slash: S.slash, count: COUNTS[S.count], level: S.level, chance: S.chance + 1, meters: S.meters, plain: S.plain,
 });
 
 /** 출제 설정 카드 연결 (한 번) */
@@ -50,12 +52,13 @@ export function initProgSettings() {
   $("pLevel").oninput = e => { S.level = +e.target.value; changed(); };
   $("pChance").oninput = e => { S.chance = +e.target.value; changed(); };
   $("pMeters").onchange = e => { S.meters = e.target.checked; changed(); };
+  $("pSym").onchange = e => { S.plain = !e.target.checked; changed(); };
   syncProgUI();
 }
 
 function changed() { syncProgUI(); save(); }
 
-/** 공유 링크(?mode=prog&ppreset=…, common/preset.js decodeProg)의 설정을 넣고 화면·저장 */
+/** 공유 링크(?ppreset=…, common/preset.js decodeProg)의 설정을 넣고 화면·저장 */
 export function applyProgPreset(p) { Object.assign(S, p); changed(); }
 
 /** S에 맞게 체크·슬라이더·안내 문구를 다시 그림 (언어를 바꿀 때도) */
@@ -68,4 +71,5 @@ export function syncProgUI() {
   $("pLevel").value = S.level; $("pLevelText").textContent = t("progLevel" + S.level);
   $("pChance").value = S.chance;
   $("pMeters").checked = S.meters;
+  $("pSym").checked = !S.plain;
 }

@@ -161,6 +161,12 @@ const progs = async (o, n = 300) => {
 };
 const chordsOf = ps => ps.flatMap(p => p.bars.flat());
 
+test("improv prog: plain = no symbol spellings (△ - + °), even on one-beat dim/aug (2026-12-12)", async () => {
+  const cs = chordsOf(await progs({ plain: true, count: "high", chance: 4 }, 200));
+  assert.ok(cs.every(c => !/[△°+]|^.[♯♭]?-/.test(c.q.symbol)), cs.map(c => c.q.symbol).find(s => /[△°+]|^.[♯♭]?-/.test(s)));
+  assert.ok(chordsOf(await progs({}, 200)).some(c => /[△°+-]/.test(c.q.symbol)), "plain이 아니면 기호가 나옴");
+});
+
 test("improv prog: key signature only at level 0 (its one major key)", async () => {
   for (const chance of [2, 4]) {
     for (const p of await progs({ level: 0, chance }, 50)) assert.strictEqual(p.sig, p.key.name);

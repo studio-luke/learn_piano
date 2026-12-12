@@ -11,10 +11,10 @@
 //                코드 초견 무작위 코드 모드: S(분수코드 허용) H(한 코드당 ½마디) L(2마디) — H·L이 없으면 1마디 (2026-11-10)
 //   - 주소는 언어 없는 입구(/trainer/chords/)로 만듦 → 받는 사람 기기의 언어로 열림. 입구가 ?preset을 넘겨줌(build.js entryPage)
 //   - 글자는 영문·숫자·.·-만 → 메신저에서 잘리거나 바뀌지 않음
-//   - 코드 초견의 화성 진행 연습·8마디 초견(2026-11-16)은 탭마다 다른 형식·주소 이름(hpreset·ppreset)과 ?mode — preset.js 아래쪽.
+//   - 랜덤 코드 생성의 개연성 있게·8마디 코드 진행 만들기(2026-11-16)는 다른 형식·주소 이름(hpreset·ppreset) — preset.js 아래쪽.
 //     한 페이지에 링크 버튼이 여럿이면 initPresetLink를 여러 번(버튼 id·codec이 다름)
 //   - 디버깅용 기본값 링크 (2026-11-17): 값 자리에 "default" → 그 페이지(탭)의 처음 설정(DEFAULTS)으로.
-//     ?preset=default · ?mode=harmony&hpreset=default · ?mode=prog&ppreset=default. 링크에 담는 항목만 바뀌고, 확인 창 등은 보통 링크와 같음
+//     ?preset=default · ?mode=harmony&hpreset=default · 8마디 페이지 ?ppreset=default. 링크에 담는 항목만 바뀌고, 확인 창 등은 보통 링크와 같음
 //
 // 공유하는 것: 코드 종류, 옵션 B와 베이스, 옵션 C와 텐션 개수, D·E(랜덤 코드 연습), E·자리바꿈(코드 추론하기).
 // 공유하지 않는 것: 키보드로 건반 입력·MIDI(기기별), 소리·건반 음이름 표시·[심화] 펼침(보는 사람 취향), 타이머(설정이 아니라 켜고 끄는 상태).

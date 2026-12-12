@@ -24,7 +24,8 @@ export const ROUTES = {
   home: "",
   trainer: "trainer/chords/",
   nameTrainer: "trainer/chords-name/",   // 코드 추론하기 (2026-11-08)
-  improv: "trainer/chord-improv/",       // 코드 초견 (2026-11-10)
+  improv: "trainer/random-chord/",       // 랜덤 코드 생성 (2026-11-10 코드 초견, 2026-12-12 주소 chord-improv → random-chord)
+  progression: "trainer/chord-progression/",   // 8마디 코드 진행 만들기 (2026-12-12 랜덤 코드 생성에서 나눔)
   ear: "trainer/ear/",                   // 청음 연습 (2026-11-24)
   about: "about",
   mypage: "mypage",
@@ -32,7 +33,7 @@ export const ROUTES = {
 };
 
 /** 언어별로 따로 만드는 페이지 (/ko/about, /en/about …). tools/build.js의 PAGES와 같게 유지할 것 */
-export const LOCALIZED = [ROUTES.home, ROUTES.trainer, ROUTES.nameTrainer, ROUTES.improv, ROUTES.ear, ROUTES.about];
+export const LOCALIZED = [ROUTES.home, ROUTES.trainer, ROUTES.nameTrainer, ROUTES.improv, ROUTES.progression, ROUTES.ear, ROUTES.about];
 
 /**
  * 페이지 링크 주소. 언어별 페이지면 언어 표시를 붙임:
@@ -47,6 +48,7 @@ export const SITEMAP = [
       { key: "navTrainer", path: ROUTES.trainer, icon: "🎹" },
       { key: "navNameTrainer", path: ROUTES.nameTrainer, icon: "🔍" },
       { key: "navImprov", path: ROUTES.improv, icon: "🎶" },
+      { key: "navProgression", path: ROUTES.progression, icon: "📝" },
       { key: "navEar", path: ROUTES.ear, icon: "👂" },
       { key: "navChordGuide", soon: true, icon: "📖" },
       { key: "navVoiceLeading", soon: true, icon: "🎼" },

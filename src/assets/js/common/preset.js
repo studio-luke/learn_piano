@@ -59,13 +59,13 @@ export function samePreset(p, cur, spec) {
   return true;
 }
 
-// ---------- 코드 초견의 화성 진행 연습 · 8마디 초견 (2026-11-16) ----------
-// 코드 종류를 고르지 않는 탭이라 위 형식 대신 탭마다 따로. 주소에 탭(mode)도 담아 그 탭으로 열림:
-//   화성 진행 연습  ?mode=harmony&hpreset=1-<화성 범위 0~5>-<키>-<텐션 개수 1|2|h>-<개연성 0~2>-<옵션 글자>
+// ---------- 랜덤 코드 생성의 개연성 있게 · 8마디 코드 진행 만들기 (2026-11-16) ----------
+// 코드 종류를 고르지 않는 설정이라 위 형식 대신 따로 (2026-12-12 탭을 옵션·다른 페이지로 바꿨지만 링크 형식은 그대로):
+//   개연성 있게     /trainer/random-chord/?mode=harmony&hpreset=1-<화성 범위 0~5>-<키>-<텐션 개수 1|2|h>-<개연성 0~2>-<옵션 글자>
 //     키: 근음 글자 + s(♯)·b(♭) (예: C, Fs, Bb) — 장·단조는 옵션 글자 M
 //     옵션 글자: K 키 고정 · M 단조 · S 분수코드 출제 허용 · T 텐션 허용 · U 텐션 비중 높이기 · V 분수코드 비중 높이기 · H ½마디 · L 2마디
-//   8마디 초견     ?mode=prog&ppreset=1-<코드 개수 0~3>-<난이도 0~6>-<개연성 0~3>-<텐션 개수 1|2|h>-<옵션 글자>
-//     옵션 글자: T 텐션 허용 · S 분수코드 출제 허용 · M 다양한 박자표 허용
+//   8마디          /trainer/chord-progression/?ppreset=1-<코드 개수 0~3>-<난이도 0~6>-<개연성 0~3>-<텐션 개수 1|2|h>-<옵션 글자>
+//     옵션 글자: T 텐션 허용 · S 분수코드 출제 허용 · M 다양한 박자표 허용 · N 기호 표기 안 씀(2026-12-12)
 // 링크에 없는 옵션 글자는 꺼짐. 화면에 차이가 없는 값(키 고정이 꺼졌을 때의 키, 텐션이 꺼졌을 때의 개수 등)은 같은 설정으로 봄.
 const TEN_CODE = { 1: "1", 2: "2", hard: "h" };
 const TEN_OF = { 1: "1", 2: "2", h: "hard" };
@@ -73,7 +73,7 @@ const TEN_OF = { 1: "1", 2: "2", h: "hard" };
 const intIn = (s, max) => (/^\d$/.test(s) && +s <= max ? +s : null);
 /** 출제 설정의 켜짐/꺼짐 항목과 옵션 글자 */
 const H_FLAGS = { K: "hKeyFix", M: "hMinor", S: "hSlash", T: "hTen", U: "hTenUp", V: "hSlashUp", H: "barsHalf", L: "barsTwo" };
-const P_FLAGS = { T: "ten", S: "slash", M: "meters" };
+const P_FLAGS = { T: "ten", S: "slash", M: "meters", N: "plain" };   // N = 기호 표기 안 씀 (2026-12-12 — 없던 옛 링크는 허용으로)
 const flagsOf = (S, map) => Object.keys(map).filter(f => S[map[f]]).join("");
 function readFlags(s, map, out) {
   if (!/^[A-Z]*$/.test(s)) return null;
@@ -111,7 +111,7 @@ export function sameHarmony(p, cur) {
   return true;
 }
 
-/** 8마디 초견: 출제 설정(improv/prog-settings.js S) → ppreset 값 */
+/** 8마디: 출제 설정(improv/prog-settings.js S) → ppreset 값 */
 export function encodeProg(S) {
   return [VERSION, S.count, S.level, S.chance, TEN_CODE[S.tenMax] || "1", flagsOf(S, P_FLAGS)].join("-");
 }
@@ -123,10 +123,10 @@ export function decodeProg(value) {
   if (intIn(count, 3) == null || intIn(level, 6) == null || intIn(chance, 3) == null || !TEN_OF[ten]) return null;
   return readFlags(flags, P_FLAGS, { count: +count, level: +level, chance: +chance, tenMax: TEN_OF[ten] });
 }
-/** 8마디 초견: 링크 설정이 지금 설정과 같은지 */
+/** 8마디: 링크 설정이 지금 설정과 같은지 */
 export function sameProg(p, cur) {
   if (p.count !== cur.count || p.level !== cur.level || p.chance !== cur.chance) return false;
-  if (!!p.slash !== !!cur.slash || !!p.meters !== !!cur.meters || !!p.ten !== !!cur.ten) return false;
+  if (!!p.slash !== !!cur.slash || !!p.meters !== !!cur.meters || !!p.ten !== !!cur.ten || !!p.plain !== !!cur.plain) return false;
   return !p.ten || p.tenMax === cur.tenMax;
 }
 

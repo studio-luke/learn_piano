@@ -63,7 +63,8 @@ export const PAGES = [
   { src: "index.html", route: "", title: "seoHomeTitle", desc: "seoHomeDesc" },
   { src: "trainer/chords/index.html", route: "trainer/chords/", title: "seoTrainerTitle", desc: "seoTrainerDesc" },
   { src: "trainer/chords-name/index.html", route: "trainer/chords-name/", title: "seoNameTitle", desc: "seoNameDesc" },
-  { src: "trainer/chord-improv/index.html", route: "trainer/chord-improv/", title: "seoImprovTitle", desc: "seoImprovDesc" },
+  { src: "trainer/random-chord/index.html", route: "trainer/random-chord/", title: "seoImprovTitle", desc: "seoImprovDesc" },
+  { src: "trainer/chord-progression/index.html", route: "trainer/chord-progression/", title: "seoProgressionTitle", desc: "seoProgressionDesc" },
   { src: "trainer/ear/index.html", route: "trainer/ear/", title: "seoEarTitle", desc: "seoEarDesc" },
   { src: "about.html", route: "about", title: "seoAboutTitle", desc: "seoAboutDesc" },
 ];

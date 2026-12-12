@@ -58,6 +58,8 @@ function pickBy(list, w, rnd) {
  * 단 dim·aug 코드가 하나라도 1박짜리 자리에 오면 그 악보 전체에서 그 기호를 씀(generateProgression — 1박 자리는 좁아서)
  */
 export const SYMBOL_ODDS = { M: 0.1, m: 0.5, dim: 0.6, aug: 0.6 };
+/** 기호를 쓰지 않는 표기 (출제 설정 "기호 코드 표기 허용"을 끔) */
+export const PLAIN = { M: "M", m: "m", dim: "dim", aug: "aug" };
 export const randomStyle = rnd => ({
   M: rnd() < SYMBOL_ODDS.M ? "△" : "M", m: rnd() < SYMBOL_ODDS.m ? "-" : "m",
   dim: rnd() < SYMBOL_ODDS.dim ? "°" : "dim", aug: rnd() < SYMBOL_ODDS.aug ? "+" : "aug",
@@ -94,7 +96,8 @@ export const isLong = q => !q.error && displayLength(q) >= LONG;
 
 /**
  * 8마디 코드진행 하나.
- * @param o    출제 설정 { tension: "off"|"1"|"2"|"hard", slash, count: "low"|"mid"|"two"|"high", level: 0~6, chance: 1~4, meters }
+ * @param o    출제 설정 { tension: "off"|"1"|"2"|"hard", slash, count: "low"|"mid"|"two"|"high", level: 0~6, chance: 1~4, meters, plain }
+ *             plain = 기호 표기 안 씀(늘 M7·m7·dim·aug — 1박 자리의 dim·aug도 글자, 2026-12-12)
  *             level = 코드 진행 난이도(0은 2026-11-12 추가 — 2026-11-15부터 분수코드도), chance = 코드 개연성 (2026-11-11). 난이도 5부터 다른 키로 전조, 6은 조성 없이(improv/grammar.js)
  * @param rnd  난수 함수 (테스트에서 고정값)
  * @returns { meter, style, key, sig, bars: [[{ q, start, len, short }] × 8] }
@@ -103,7 +106,7 @@ export const isLong = q => !q.error && displayLength(q) >= LONG;
  */
 export function generateProgression(o, rnd = Math.random) {
   const meter = o.meters ? pickBy(METERS, m => m.w, rnd) : METERS[0];
-  const style = randomStyle(rnd);
+  const style = o.plain ? PLAIN : randomStyle(rnd);
   const splits = SPLITS[o.count] || SPLITS.mid;
   const chance = o.chance || 2, level = Math.min(o.level ?? 2, 6);   // 난이도 5부터 전조(grammar/modulate.js keyPlan), 6은 조성 없이(attempt6)
   // 마디 나누기 먼저. 화성 리듬 가속(2026-11-11): 4·8마디는 코드 여러 개로 나누는 쪽에 개연성 1 ×1.6 · 2 ×1.2 · 3·4 없음
@@ -124,8 +127,8 @@ export function generateProgression(o, rnd = Math.random) {
   // 기호로 바꾸면 이름이 짧아지기만 하므로 위의 긴 코드 자리 규칙은 그대로 지켜짐
   const oneBeat = bars.flat().filter(x => x.len === 1);
   const restyled = { ...style };
-  if (oneBeat.some(x => x.raw.head.includes("dim"))) restyled.dim = "°";
-  if (oneBeat.some(x => x.raw.head.includes("aug"))) restyled.aug = "+";
+  if (!o.plain && oneBeat.some(x => x.raw.head.includes("dim"))) restyled.dim = "°";
+  if (!o.plain && oneBeat.some(x => x.raw.head.includes("aug"))) restyled.aug = "+";
   const upper = x => x.rootName + x.label;
   for (const bar of bars) {
     bar.forEach((x, i) => {
