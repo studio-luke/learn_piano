@@ -48,6 +48,7 @@ const P = initPlayer({
     if (!S.gen) { toast(t("improvGenFirst")); document.querySelector("#sheetRandom h2").scrollIntoView({ behavior: "smooth", block: "start" }); return false; }
     // 첫 코드를 뽑을 수 없는 설정이면(코드 종류·베이스 0개) 시작하지 않고 이유를 알림
     const err = Random.start(); if (err) { toast(t(err)); return false; }
+    toast(t("improvMetroOn"));   // 무음 모드라 소리가 안 나도 메트로놈이 시작된 걸 알 수 있게 (2026-12-12)
     trackStart();   // 이 페이지는 비회원 제한(guestGate)을 거치지 않으므로 첫 재생을 연습 시작으로 셈
     settingsNow();
   },

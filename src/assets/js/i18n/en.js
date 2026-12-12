@@ -397,6 +397,7 @@ export default {
   improvGen: "Progression",
   improvGenRandom: "Fully random",
   improvGenHarmony: "Natural flow",
+  improvMetroOn: "Metronome is playing.",
   improvGenFirst: "Please choose your settings first.",
   improvTempo: "Tempo",
   improvBpmDown: "Slower",
