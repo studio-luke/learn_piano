@@ -194,9 +194,10 @@ export function syncSettingsUI() {
   const harmony = S.gen === "harmony";
   $("rGenRandom").checked = S.gen === "random"; $("rGenHarmony").checked = harmony;
   $("rRandomBox").hidden = S.gen !== "random"; $("rHarmonyBox").hidden = !harmony;
-  // 아직 안 고름 → 두 버튼이 반짝이고 그 아래 옵션은 숨김 (improv.css)
-  document.querySelector(".gen-pick").classList.toggle("is-unpicked", !S.gen);
-  $("sheetRandom").classList.toggle("is-unpicked", !S.gen);
+  // 고른 쪽을 <html> 클래스로 — 아직 안 고르면 두 버튼이 반짝이고 그 아래 옵션은 숨김 (improv.css).
+  // 처음 그릴 때는 HTML <head>의 인라인 스크립트가 저장된 값으로 같은 클래스를 미리 붙임(화면 밀림 방지, 2026-12-13)
+  document.documentElement.classList.toggle("gen-random", S.gen === "random");
+  document.documentElement.classList.toggle("gen-harmony", harmony);
   $("sheetRandom").classList.toggle("is-harmony", harmony);
   $("rStage").value = S.hStage;
   $("rStage").style.setProperty("--p", `calc(10px + (100% - 20px) * ${S.hStage / 5})`);   // 손잡이 가운데까지 채움 (--thumb 20px)

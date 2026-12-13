@@ -23,6 +23,8 @@
 <link rel="stylesheet" href="/assets/css/account.css">
 <link rel="stylesheet" href="/assets/css/practice.css">
 <link rel="stylesheet" href="/assets/css/improv.css">
+<!-- 저장된 "코드 진행" 선택을 첫 화면부터 반영 — JS 모듈이 늦게 바꾸면 출제 설정 칸이 밀려서 (improv.css, 2026-12-13) -->
+<script>try { const g = JSON.parse(localStorage.getItem("chordoven.improvRandom.v1") || "null")?.gen; if (g === "random" || g === "harmony") document.documentElement.classList.add("gen-" + g); } catch (e) {}</script>
 <script type="module" src="/assets/js/pages/improv.js"></script>
 </head>
 <body>
@@ -90,7 +92,7 @@
         <div class="sheet-head"><h2 data-i18n="settings">출제 설정</h2><span class="sheet-tools"><button class="linkbtn reset-btn" id="presetBtnReset" type="button" data-i18n="resetDefaults">↺ 기본값으로</button><button class="linkbtn preset-btn" id="presetBtn" type="button" data-i18n="presetMake">🔗 출제 설정 링크 복사</button><button class="linkbtn reset-btn" id="presetBtnHReset" type="button" data-i18n="resetDefaults">↺ 기본값으로</button><button class="linkbtn preset-btn" id="presetBtnH" type="button" data-i18n="presetMake">🔗 출제 설정 링크 복사</button></span></div>
         <p class="note" data-i18n="improvApplyNext">연주 중에 바꾼 설정은 그다음 코드부터 적용돼요.</p>
 
-        <!-- 처음 방문(아직 안 고름)에는 두 버튼만 보이고 아래 옵션은 숨김(improv.css #sheetRandom.is-unpicked, 2026-12-12) -->
+        <!-- 처음 방문(아직 안 고름)에는 두 버튼만 보이고 아래 옵션은 숨김(improv.css — <html>에 gen-random·gen-harmony 클래스가 없을 때, 2026-12-12) -->
         <div class="opt gen-opt">
           <h3 data-i18n="improvGen">코드 진행</h3>
           <div class="gen-pick" role="radiogroup" aria-label="코드 진행" data-i18n-aria="improvGen">
@@ -144,7 +146,7 @@
         </div>
 
         <!-- 코드 진행 "개연성 있게": 화성 범위(누적, 처음 SDM) · 키 고정(처음 꺼짐, C Major) · 분수코드 · 텐션 · [더보기] 코드 개연성(처음 중간) — improv/settings.js -->
-        <div class="group" id="rHarmonyBox" style="gap: 16px" hidden>
+        <div class="group" id="rHarmonyBox" style="gap: 16px">
           <hr class="divider">
           <div class="opt">
             <h3 id="rStageH" data-i18n="hStageH">화성 범위</h3>

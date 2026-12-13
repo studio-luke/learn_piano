@@ -280,13 +280,16 @@
 .gen-pick span { display: block; text-align: center; padding: 12px 8px; font-size: 15px; font-weight: 600; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--muted); }
 .gen-pick label:hover span { color: var(--ink); }
 .gen-pick input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: inset 0 -2px 0 rgba(0,0,0,.15); }
-/* 아직 안 고름(처음 방문, 2026-12-12): 두 버튼 테두리에 주황빛이 2초마다 은은하게 번짐 — 고를 수 있다는 표시. 동작 줄이기면 없음 */
+/* 아직 안 고름(처음 방문, 2026-12-12): 두 버튼 테두리에 주황빛이 2초마다 은은하게 번짐 — 고를 수 있다는 표시. 동작 줄이기면 없음
+   고른 쪽은 <html class="gen-random | gen-harmony"> — 처음 그릴 때부터 맞게 head의 인라인 스크립트가 붙이고 improv/settings.js가 바꿈(2026-12-13 화면 밀림 방지) */
 @media (prefers-reduced-motion: no-preference) {
-  .gen-pick.is-unpicked span { animation: gen-shine 2s ease-out infinite; }
-  .gen-pick.is-unpicked label:nth-child(2) span { animation-delay: 0.25s; }
+  :root:not(.gen-random):not(.gen-harmony) .gen-pick span { animation: gen-shine 2s ease-out infinite; }
+  :root:not(.gen-random):not(.gen-harmony) .gen-pick label:nth-child(2) span { animation-delay: 0.25s; }
 }
-.gen-pick.is-unpicked span { border-color: var(--accent); color: var(--ink); }
-#sheetRandom.is-unpicked > .gen-opt ~ * { display: none; }
+:root:not(.gen-random):not(.gen-harmony) .gen-pick span { border-color: var(--accent); color: var(--ink); }
+:root:not(.gen-random):not(.gen-harmony) #sheetRandom > .gen-opt ~ * { display: none; }
+/* 마디수 아래 묶음: JS가 hidden을 붙이기 전에도 고른 쪽만 */
+.gen-harmony #rRandomBox, :root:not(.gen-harmony) #rHarmonyBox { display: none; }
 @keyframes gen-shine {
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
   70%, 100% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 0%, transparent); }

@@ -87,7 +87,8 @@ button, select, label, .chip, .ear-c3-cell,
 
 /* ---------- 오선지 + 변화표 고르기 ---------- */
 .ear-staff-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; }
-.ear-staff svg { height: clamp(130px, 18vw, 170px); width: auto; display: block; color: var(--ink); cursor: pointer; touch-action: manipulation; }
+/* .ear-staff:empty = JS가 오선지를 그리기 전에도 그 높이를 잡아 둠 — 늦게 그려지며 건반을 밀지 않게 (2026-12-13, 아래 미디어 쿼리들도 같음) */
+.ear-staff svg, .ear-staff:empty { height: clamp(130px, 18vw, 170px); width: auto; display: block; color: var(--ink); cursor: pointer; touch-action: manipulation; }
 .ear-staff .st-hit { fill: transparent; }
 .ear-staff .st-line, .ear-staff .st-ledger { stroke: currentColor; stroke-width: 1; }
 .ear-staff .st-ledger { stroke-width: 1.2; }
@@ -332,7 +333,7 @@ button, select, label, .chip, .ear-c3-cell,
   .ear-midi, .ear-kb { grid-column: 1 / -1; }
   .ear-midi { grid-row: 6; }
   .ear-kb { grid-row: 7; height: 112px; }
-  .ear-staff svg { height: 92px; }
+  .ear-staff svg, .ear-staff:empty { height: 92px; }
   .ear-score svg { height: calc(var(--score-lines, 1) * 96px); }
 }
 
@@ -349,7 +350,7 @@ button, select, label, .chip, .ear-c3-cell,
   .ear-play-row { gap: 6px; }
   .ear-play-side .btn { padding: 4px 8px; font-size: 12px; }
   .ear-score svg { height: calc(var(--score-lines, 1) * 80px); }
-  .ear-staff svg { height: 78px; }
+  .ear-staff svg, .ear-staff:empty { height: 78px; }
   .ear-score, .ear-staff-wrap { margin-top: -14px; }   /* 악보가 작아져 위쪽 빈 곳도 줄어서 덜 당김 */
   .ear-panel .feedback { min-height: calc(13px * 1.45 + 6px); padding-block: 3px; }
   .ear-dur, .ear-rest, .ear-dot { height: 30px; }
@@ -382,7 +383,7 @@ button, select, label, .chip, .ear-c3-cell,
   .ear-card { padding-top: 10px; gap: 8px; }
   .ear-panel { gap: 6px; }
   .ear-score svg { height: calc(var(--score-lines, 1) * 84px); }
-  .ear-staff svg { height: 100px; }
+  .ear-staff svg, .ear-staff:empty { height: 100px; }
   .ear-replay { width: 56px; height: 56px; }
   .ear-replay svg { width: 26px; height: 26px; }
   .ear-dur, .ear-rest, .ear-dot { height: 34px; }
@@ -391,7 +392,7 @@ button, select, label, .chip, .ear-c3-cell,
 }
 @media (max-width: 600px) and (orientation: portrait) and (max-height: 560px) {
   .ear-score svg { height: calc(var(--score-lines, 1) * 72px); }
-  .ear-staff svg { height: 88px; }
+  .ear-staff svg, .ear-staff:empty { height: 88px; }
   .ear-replay { width: 48px; height: 48px; }
   .ear-replay svg { width: 22px; height: 22px; }
   .ear-panel { gap: 5px; }

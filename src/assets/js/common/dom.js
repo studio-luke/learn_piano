@@ -84,8 +84,13 @@ export function scrollToSettings(head) {
   history.scrollRestoration = "manual";   // 앞뒤 이동·새로고침의 스크롤 위치 복원이 내려 주기를 덮지 않게 (이번 방문만)
   const go = () => setTimeout(() => {
     const h = document.querySelector(head);
-    h?.closest(".sheet")?.classList.add("is-first-scroll");   // 출제 설정이 짧아 페이지 끝에 걸려도 제목이 위까지 오게 (practice.css)
-    h?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!h) return;
+    // 출제 설정이 짧아 페이지 끝에 걸려도 제목이 위까지 오게 — 모자란 만큼 페이지 맨 아래(바닥글 밑)에 여백.
+    // 출제 설정 칸을 늘리면 그 아래 바닥글이 밀려 화면 밀림(CLS)으로 잡혀서 (2026-12-13)
+    const top = h.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(h).scrollMarginTop) || 0);
+    const lack = top + innerHeight - document.body.getBoundingClientRect().height;   // scrollHeight는 화면 높이보다 작아지지 않아서 body 높이로
+    if (lack > 0) document.body.style.paddingBottom = (parseFloat(getComputedStyle(document.body).paddingBottom) || 0) + lack + "px";
+    h.scrollIntoView({ behavior: "smooth", block: "start" });
   }, 300);
   if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true });
 }
