@@ -4,7 +4,8 @@ import assert from "node:assert";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { build, localize, PAGES, LANGS, SITE, SRC, OLD_HOST, MOVE_SCRIPT, ANALYTICS } from "../tools/build.js";
+import { build, localize, fillFrame, addPreloads, moduleDeps, PAGES, LANGS, SITE, SRC, OLD_HOST, MOVE_SCRIPT, ANALYTICS } from "../tools/build.js";
+import * as F from "../src/assets/js/common/frame.js";
 import { LOCALIZED, movedTo } from "../src/assets/js/common/sitemap.js";
 import ko from "../src/assets/js/i18n/ko.js";
 import en from "../src/assets/js/i18n/en.js";
@@ -43,9 +44,38 @@ test("build: old addresses become language entry pages (old shared links keep wo
   assert.ok(read("trainer/chords/index.html").includes('"/trainer/chords/" + location.search'));   // ?review=1도 그대로 넘김
 });
 
-test("build: pages that are not per language are copied as they are (plus the old-address and analytics scripts)", () => {
+test("build: pages that are not per language are copied as they are (plus header/footer, JS preloads, the old-address and analytics scripts)", () => {
   for (const f of ["mypage.html", "teacher/index.html", "teacher/student.html", "terms.html", "privacy.html", "assets/js/config.js", "favicon.svg"])
-    assert.strictEqual(read(f).replace(MOVE_SCRIPT + "\n", "").replace(ANALYTICS + "\n", ""), fs.readFileSync(path.join(SRC, f), "utf8"), f);
+    assert.strictEqual(read(f).replace(MOVE_SCRIPT + "\n", "").replace(ANALYTICS + "\n", ""), addPreloads(fillFrame(fs.readFileSync(path.join(SRC, f), "utf8"), null, F), null), f);
+});
+
+// 머리글·바닥글을 미리 넣어 두기 (2026-12-13, 화면 밀림 방지)
+test("build: every page with a header slot gets the header and footer filled in", () => {
+  for (const f of fs.readdirSync(out, { recursive: true }).filter(f => f.endsWith(".html"))) {
+    const html = read(f);
+    if (!html.includes('id="siteHeader"')) continue;
+    assert.ok(!/id="siteHeader"[^>]*><\/header>/.test(html), f + " header");
+    assert.ok(html.includes('id="menuBtn"') && html.includes('id="langSel"'), f);
+    if (html.includes('id="siteFooter"')) assert.ok(html.includes('id="mailText"'), f + " footer");
+  }
+  assert.ok(read("ko/trainer/chords/index.html").includes('id="stScore"'));       // data-header="stats"
+  assert.ok(read("ko/trainer/ear/index.html").includes('id="stGuestBox"'));       // data-header="guest"
+  assert.ok(read("mypage.html").includes('class="linkbtn top-back"'));            // data-header="back"
+  assert.ok(read("ko/index.html").includes('<span data-i18n="tagline">' + ko.tagline + "</span>"));   // 언어별 페이지는 문구까지
+});
+
+// JS 미리 받기 (2026-12-13)
+test("build: module preloads list every imported file once, and only that page's language file", () => {
+  for (const f of fs.readdirSync(out, { recursive: true }).filter(f => f.endsWith(".html"))) {
+    const links = [...read(f).matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(m => m[1]);
+    assert.strictEqual(new Set(links).size, links.length, f + " duplicates");
+    for (const l of links) assert.ok(fs.existsSync(path.join(SRC, l)), f + " " + l);
+    const lang = f.split(path.sep)[0];
+    const langFiles = links.filter(l => l.startsWith("/assets/js/i18n/") && l !== "/assets/js/i18n/index.js");
+    assert.deepStrictEqual(langFiles, LANGS.includes(lang) && links.length ? [`/assets/js/i18n/${lang}.js`] : [], f);
+  }
+  assert.ok(moduleDeps("/assets/js/pages/ear.js").includes("/assets/js/improv/grammar/util.js"));   // 가장 깊은 6겹째까지
+  assert.ok(!moduleDeps("/assets/js/pages/ear.js").includes("/assets/js/pages/ear.js"));
 });
 
 test("build: every page sends the old workers.dev address to the same page on the domain", () => {

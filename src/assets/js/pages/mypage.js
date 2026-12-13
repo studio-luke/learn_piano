@@ -16,7 +16,7 @@ import { PeriodPicker, totalsHTML, chartHTML, tablesHTML, reviewHTML, currentMod
 import { gateHTML, wireGate, leaveOnSignOut } from "../stats/gate.js";
 import { trackFeature } from "../common/track.js";
 
-startPage({ title: "menuMy", back: true });
+startPage({ title: "menuMy" });   // 머리글 종류는 HTML data-header="back"
 trackFeature("stats");   // 이용 통계: 마이페이지 통계 열람
 
 const body = $("statsBody");

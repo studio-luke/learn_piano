@@ -26,7 +26,7 @@ import {
 } from "../practice/quiz.js";
 import { applyNext } from "../practice/apply-next.js";
 
-startPage({ stats: true });
+startPage();   // 머리글 종류는 HTML data-header="stats"
 
 // ---------- 출제 설정·건반·작은 옵션 ----------
 // 출제 설정을 바꾸면 다음 문제부터 (2026-12-11, practice/apply-next.js) — 지금 문제는 그대로

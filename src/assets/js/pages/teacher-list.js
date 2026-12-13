@@ -11,7 +11,7 @@ import { dateText, currentMode, setModeInUrl, modeTabsHTML, modeClicked } from "
 import { pct } from "../stats/data.js";
 import { gateHTML, wireGate, leaveOnSignOut } from "../stats/gate.js";
 
-startPage({ title: "menuStudents", back: true });
+startPage({ title: "menuStudents" });   // 머리글 종류는 HTML data-header="back"
 
 const body = $("statsBody");
 let list = null, failed = false, loading = false, seq = 0;

@@ -27,7 +27,7 @@
 </head>
 <body>
 <div class="app">
-  <header class="top" id="siteHeader"></header>
+  <header class="top" id="siteHeader" data-header="stats"></header>
 
   <!-- 탭: 지금 탭은 aria-current (assets/js/pages/naming.js가 맞춤). 양손은 큰보표·청음 연습의 배치 규칙 (naming/both.js) -->
   <nav class="name-tabs" aria-label="연습 방식" data-i18n-aria="nameTabsAria">
@@ -37,7 +37,7 @@
 
   <main class="layout">
     <!-- 연습 카드 -->
-    <section class="desk naming" aria-label="연습" data-i18n-aria="deskAria">
+    <section class="desk naming both" aria-label="연습" data-i18n-aria="deskAria">
       <!-- 오른쪽 위: 타이머 버튼과 도움말(?) — 랜덤 코드 연습과 같음 (practice/timer.js) -->
       <div class="desk-tools">
         <button class="timer-btn" id="timerBtn" type="button" aria-pressed="false"><span aria-hidden="true">⏱</span><span class="timer-short" data-i18n="timerShort">타이머</span><span class="btn-time" id="timerBtnTime"></span><span class="timer-label" id="timerBtnLabel" data-i18n="timerStart">타이머 켜기</span></button>

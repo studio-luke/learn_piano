@@ -4,6 +4,9 @@
 
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
 @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+/* 출제 설정의 코드 종류 칸(JS가 그림) 자리 (2026-12-13, 화면 밀림 방지) — :empty라 JS가 채우면 풀림. 값은 실제로 그려진 높이를 잰 것 (코드 추론하기는 naming.css) */
+#typeGroups:empty { min-height: 500px; }
+@media (min-width: 601px) and (max-width: 900px) { #typeGroups:empty { min-height: 330px; } }
 /* MIDI 입력 모드(88건반): 연습 카드를 페이지 전체 폭으로, 출제 설정은 그 아래 (흰 건반 52개가 너무 작아지지 않게 — 2026-11-09) */
 .layout.midi-full { grid-template-columns: minmax(0, 1fr); }
 

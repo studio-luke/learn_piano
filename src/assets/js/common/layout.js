@@ -1,6 +1,7 @@
 // ===== 모든 페이지가 같이 쓰는 머리글·바닥글·왼쪽 메뉴와 페이지 시작 =====
-// 각 HTML에는 <header class="top" id="siteHeader"></header>와 <footer class="contact" id="siteFooter"></footer> 자리만 있고,
-// 내용은 여기서 채워요. 머리글·바닥글·메뉴를 고칠 때 이 파일 한 곳만 고치면 모든 페이지에 반영돼요.
+// 각 HTML에는 <header class="top" id="siteHeader" data-header="…"></header>와 <footer class="contact" id="siteFooter"></footer> 자리만 있고,
+// 빌드가 그 안에 머리글·바닥글을 미리 넣어 두면(화면 밀림 방지, 2026-12-13) 여기서 같은 HTML로 다시 채워요(링크·[← 연습으로]를 이 기기에 맞게).
+// 머리글·바닥글 HTML은 frame.js, 왼쪽 메뉴는 이 파일에 있어요.
 // 메뉴에 들어가는 페이지 목록은 sitemap.js에 있어요.
 //
 // 페이지 JS는 보통 이렇게 시작해요:
@@ -12,18 +13,7 @@ import { initAuthDialog } from "../account/auth-dialog.js";
 import { SITEMAP, ROUTES, ROOT, pageUrl, PRACTICE_ROUTES } from "./sitemap.js";
 import { store } from "./storage.js";
 import { $ } from "./dom.js";
-import { GUEST_DAILY } from "../account/helpers.js";   // 머리글 "비회원 n/20"의 20
-
-const LANG_SELECT = `
-  <label class="lang">
-    <span class="visually-hidden">Language</span>
-    <select id="langSel" aria-label="Language">
-      <option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option><option value="zh">简体中文</option>
-    </select>
-  </label>`;
-
-// 줄 3개 메뉴 아이콘
-const MENU_ICON = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+import { headerHTML, footerHTML } from "./frame.js";
 
 /** 주소에서 .html 떼기: "/about.html" → "/about", "/teacher/index.html" → "/teacher/" */
 export const cleanPath = p => p.replace(/\/index\.html$/, "/").replace(/\.html$/, "");
@@ -61,27 +51,6 @@ function lastPractice() {
   return { route: v.route, query: typeof v.mode === "string" && /^[a-z]+$/.test(v.mode) ? "?mode=" + v.mode : "" };
 }
 
-// 머리글. stats=true면 연습 페이지의 "정답/시도 · 연속" 표시, guest=true면 "비회원 n/20"만(청음 — 정답/시도가 없는 연습), back=true면 "← 연습으로" 링크(마지막 연습 페이지로)
-function headerHTML({ stats, guest, back }) {
-  const last = back && lastPractice();
-  return `
-    <div class="brand">
-      <button class="menu-btn" id="menuBtn" type="button" aria-label="메뉴" data-i18n-aria="menuOpen" aria-controls="navDrawer" aria-expanded="false">${MENU_ICON}</button>
-      <h1><a href="${pageUrl(ROUTES.home)}" data-route="${ROUTES.home}" class="brand-link"><img class="logo" src="${ROOT}favicon.svg" alt="">Chord<em>Oven</em></a></h1>
-      <span data-i18n="tagline"></span>
-    </div>
-    <div class="top-right">
-      ${back ? `<a class="linkbtn top-back" href="${pageUrl(last.route) + last.query}" data-route="${last.route}" data-query="${last.query}" data-i18n="backPractice"></a>` : ""}
-      ${stats || guest ? `<div class="stats" aria-label="연습 기록" data-i18n-aria="statsAria"${stats ? "" : " hidden"}>
-        ${stats ? `<span class="stat" id="stScore"><span data-i18n="firstTry"></span> <b id="stFirst">0</b> / <b id="stTotal">0</b></span>` : ""}
-        <span class="stat" id="stGuestBox" hidden><span data-i18n="guestStat"></span> <b id="stGuest">0</b> / ${GUEST_DAILY}</span>
-        ${stats ? `<span class="stat"><span data-i18n="streak"></span> <b id="stStreak">0</b></span>` : ""}
-      </div>` : ""}
-      ${LANG_SELECT}
-      <button class="account-btn" id="accountBtn" type="button" hidden><span id="accountLogin" data-i18n="login"></span><span class="avatar avatar-xs" id="accountAvatar" aria-hidden="true" hidden></span><span id="accountName" hidden></span></button>
-    </div>`;
-}
-
 // 왼쪽 메뉴(사이트 지도, 회원 여부와 상관없이 같음). 지금 보고 있는 페이지는 강조, 준비 중인 기능은 흐리게
 function drawerHTML() {
   const here = cleanPath(location.pathname);
@@ -105,21 +74,6 @@ function drawerHTML() {
   </nav>
 </dialog>`;
 }
-
-// 바닥글: 문의(이메일 복사 버튼, 인스타그램)와 약관 링크(회원 기능이 켜졌을 때만)
-const FOOTER = `
-  <h2 id="contactH" data-i18n="contactH"></h2>
-  <dl>
-    <div class="contact-row">
-      <dt>E-mail</dt>
-      <dd><span class="contact-val" id="mailText">kim_8417@naver.com</span><button class="mini-btn" id="copyMail" type="button" data-i18n="copy"></button></dd>
-    </div>
-    <div class="contact-row">
-      <dt>Instagram</dt>
-      <dd><a class="contact-val" href="https://www.instagram.com/thrill_kim/" target="_blank" rel="noopener">@thrill_kim</a></dd>
-    </div>
-  </dl>
-  <nav class="legal-links" hidden><a href="${ROOT}terms" data-i18n="termsLink"></a><a href="${ROOT}privacy" data-i18n="privacyLink"></a></nav>`;
 
 /**
  * 언어에 따라 주소가 달라지는 링크(data-route가 붙은 머리글·메뉴 링크)를 현재 언어 주소로 다시 맞춤.
@@ -150,16 +104,21 @@ function wireHelp() {
 /**
  * 페이지 시작: 머리글·바닥글·메뉴를 그리고, 문구를 현재 언어로 바꾸고, 로그인 창을 붙이고, 로그인 상태 확인을 시작해요.
  * @param title  탭 제목 문구 키 (예: "menuMy") — 탭에는 "마이페이지 · ChordOven"처럼 보임
- * @param stats  머리글에 정답/시도·연속 표시를 넣을지 (연습 페이지)
- * @param guest  stats 없이 "비회원 n/20"만 넣을지 (청음 연습). stats가 있으면 저절로 들어감 — 보이고 숨기는 건 account/guest-limit.js
- * @param back   머리글에 "← 연습으로" 링크를 넣을지
+ * 머리글 종류(정답/시도 · 비회원 n/20 · ← 연습으로)는 HTML의 <header data-header="…">에 적어요 (frame.js 머리 주석)
  */
-export function startPage({ title = "docTitle", stats = false, guest = false, back = false } = {}) {
+export function startPage({ title = "docTitle" } = {}) {
   cleanAddressBar();
   rememberPractice();
   const header = $("siteHeader"), footer = $("siteFooter");
-  if (header) header.innerHTML = headerHTML({ stats, guest, back });
-  if (footer) { footer.innerHTML = FOOTER; footer.setAttribute("aria-labelledby", "contactH"); }
+  if (header) {
+    const last = lastPractice();
+    header.innerHTML = headerHTML(header.dataset.header || "", {
+      home: { href: pageUrl(ROUTES.home), route: ROUTES.home },
+      last: { href: pageUrl(last.route) + last.query, route: last.route, query: last.query },
+      root: ROOT,
+    });
+  }
+  if (footer) { footer.innerHTML = footerHTML(ROOT); footer.setAttribute("aria-labelledby", "contactH"); }
   document.body.insertAdjacentHTML("beforeend", drawerHTML());
 
   // 탭 제목: 언어별 페이지는 빌드가 검색용 제목을 넣어 두었으므로 그대로 두고, 나머지 페이지만 여기서 정함

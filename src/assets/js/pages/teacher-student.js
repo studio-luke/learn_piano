@@ -21,7 +21,7 @@ import { Engine } from "../core/engine.js";
 import { gateHTML, wireGate, leaveOnSignOut } from "../stats/gate.js";
 import { checkName } from "../account/names.js";
 
-startPage({ title: "studentPage", back: true });
+startPage({ title: "studentPage" });   // 머리글 종류는 HTML data-header="back"
 
 const body = $("statsBody");
 const uid = new URLSearchParams(location.search).get("id");

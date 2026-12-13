@@ -140,6 +140,47 @@ export function localize(html, page, l, S) {
 }
 
 /**
+ * 머리글·바닥글을 HTML에 미리 넣기 (2026-12-13). JS가 늦게 떠도 머리글 자리가 처음부터 있어서 본문이 밀리지 않아요(CLS).
+ * HTML은 브라우저와 같은 assets/js/common/frame.js로 만들고, 화면이 뜨면 layout.js startPage가 같은 모양으로 다시 채워요
+ * (링크·[← 연습으로]를 이 기기에 맞게). l = 언어별 페이지의 언어(문구는 뒤의 localize가 채움), null이면 주소가 하나인 페이지.
+ */
+export function fillFrame(html, l, F) {
+  const home = { href: l ? `/${l}/` : "/", route: "" };
+  const last = { href: (l ? `/${l}/` : "/") + "trainer/chords/", route: "trainer/chords/", query: "" };
+  return html
+    .replace(/(<header class="top" id="siteHeader"(?: data-header="(\w*)")?>)(<\/header>)/, (_, open, kind, close) => open + F.headerHTML(kind || "", { home, last, root: "/" }) + close)
+    .replace(/(<footer class="contact" id="siteFooter">)(<\/footer>)/, (_, open, close) => open + F.footerHTML("/") + close);
+}
+
+/**
+ * JS 미리 받기 목록 (2026-12-13). 브라우저는 시작 JS를 받아 읽어야 그 안의 import를 알게 돼서, 파일을 4~6겹으로 차례차례 받았어요.
+ * 빌드가 시작 JS부터 정적 import를 모두 따라가 <link rel="modulepreload">로 적어 두면 HTML을 받자마자 한꺼번에 받기 시작해요.
+ * 실행 순서는 그대로(import 순서) — 받아 두기만 함. 목록에 빠진 파일이 있어도 그 파일만 예전처럼 늦게 받을 뿐 동작은 같아요.
+ * 문구 파일(i18n/ko.js 등)은 i18n/index.js가 쓰는 언어 하나만 import()로 받으므로 여기 안 잡힘 → 언어별 페이지는 그 언어 파일을 따로 넣음.
+ */
+const IMPORT_RE = /(?:^|\n)\s*(?:import|export)\s[^;'"`]*?from\s*["']([^"']+)["']|(?:^|\n)\s*import\s*["']([^"']+)["']/g;
+export function moduleDeps(entry) {   // entry = "/assets/js/pages/practice.js" → 그 파일이 불러오는 모든 파일 (자기 자신 제외)
+  const seen = new Set([entry]), queue = [entry];
+  while (queue.length) {
+    const f = queue.shift();
+    for (const m of fs.readFileSync(path.join(SRC, f), "utf8").matchAll(IMPORT_RE)) {
+      const spec = m[1] || m[2];
+      if (!spec.startsWith(".")) continue;   // 바깥 주소(CDN)는 없음 — 있으면 건너뜀
+      const dep = path.posix.join(path.posix.dirname(f), spec);
+      if (!seen.has(dep)) { seen.add(dep); queue.push(dep); }
+    }
+  }
+  seen.delete(entry);
+  return [...seen];
+}
+export function addPreloads(html, l) {
+  return html.replace(/<script type="module" src="([^"]+)"><\/script>\n?/, (tag, entry) => {
+    const files = moduleDeps(entry).concat(l ? [`/assets/js/i18n/${l}.js`] : []);
+    return tag + files.map(f => `<link rel="modulepreload" href="${f}">\n`).join("");
+  });
+}
+
+/**
  * 언어 고르는 입구 페이지 (/, /about, /trainer/chords/ 같은 언어 표시 없는 주소).
  * 저장된 언어 → 브라우저 언어 → 영어 순으로 골라 /ko/… 같은 주소로 바로 넘겨요. ?review=1 같은 뒷부분도 그대로 넘김.
  * JS가 꺼진 경우(검색봇 일부)를 위해 언어별 링크도 보여줘요.
@@ -210,6 +251,7 @@ export async function build(out = DIST) {
 /** 빈 폴더 out에 사이트 파일을 만듦 (build가 임시 폴더로 부름) */
 async function buildInto(out) {
   const S = await loadStrings();
+  const F = await import(pathToFileURL(path.join(SRC, "assets/js/common/frame.js")).href + "?t=" + Date.now());
   // 1) 모든 파일 복사 (숨김 파일 제외). 언어별 페이지의 원본 자리는 아래에서 입구 페이지로 덮어씀
   fs.cpSync(SRC, out, { recursive: true, filter: f => !path.basename(f).startsWith(".") });
   for (const page of PAGES) {
@@ -218,7 +260,7 @@ async function buildInto(out) {
     for (const l of LANGS) {
       const dest = path.join(out, l, fileFor(page.route));
       fs.mkdirSync(path.dirname(dest), { recursive: true });
-      fs.writeFileSync(dest, localize(html, page, l, S));
+      fs.writeFileSync(dest, localize(addPreloads(fillFrame(html, l, F), l), page, l, S));
     }
     // 3) 원래 주소 = 언어 고르는 입구
     fs.writeFileSync(path.join(out, fileFor(page.route)), entryPage(page.route, S));
@@ -228,7 +270,9 @@ async function buildInto(out) {
   for (const f of fs.readdirSync(out, { recursive: true }).filter(f => f.endsWith(".html"))) {
     const file = path.join(out, f);
     const stats = f.startsWith("teacher") ? "" : ANALYTICS + "\n";   // 선생님 화면은 통계 없음 (위 ANALYTICS 설명)
-    fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/<head>\n?/, m => m + MOVE_SCRIPT + "\n").replace("</head>", stats + "</head>"));
+    let html = fs.readFileSync(file, "utf8");
+    if (!LANGS.some(l => f.startsWith(l + path.sep))) html = addPreloads(fillFrame(html, null, F), null);   // 언어별 페이지는 2)에서 이미 함 (입구 페이지는 머리글·모듈이 없어 그대로)
+    fs.writeFileSync(file, html.replace(/<head>\n?/, m => m + MOVE_SCRIPT + "\n").replace("</head>", stats + "</head>"));
   }
   fs.writeFileSync(path.join(out, "sitemap.xml"), sitemapXml());
   fs.writeFileSync(path.join(out, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);

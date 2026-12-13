@@ -12,14 +12,14 @@
 // 언어별 페이지(홈·About Us·코드 연습)는 tools/build.js가 언어마다 따로 만들어요. 이런 페이지에서 언어를 바꾸면
 // 글자만 바꾸지 않고 그 언어 주소(/en/…)로 이동해요. 마이페이지·선생님 페이지는 주소가 하나라서 지금처럼 글자를 바꿔요.
 // 음이름(C D E…)과 코드 기호는 모든 언어에서 같아서 번역하지 않아요.
-import ko from "./ko.js";
-import en from "./en.js";
-import ja from "./ja.js";
-import zh from "./zh.js";
+// 문구 파일은 쓰는 언어 하나만 받아요(2026-12-13 — 예전엔 4개를 모두 받았음). 이 파일이 끝나기 전에(top-level await) 받아 두므로
+// 다른 파일에서는 t()를 지금처럼 바로 써도 돼요. 언어별 페이지는 빌드가 그 언어 파일을 미리 받게 적어 둠(tools/build.js addPreloads).
 import { store } from "../common/storage.js";
 
-export const STRINGS = { ko, en, ja, zh };
-export const LANGS = Object.keys(STRINGS);
+export const LANGS = ["ko", "en", "ja", "zh"];
+const STRINGS = {};   // 받은 언어만: { ko: {...} }
+/** 그 언어 문구 파일 받기 (한 번만) */
+const load = async l => (STRINGS[l] ??= (await import(`./${l}.js`)).default);
 // 날짜를 언어에 맞게 쓸 때 쓰는 지역 코드
 const LOCALES = { ko: "ko-KR", en: "en-US", ja: "ja-JP", zh: "zh-CN" };
 
@@ -40,6 +40,7 @@ function detect() {
 }
 
 let current = detect();
+await load(current);
 const listeners = [];
 // 언어별 페이지를 보고 있으면 그 언어를 기억 (다음에 마이페이지 등 주소가 하나인 페이지도 같은 언어로)
 if (PAGE_LANG && store.get("lang") !== current) store.set("lang", current);
@@ -49,9 +50,9 @@ export const lang = () => current;
 /** 현재 언어의 날짜 지역 코드 ("ko-KR" 등) */
 export const locale = () => LOCALES[current] || "en-US";
 
-/** 문구 하나. 현재 언어에 없으면 영어 → 한국어 → 키 이름 순으로 대신 씀 */
+/** 문구 하나. 현재 언어에 없으면 키 이름 (빠진 키는 npm test가 잡음) */
 export function t(key, vars = {}) {
-  const s = STRINGS[current][key] ?? en[key] ?? ko[key] ?? key;
+  const s = STRINGS[current][key] ?? key;
   return s.replace(/\{(\w+)\}/g, (_, n) => (vars[n] ?? ""));
 }
 
@@ -69,11 +70,13 @@ export const langPath = l => location.pathname.replace(/^\/(ko|en|ja|zh)(?=\/)/,
 /**
  * 언어 바꾸기: 저장하고, 페이지 문구를 바꾸고, onLangChange로 등록한 함수들을 부름.
  * 언어별 페이지에서는 같은 페이지의 그 언어 주소로 이동 (화면에 있던 문제 등은 새로 시작).
+ * 주소가 하나인 페이지는 그 언어 문구 파일을 받은 뒤에 바꿈.
  */
-export function setLang(l) {
+export async function setLang(l) {
   if (!LANGS.includes(l) || l === current) return;
   store.set("lang", l);
   if (PAGE_LANG) { location.href = langPath(l); return; }
+  await load(l);
   current = l;
   applyI18n();
   listeners.forEach(fn => fn(l));

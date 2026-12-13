@@ -83,6 +83,9 @@
 
 /* ---------- 88건반 (컴퓨터만) ---------- */
 .im-keys { gap: 12px; }
+/* 88건반 카드는 컴퓨터에서만 — JS(player.js IS_PC)와 같은 조건을 CSS로. 처음부터 자리가 잡혀 있어 JS가 뜰 때 아래가 밀리지 않게 (2026-12-13) */
+.im-keys { display: none; }
+@media (hover: hover) and (pointer: fine) { .im-keys { display: flex; } }
 .im-keys-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .im-midi { display: flex; align-items: center; gap: 8px; }
 /* MIDI 상태 글씨 (랜덤 코드 연습 .small-toggles .midi-status와 같은 모양) */

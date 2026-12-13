@@ -31,7 +31,8 @@ function fetchSamples(list) {
   for (const [m, name] of list) {
     if (raw.has(m)) continue;
     using.push(m);
-    raw.set(m, fetch(new URL(`../../sounds/piano/${name}.mp3`, import.meta.url))
+    // 낮은 우선순위(2026-12-13): 페이지를 열자마자 받되, 로그인 확인(Supabase)·글꼴·그림이 먼저 받아지게. 이 옵션을 모르는 브라우저는 보통 우선순위로 받음
+    raw.set(m, fetch(new URL(`../../sounds/piano/${name}.mp3`, import.meta.url), { priority: "low" })
       .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
       .catch(() => null));   // 못 받으면 그 음역은 합성음으로
     if (ctx) decoding.set(m, decodeOne(m));

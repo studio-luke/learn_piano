@@ -17,7 +17,7 @@ button, select, label, .chip, .ear-c3-cell,
 
 /* ---------- 단계 막대: 번호 동그라미 + 짧은 이름. 넘치면 가로 스크롤 ---------- */
 /* 가로 스크롤은 되지만 스크롤바는 안 보이게 (2026-11-24) — Firefox는 scrollbar-width, Chrome·Safari는 ::-webkit-scrollbar */
-.ear-levels { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.ear-levels { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; min-height: 40px; }   /* min-height: 단계 버튼(JS가 그림) 한 줄 높이 — 버튼이 생길 때 아래가 밀리지 않게 (2026-12-13) */
 .ear-levels::-webkit-scrollbar { display: none; }
 .ear-levels.dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .ear-levels.dragging .ear-level { pointer-events: none; }

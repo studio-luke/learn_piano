@@ -31,13 +31,14 @@ import { applyNext } from "../practice/apply-next.js";
 
 Sound.preload();   // 피아노 녹음은 페이지를 열자마자 받기 시작 (소리로 푸는 건 첫 터치 뒤 — practice/audio.js)
 
-startPage({ title: "navNameTrainer", stats: true });
+startPage({ title: "navNameTrainer" });   // 머리글 종류는 HTML data-header="stats"
 
 // ---------- 탭 [양손 | 오른손만] (2026-12-06) ----------
 // 지금 탭 표시. 양손은 연습 카드에 .both(큰보표 크기 — naming.css), 자리바꿈 설명이 다르고, 베이스(C2~)용 피아노 녹음도 받음
+// .both는 HTML에 처음부터 붙어 있음(기본 탭이 양손 — 악보 자리가 처음부터 맞게, 2026-12-13) → 오른손만이면 뗌
 $(BOTH ? "tabBoth" : "tabRight").setAttribute("aria-current", "page");
+document.querySelector(".desk.naming").classList.toggle("both", BOTH);
 if (BOTH) {
-  document.querySelector(".desk.naming").classList.add("both");
   $("optInvSub").dataset.i18n = "optInvSubBoth"; $("optInvSub").textContent = t("optInvSubBoth");
   Sound.loadFull();
 }

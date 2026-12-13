@@ -165,7 +165,7 @@ export function initPlayer(opts) {
   //   - 권한: 전에 허용한 브라우저면 페이지를 열 때 자동 연결, 아니면 [MIDI 건반 연결]을 누를 때 권한 창 (모든 방문자에게 권한 창을 띄우지 않으려고)
   if (IS_PC) {
     Sound.preload();   // 피아노 녹음 (폰은 메트로놈만 쓰니 받지 않음)
-    $("keysCard").hidden = false;
+    // 88건반 카드(#keysCard)는 CSS가 컴퓨터에서만 보여줌 (improv.css .im-keys, 2026-12-13)
     initKeys((m, down) => { if (down) Sound.noteOn(m, 90); else Sound.noteOff(m); });
 
     $("optMidiSound").checked = midiSound;

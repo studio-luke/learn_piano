@@ -25,7 +25,7 @@ import { initPresetLink } from "../common/share-settings.js";
 import { encodeProg, decodeProg, sameProg } from "../common/preset.js";
 import { ROUTES } from "../common/sitemap.js";
 
-startPage({ title: "navProgression", guest: true });   // 정답/시도가 없는 연습이라 비회원 n/20만 (청음과 같음)
+startPage({ title: "navProgression" });   // 머리글 종류는 HTML data-header="guest"
 
 let prog = null;
 
