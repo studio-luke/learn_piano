@@ -30,6 +30,7 @@ export const ROUTES = {
   about: "about",
   mypage: "mypage",
   teacher: "teacher/",
+  feedback: "teacher/feedback",          // 접수된 피드백 (관리자만, 2026-12-13)
 };
 
 /** 언어별로 따로 만드는 페이지 (/ko/about, /en/about …). tools/build.js의 PAGES와 같게 유지할 것 */

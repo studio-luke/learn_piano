@@ -126,6 +126,7 @@ function render() {
   $("acctId").textContent = profile && profile.member_code ? `ID #${profile.member_code}` : "";
   $("acctIdRow").hidden = !(profile && profile.member_code);
   $("menuStudents").hidden = !Account.isAdmin();
+  $("menuFeedback").hidden = !Account.isAdmin();
   $("restoreText").textContent = profile && profile.deleted_at
     ? t("restoreNote", { date: fmtDate(new Date(new Date(profile.deleted_at).getTime() + GRACE_DAYS * 864e5)) }) : "";
   // 로그아웃했는데 "내 계정"이 열려 있으면 로그인 화면으로

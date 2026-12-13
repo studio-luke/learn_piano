@@ -305,6 +305,11 @@ export const Account = {
   }),
   /** 학생 목록 (관리자만, 숫자는 연습별) */
   students: (mode = "play") => sb.rpc("student_list", { p_mode: mode }),
+  /** 피드백 보내기 (비회원도, common/feedback.js) — 길이 검사·하루 상한은 DB submit_feedback. SDK를 아직 못 받았으면 오류로 */
+  sendFeedback: f => sb ? sb.rpc("submit_feedback", { p_body: f.body, p_page: f.page, p_mode: f.mode, p_contact: f.contact, p_lang: f.lang, p_device: f.device, p_settings: f.settings })
+    : Promise.resolve({ error: { message: "not ready" } }),
+  /** 접수된 피드백 목록 (관리자만 — 아니면 빈 목록, DB feedback_list) */
+  feedbackList: () => sb.rpc("feedback_list"),
   /** 학생 성명 고치기 (관리자 — 나중에 선생님도. DB can_edit_names) */
   setStudentName: (uid, name) => sb.rpc("admin_set_full_name", { p_user: uid, p_full_name: name }),
 };

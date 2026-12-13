@@ -187,6 +187,7 @@ export const MARKUP = `
     <nav class="side-menu">
       <a class="menu-item" id="menuMy" href="${pageUrl(ROUTES.mypage)}"><span data-i18n="menuMy"></span><span class="chev" aria-hidden="true">›</span></a>
       <a class="menu-item" id="menuStudents" href="${pageUrl(ROUTES.teacher)}" hidden><span data-i18n="menuStudents"></span><span class="chev" aria-hidden="true">›</span></a>
+      <a class="menu-item" id="menuFeedback" href="${pageUrl(ROUTES.feedback)}" hidden><span data-i18n="menuFeedback"></span><span class="chev" aria-hidden="true">›</span></a>
       <!-- 틀린 문제 다시 풀기: 누르면 아래에 오답이 있는 연습 목록이 펼쳐짐(다시 누르면 닫힘), 오답이 하나도 없으면 회색 (2026-11-08) -->
       <button class="menu-item" type="button" id="menuReview" aria-expanded="false" aria-controls="reviewSub"><span data-i18n="menuReview"></span><span class="badge" id="reviewCount"></span></button>
       <div class="side-sub" id="reviewSub" hidden>

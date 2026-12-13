@@ -166,6 +166,16 @@ dialog.guest-dlg { position: relative; }
 .guest-title { margin: 0 32px 10px 0; font-size: 18px; line-height: 1.4; word-break: keep-all; }
 .guest-benefits { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 6px; font-size: 14px; }
 .guest-benefits li::before { content: "✓ "; color: var(--accent); font-weight: 700; }
+/* 피드백 보내기 (common/feedback.js, 2026-12-13): 연습 페이지 맨 아래 버튼 + 창 (창 틀은 위 guest-dlg를 같이 씀) */
+.fb-row { display: flex; justify-content: center; margin: 28px 0 8px; }
+.fb-btn { font-size: 14px; }
+dialog.fb-dlg { width: min(520px, calc(100vw - 32px)); }
+dialog.fb-dlg .fb-desc { font-size: 14px; color: var(--muted); margin-bottom: 10px; }
+.fb-body { width: 100%; box-sizing: border-box; min-height: 160px; resize: vertical; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--sunken); color: var(--ink); font: inherit; font-size: 16px; line-height: 1.6; }  /* 16px 미만이면 iPhone이 확대함 */
+.fb-contact { display: grid; gap: 4px; margin: 12px 0 16px; font-size: 13px; color: var(--muted); }
+.fb-contact[hidden] { display: none; }
+.fb-contact input { padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--sunken); color: var(--ink); font: inherit; font-size: 16px; }
+dialog.fb-dlg .mini-dlg-btns { margin-top: 16px; }
 dialog.nav-drawer[open] { animation: nav-in 180ms ease-out; }
 @keyframes nav-in { from { transform: translateX(-48px); opacity: 0; } }
 .nav-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }

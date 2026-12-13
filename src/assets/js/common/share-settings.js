@@ -110,7 +110,11 @@ async function copyLink(url) {
  *             로그인한 학생은 페이지를 열 때마다 계정 설정이 기기 설정을 덮어써서(Account "profile"),
  *             true면 페이지가 계정 설정을 받는 대신 지금 설정을 계정에 올려야 링크 설정이 되돌아가지 않음
  */
+/** 이 페이지의 지금 출제 설정 링크를 만드는 함수들 — 피드백에 함께 저장 (common/feedback.js, 2026-12-13) */
+export const settingsLinks = [];
+
 export function initPresetLink({ spec, S, apply, defaults, hasPrior = () => true, codec = DEFAULT_CODEC, btnId = "presetBtn", extraBtns = [] }) {
+  settingsLinks.push(() => presetUrl(typeof S === "function" ? S() : S, spec, codec));
   for (const id of [btnId, ...extraBtns]) {
     $(id).onclick = () => copyLink(presetUrl(typeof S === "function" ? S() : S, spec, codec));
     const reset = $(id + "Reset");

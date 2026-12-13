@@ -120,6 +120,9 @@
     end_timer_session({ p_session, p_abandoned }) { const x = window.__sessions[p_session - 1]; x.ended = true; x.abandoned = (x.abandoned || 0) + (p_abandoned || 0); return null; },
     request_account_deletion() { return new Date(Date.now() + 7 * 864e5).toISOString(); },
     restore_account() { return null; },
+    // 피드백 (2026-12-13): 로그인한 관리자로 보내므로 연락처는 계정 이메일
+    submit_feedback(a) { (db.feedback = db.feedback || []).unshift({ id: db.feedback.length + 1, created_at: new Date().toISOString(), contact: me.email, nickname: db.profiles[0].nickname, body: a.p_body, page: a.p_page, mode: a.p_mode, lang: a.p_lang, device: a.p_device, settings: a.p_settings }); return null; },
+    feedback_list() { return db.feedback || []; },
   };
   function from(table) {
     let rows = () => db[table], filters = [], mode = "select", fields = null, opts = {}, single = false, maybe = false;

@@ -995,6 +995,64 @@ $$;
 revoke execute on function public.student_list(text) from public, anon;
 grant execute on function public.student_list(text) to authenticated;
 
+-- ---------- feedback (2026-12-13) ----------
+-- the [<practice> 피드백 보내기] button at the bottom of every practice page (common/feedback.js). Members and guests both send;
+-- guests may leave an e-mail (contact). Only the admin reads it (feedback_list, the 접수된 피드백 page teacher/feedback).
+-- Writes only through submit_feedback, which checks lengths and caps the volume: 10 a day per member, 100 a day from all guests
+-- together (no IP is stored, so guests can't be told apart — the browser also keeps its own small per-device cap).
+create table if not exists public.feedback (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  user_id uuid references public.profiles(id) on delete cascade,   -- null = guest; deleted with the account like other records
+  contact text check (contact is null or length(contact) <= 254),   -- guest's optional e-mail (members: auth.users e-mail)
+  body text not null check (length(body) between 1 and 2000),
+  page text not null,        -- route, e.g. 'trainer/ear/'
+  mode text,                 -- tab (?mode=)
+  lang text,
+  device text,               -- 'pc' | 'mobile'
+  settings text              -- the page's 출제 설정 share link(s) at the time, space-separated
+);
+create index if not exists feedback_user_day on public.feedback (user_id, created_at);
+alter table public.feedback enable row level security;
+revoke all on public.feedback from anon, authenticated;
+
+create or replace function public.submit_feedback(p_body text, p_page text, p_mode text default null, p_contact text default null,
+  p_lang text default null, p_device text default null, p_settings text default null)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  b text := btrim(coalesce(p_body, ''));
+  cap integer := case when auth.uid() is null then 100 else 10 end;   -- (a CASE inside IF … THEN would cut at its own THEN)
+begin
+  if length(b) < 1 or length(b) > 2000 then raise exception 'feedback: body length'; end if;
+  if p_page is null or p_page !~ '^[a-z0-9/_-]{1,60}$' then raise exception 'feedback: bad page'; end if;
+  if (select count(*) from public.feedback f where f.user_id is not distinct from uid and f.created_at > now() - interval '1 day') >= cap then
+    raise exception 'feedback: daily limit';
+  end if;
+  insert into public.feedback (user_id, contact, body, page, mode, lang, device, settings) values (
+    uid,
+    case when uid is null then nullif(left(btrim(coalesce(p_contact, '')), 254), '') end,
+    b, p_page,
+    case when p_mode ~ '^[a-z0-9_]{1,20}$' then p_mode end,
+    case when p_lang in ('ko', 'en', 'ja', 'zh') then p_lang end,
+    case when p_device in ('pc', 'mobile') then p_device end,
+    left(p_settings, 1000));
+end $$;
+revoke execute on function public.submit_feedback(text, text, text, text, text, text, text) from public;
+grant execute on function public.submit_feedback(text, text, text, text, text, text, text) to anon, authenticated;
+
+-- admin only: newest first. contact = the member's sign-in e-mail, or what the guest typed (null = none)
+create or replace function public.feedback_list()
+returns table (id bigint, created_at timestamptz, contact text, nickname text, body text, page text, mode text, lang text, device text, settings text)
+language sql stable security definer set search_path = '' as $$
+  select f.id, f.created_at, coalesce(u.email, f.contact), p.nickname, f.body, f.page, f.mode, f.lang, f.device, f.settings
+  from public.feedback f left join public.profiles p on p.id = f.user_id left join auth.users u on u.id = f.user_id
+  where public.is_admin()
+  order by f.id desc limit 500;
+$$;
+revoke execute on function public.feedback_list() from public, anon;
+grant execute on function public.feedback_list() to authenticated;
+
 -- ---------- make the site owner admin (run separately, after signing up with your own e-mail) ----------
 -- update public.profiles set role = 'admin'
 --   where id = (select id from auth.users where email = 'YOUR-EMAIL@example.com');

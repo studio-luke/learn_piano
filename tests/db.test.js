@@ -428,3 +428,30 @@ test("db: add9 names with parentheses — not counted as tensions, old records r
   r = await db.query("select count(*)::int n from public.practice_log where symbol like '%((add9))%' or symbol like '%(add9)(add9)%'");
   ok(r.rows[0].n === 0, "두 번 실행해도 괄호가 겹치지 않음");
 });
+
+// 피드백 (2026-12-13): 비회원·회원 모두 보냄, 회원은 연락처 대신 계정 이메일, 하루 상한, 읽기는 관리자만(feedback_list)
+test("db: feedback", async () => {
+  const db = await bootDb();
+  await addUsers(db);
+  const as = (uid, sql, params) => asUser(db, uid, sql, params);
+  const send = "select public.submit_feedback($1, 'trainer/ear/', 'note', $2, 'ko', 'pc', 'https://x/?preset=1')";
+  // 비회원 (anon): 연락처 저장
+  await db.exec("set role anon; select set_config('app.uid', '', false);");
+  await db.query(send, ["  좋아요  ", "guest@x.test"]);
+  let e = null; try { await db.query("select * from public.feedback"); } catch (x) { e = x; } ok(e, "anon cannot read feedback table");
+  e = null; try { await db.query(send, ["   ", null]); } catch (x) { e = x; } ok(e, "empty body rejected");
+  e = null; try { await db.query("select public.submit_feedback('x', 'bad page!')"); } catch (x) { e = x; } ok(e, "bad page rejected");
+  await db.exec("reset role;");
+  // 회원: 연락처는 버리고 계정 이메일로 보임
+  await as(S1, send, ["소리가 작아요", "ignored@x"]);
+  let r = await as(A, "select * from public.feedback_list()");
+  ok(r.rows.length === 2 && r.rows[0].contact === "s1@x" && r.rows[0].nickname === "s1" && r.rows[1].contact === "guest@x.test" && r.rows[1].body === "좋아요", "list " + JSON.stringify(r.rows));
+  r = await as(S1, "select * from public.feedback_list()"); ok(r.rows.length === 0, "students see nothing");
+  e = null; try { await as(S1, "select * from public.feedback"); } catch (x) { e = x; } ok(e, "students cannot read the table");
+  // 하루 상한: 회원 10개
+  for (let i = 0; i < 9; i++) await as(S1, send, ["x" + i, null]);
+  e = null; try { await as(S1, send, ["one more", null]); } catch (x) { e = x; } ok(e && /daily limit/.test(e.message), "member daily limit");
+  // 탈퇴 삭제 때 함께 지워짐
+  await db.query("delete from public.profiles where id=$1", [S1]);
+  r = await db.query("select count(*)::int n from public.feedback where user_id is not null"); ok(r.rows[0].n === 0, "deleted with account");
+});

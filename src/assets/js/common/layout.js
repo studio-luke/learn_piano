@@ -14,6 +14,7 @@ import { SITEMAP, ROUTES, ROOT, pageUrl, PRACTICE_ROUTES } from "./sitemap.js";
 import { store } from "./storage.js";
 import { $ } from "./dom.js";
 import { headerHTML, footerHTML } from "./frame.js";
+import { initFeedback } from "./feedback.js";
 
 /** 주소에서 .html 떼기: "/about.html" → "/about", "/teacher/index.html" → "/teacher/" */
 export const cleanPath = p => p.replace(/\/index\.html$/, "/").replace(/\.html$/, "");
@@ -160,6 +161,8 @@ export function startPage({ title = "docTitle" } = {}) {
 
   if (Account.configured) document.querySelectorAll(".legal-links").forEach(el => { el.hidden = false; });
   initAuthDialog();
+  const practice = practiceHere();
+  if (practice != null) initFeedback(practice);   // 연습 페이지 맨 아래 [피드백 보내기] (2026-12-13)
   // 계정의 사용 언어가 어느 기기에서든 화면 언어가 됨
   Account.on("profile", p => { if (p.preferred_lang && p.preferred_lang !== lang()) setLang(p.preferred_lang); });
   Account.start();
