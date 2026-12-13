@@ -172,6 +172,7 @@ dialog.guest-dlg { position: relative; }
 dialog.fb-dlg { width: min(520px, calc(100vw - 32px)); }
 dialog.fb-dlg .fb-desc { font-size: 14px; color: var(--muted); margin-bottom: 10px; }
 .fb-body { width: 100%; box-sizing: border-box; min-height: 160px; resize: vertical; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--sunken); color: var(--ink); font: inherit; font-size: 16px; line-height: 1.6; }  /* 16px 미만이면 iPhone이 확대함 */
+dialog.fb-dlg .fb-count { margin: 4px 0 0; text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .fb-contact { display: grid; gap: 4px; margin: 12px 0 16px; font-size: 13px; color: var(--muted); }
 .fb-contact[hidden] { display: none; }
 .fb-contact input { padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--sunken); color: var(--ink); font: inherit; font-size: 16px; }

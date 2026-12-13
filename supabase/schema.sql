@@ -998,8 +998,8 @@ grant execute on function public.student_list(text) to authenticated;
 -- ---------- feedback (2026-12-13) ----------
 -- the [<practice> 피드백 보내기] button at the bottom of every practice page (common/feedback.js). Members and guests both send;
 -- guests may leave an e-mail (contact). Only the admin reads it (feedback_list, the 접수된 피드백 page teacher/feedback).
--- Writes only through submit_feedback, which checks lengths and caps the volume: 10 a day per member, 100 a day from all guests
--- together (no IP is stored, so guests can't be told apart — the browser also keeps its own small per-device cap).
+-- Writes only through submit_feedback, which checks lengths and caps the volume: 10 a day per member, 500 a day from all guests
+-- together (no IP is stored, so guests can't be told apart — the browser also stops a guest after 10 a day on that device).
 create table if not exists public.feedback (
   id bigint generated always as identity primary key,
   created_at timestamptz not null default now(),
@@ -1022,7 +1022,7 @@ returns void language plpgsql security definer set search_path = '' as $$
 declare
   uid uuid := auth.uid();
   b text := btrim(coalesce(p_body, ''));
-  cap integer := case when auth.uid() is null then 100 else 10 end;   -- (a CASE inside IF … THEN would cut at its own THEN)
+  cap integer := case when auth.uid() is null then 500 else 10 end;   -- (a CASE inside IF … THEN would cut at its own THEN)
 begin
   if length(b) < 1 or length(b) > 2000 then raise exception 'feedback: body length'; end if;
   if p_page is null or p_page !~ '^[a-z0-9/_-]{1,60}$' then raise exception 'feedback: bad page'; end if;
