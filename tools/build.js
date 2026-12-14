@@ -33,7 +33,9 @@ export const MOVE_SCRIPT = `<script>if (location.hostname === "${OLD_HOST}") loc
 //   Umami: 페이지 조회도 셈(2026-12-11 — Cloudflare Web Analytics는 이 Worker 사이트에 측정 스크립트가 붙지 않아 켜 둬도 비어 있었음), data-domains로 도메인 제한.
 //   PostHog(EU 서버): 공식 로더 + 페이지 로딩이 끝난 뒤 init — 본체(압축 약 136KB)가 첫 화면·피아노 녹음 받기와 겹치지 않게.
 //     그 전에 부른 capture는 로더의 대기열에 쌓였다가 보내짐. 쿠키·저장소를 쓰지 않는 cookieless_mode라
-//     PostHog 프로젝트 설정에서도 cookieless를 켜 둬야 이벤트가 받아짐. 페이지 조회·떠남(머문 시간)은 셈(2026-12-11), 자동 수집·화면 녹화·설문·히트맵·오류·성능 수집은 모두 끔.
+//     PostHog 프로젝트 설정에서도 cookieless를 켜 둬야 이벤트가 받아짐. 페이지 조회·떠남(머문 시간)은 셈(2026-12-11), 자동 수집·화면 녹화·설문·히트맵·성능 수집은 끔.
+//     JS 오류는 수집(2026-12-14, PostHog Error Tracking) — init 전(페이지 로딩 중)에 난 오류는 early에 모았다가 init 뒤 captureException으로 보냄
+//     (첫 화면을 만드는 모듈의 오류가 가장 치명적인데 init이 load 뒤라서).
 // 선생님 화면(teacher/)에는 넣지 않음 — 주소에 학생 id(?id=)가 있고 운영자만 씀.
 // 관리자로 로그인한 적이 있는 기기(localStorage umami.disabled, account/account.js)는 두 도구 모두 보내지 않음.
 // 주소의 # 뒷부분은 두 도구 모두 지움(Umami data-exclude-hash, PostHog before_send) — 로그인·인증 메일 링크가 # 뒤에 로그인 토큰을 붙여 돌아오므로.
@@ -42,11 +44,17 @@ const SITE_HOST = new URL(SITE).hostname;
 const POSTHOG_LOADER = `!function(t,e){var o,n,p,r;e.__SV||(window.posthog && window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}p||((p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",p.onerror=function(){p=null},(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r));var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="sd od ld ad dd pd init Jd Qd qd zd Xd Gc Gd tv Dd ov lv av uv hv dv capture cu getExtension Zd zr Wd Vd calculateEventProperties gv mv register register_once register_for_session unregister unregister_for_session Nd bv getFeatureFlag getFeatureFlagPayload getFeatureFlagResult getAllFeatureFlags isFeatureEnabled reloadFeatureFlags updateFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSurveysLoaded onSessionId getSurveys getActiveMatchingSurveys onActiveMatchingSurveysChanged renderSurvey displaySurvey cancelPendingSurvey canRenderSurvey canRenderSurveyAsync jd Hd wv identify setPersonProperties unsetPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset Sv shutdown setIdentity clearIdentity get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException addExceptionStep captureLog startExceptionAutocapture stopExceptionAutocapture loadToolbar get_property getSessionProperty fv nv createPersonProfile setInternalOrTestUser pv bd md opt_in_capturing opt_out_capturing yd has_opted_in_capturing has_opted_out_capturing get_explicit_consent_status is_capturing clear_opt_in_out_capturing ev debug Jc Ls getPageViewId captureTraceFeedback captureTraceMetric Od".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);`;
 export const ANALYTICS = `<script defer src="https://cloud.umami.is/script.js" data-website-id="5ac4c216-1746-4c0e-9a8a-72cabb840442" data-exclude-hash="true" data-domains="${SITE_HOST}"></script>
 <script>${POSTHOG_LOADER}
-if (location.hostname === "${SITE_HOST}" && !localStorage.getItem("umami.disabled")) addEventListener("load", () => posthog.init("phc_tyBwa4DctaKAq2DyJ7SukuF3ZPqzWjoWvD2F4t3JqaUk", {
+if (location.hostname === "${SITE_HOST}" && !localStorage.getItem("umami.disabled")) {
+const early = [], keep = e => early.push(e.reason ?? e.error ?? e.message);
+addEventListener("error", keep); addEventListener("unhandledrejection", keep);
+addEventListener("load", () => { posthog.init("phc_tyBwa4DctaKAq2DyJ7SukuF3ZPqzWjoWvD2F4t3JqaUk", {
   api_host: "https://eu.i.posthog.com", defaults: "2026-08-30", person_profiles: "identified_only", cookieless_mode: "always",
   autocapture: false, capture_pageview: true, capture_pageleave: true, disable_session_recording: true, disable_surveys: true,
-  capture_heatmaps: false, capture_dead_clicks: false, capture_exceptions: false, capture_performance: false,
-  before_send: e => { for (const o of [e.properties, e.$set_once]) for (const k in o || {}) if (typeof o[k] === "string" && o[k].startsWith("http")) o[k] = o[k].split("#")[0]; return e; } }));</script>`;
+  capture_heatmaps: false, capture_dead_clicks: false, capture_exceptions: true, capture_performance: false,
+  before_send: e => { for (const o of [e.properties, e.$set_once]) for (const k in o || {}) if (typeof o[k] === "string" && o[k].startsWith("http")) o[k] = o[k].split("#")[0]; return e; } });
+  removeEventListener("error", keep); removeEventListener("unhandledrejection", keep);
+  for (const x of early) posthog.captureException(x);
+}); }</script>`;
 
 export const LANGS = ["ko", "en", "ja", "zh"];
 // <html lang>과 hreflang에 쓰는 이름 (중국어는 간체라고 밝힘)
