@@ -15,6 +15,7 @@
 import { CONFIG } from "../config.js";
 import { Engine } from "../core/engine.js";
 import { localDay } from "../stats/data.js";
+import { trackFail } from "../common/track.js";
 import { isPublicKey, missingFields, needsConsent, syncable } from "./helpers.js";
 
 // supabase-js는 회원 기능이 켜져 있을 때만 CDN에서 불러와요. integrity(SRI)는 그 파일 내용이 바뀌면 거부하게 하는 지문.
@@ -221,7 +222,7 @@ export const Account = {
       p_mode: opt.mode || "play", p_hint: !!opt.hint,
       p_answer: first || opt.answer == null ? null : String(opt.answer).slice(0, 40),
     };
-    const send = () => sb.rpc("record_attempt", args).then(({ error }) => { if (error) console.warn("record", error); });
+    const send = () => sb.rpc("record_attempt", args).then(({ error }) => { if (error) { console.warn("record", error); trackFail("record_attempt", error); } });
     // 시간이 있는 기록은 타이머 세션 번호와 함께 보냄 (DB는 유효한 세션이 있을 때만 시간을 저장).
     // 세션 번호가 아직 안 왔을 수 있어서 지금 시점의 세션을 기억해 두고 기다림
     const s = ms != null && timer.promise;
@@ -239,7 +240,7 @@ export const Account = {
     sb.rpc("record_attempt", {
       p_quality: r.quality, p_symbol: symbol, p_first: r.first, p_day: localDay(), p_mode: "ear_" + level, p_answer: answer,
       p_review: !!r.review, p_spec: r.first || r.review ? null : r.spec ?? null,
-    }).then(({ error }) => { if (error) console.warn("record", error); });
+    }).then(({ error }) => { if (error) { console.warn("record", error); trackFail("record_attempt", error); } });
   },
 
   // ---------- 타이머 세션 ----------
@@ -250,7 +251,7 @@ export const Account = {
     timer.abandoned = 0; timer.id = null;
     timer.promise = Account.active()
       ? sb.rpc("start_timer_session", { p_settings: settings, p_mode: mode }).then(({ data, error }) => {
-        if (error) { console.warn("timer session", error); return null; }
+        if (error) { console.warn("timer session", error); trackFail("start_timer_session", error); return null; }
         timer.id = data;
         return data;
       })

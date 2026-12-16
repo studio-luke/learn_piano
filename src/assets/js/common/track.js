@@ -22,6 +22,11 @@ function trackUX(name, data, opts) {
   try { window.posthog?.capture?.(name, data, opts); } catch {}
 }
 
+/** 운영용 실패 기록 (2026-12-16): DB 쓰기가 실패하면 PostHog에만. fn = DB 함수 이름, code = 오류 코드, offline = 인터넷이 끊겼는지 */
+export function trackFail(fn, error) {
+  trackUX("record_fail", { fn, code: String(error?.code || error?.status || ""), offline: !navigator.onLine });
+}
+
 let started = false;
 /** 연습 시작: 페이지를 연 뒤 첫 문제(코드 초견은 첫 재생) 때 한 번만. 어느 연습인지는 이벤트에 같이 남는 페이지 주소로 앎 */
 export function trackStart() {

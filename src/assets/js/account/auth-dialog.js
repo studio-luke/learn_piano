@@ -418,6 +418,7 @@ const SUBMIT = {
     if (Account.profile && Account.profile.avatar_version) await Account.removeAvatar();
     const { data, error } = await Account.requestDeletion();
     if (error) return setMsg("no", errorKey(error));
+    track("account_delete_request");
     f.reset();
     Account.forgetProfile();   // 아래 로그아웃을 "복구 거절"로 오해하지 않게
     await Account.signOut();
@@ -506,6 +507,7 @@ export function initAuthDialog() {
   $("restoreBtn").onclick = async () => {
     const { error } = await Account.restore();
     if (error) return setMsg("no", errorKey(error));
+    track("account_delete_cancel");
     if (!missingFields(Account.profile).length) show("account", { kind: "ok", key: "msgRestored" });
   };
   $("restoreLogoutBtn").onclick = async () => { await Account.signOut(); close(); };
